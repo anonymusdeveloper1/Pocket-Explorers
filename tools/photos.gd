@@ -1,0 +1,129 @@
+extends Node
+## Takes the pictures for the challenge menu: one inside each of the three stages,
+## with the puzzle half solved and both explorers at work.
+## Run it with tools/photos.sh, which also makes them small.
+## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
+
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}
+## Where a stage has no machine, or a better view: [x, z] the two stand around.
+const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [32.6, 2.2]}
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	for w: String in a.slice(1):
+		var lv: Level = make[w].new()
+		lv.world_seed = 5
+		lv.offline = true
+		add_child(lv)
+		if lv is Ascent:
+			for who: String in ["orange", "coral"]:
+				lv.set_state("tool_" + who, {"taken": true})
+		await wait(0.4)
+		for k in 3:
+			lv.stage = k
+			await _pose(lv, w, k)
+			await wait(1.8)
+			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [a[0], w, k + 1])
+			print("PHOTO %s %d" % [w, k + 1])
+		remove_child(lv)
+		lv.queue_free()
+		await wait(0.1)
+	get_tree().quit()
+
+
+func wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _pose(lv: Level, w: String, k: int) -> void:
+	var m: Machine = null
+	for p: Part in lv.parts.values():
+		if p is Machine and p.get_meta("stage", -1) == k and m == null:
+			m = p
+	lv.cam_yaw = [0.32, -0.12, 0.42][k]
+	if lv is Cliff:
+		if k == 1:
+			lv.set_state("pack", {"on": true, "wave": 1})
+			lv.set_state("ram", {"mode": "stun", "hp": 3})
+			lv.parts.ram.spot = Vector3(41.6, 16, -9.4)
+			lv.players.orange.teleport(Vector3(37.6, 16.05, -8.2))
+			lv.players.coral.teleport(Vector3(39.6, 16.05, -6.4))
+			lv.players.orange.facing = 1.9
+			lv.players.coral.facing = 2.6
+			return
+		await _cliff(lv, 1 if k == 0 else 4)
+		return
+	for id: String in ["wall_a", "wall_b"] if lv is Ascent else []: # nobody keeps hanging there
+		lv.set_state(id, {"on": [false, false], "round": 0, "s": lv.parts[id].rounds[0].start(), "won": 0, "m": -1})
+	if m and not (m is Machines2.StoneField or m is Machines.Canal or m is Floodworks.ShiftTank):
+		var r := mini(1, m.rounds.size() - 1)
+		var s: Array = m.rounds[r].start()
+		var way: Array = m.rounds[r].solve(s)
+		for mv: int in way.slice(0, ceili(way.size() * 0.55)):
+			s = m.rounds[r].step(s, mv)
+		if m is Crag:
+			for who: String in ["orange", "coral"]:
+				lv.players[who].teleport(m.to_global(m.spot(r, s[m.idx(who)])))
+			m.state = {"on": [true, true], "round": r, "s": s, "won": 0, "m": -1, "c": 0}
+			m.apply({}, true)
+			return
+		m.state.merge({"round": r, "s": s, "won": 0}, true)
+		m.apply({}, true)
+	var x := 0.0
+	var z := 0.0
+	if SPOTS.has(w + str(k)):
+		x = SPOTS[w + str(k)][0]
+		z = SPOTS[w + str(k)][1]
+	elif m:
+		x = m.view_at.x
+		z = m.view_at.z + 4.4
+	for i in 2:
+		var who: String = ["orange", "coral"][i]
+		var at := _free(lv, x + (-1.1 if i == 0 else 1.3), z + (0.2 if i == 0 else -0.5))
+		lv.players[who].teleport(at)
+		var to := (m.view_at if m else at + Vector3(0, 0, -3)) - at
+		lv.players[who].facing = atan2(to.x, to.z) + (0.5 if i == 0 else -0.5)
+
+
+## One hangs on the rock, the other helps from the balloon; seen from the basket.
+func _cliff(lv: Cliff, i: int) -> void:
+	for j in i:
+		lv.set_state("wall_%d" % (j + 1), {"won": 1, "round": 1})
+	var w: FreeWall = lv.cliffs[i]
+	var s := w.cl().start()
+	for m: int in w.cl().solve(s):
+		if s[0] >= FreeWall.W * 3 and w.cl().who(m) == w.cl().helper():
+			break
+		s = w.cl().step(s, m)
+	var b := lv.balloon()
+	b.state = {"stop": 3 if i == 1 else 5}
+	b.apply({}, true)
+	w.state.s = [-1] + s.slice(1)
+	w.apply({}, true)
+	await get_tree().physics_frame
+	var h: Player = lv.players[w.cl().helper()]
+	h.teleport(b.platform().global_position + Vector3(0.2, 0.05, 0))
+	h.facing = PI
+	lv.hold_wall(w.climber(), w, w.middle(s[0]))
+	lv.active = w.cl().helper()
+
+
+## Closest spot where an explorer fits.
+func _free(lv: Level, x: float, z: float) -> Vector3:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = 0.4
+	c.height = 1.4
+	q.shape = c
+	q.collision_mask = Level.BUMP
+	for r in 14:
+		for n in maxi(r * 6, 1):
+			var p := Vector2(x, z) + Vector2.from_angle(TAU * n / maxi(r * 6, 1)) * r * 0.5
+			var y := lv.walk_height(p.x, p.y)
+			if is_nan(y):
+				continue
+			q.transform.origin = Vector3(p.x, y + 0.85, p.y)
+			if lv.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				return Vector3(p.x, y + 0.02, p.y)
+	return Vector3(x, 1.02, z)

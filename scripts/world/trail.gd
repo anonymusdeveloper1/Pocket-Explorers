@@ -1,0 +1,140 @@
+class_name Trail
+extends Level
+## Shared frame for the machine worlds: three rooms in a row, each closed by a
+## gate that opens when its puzzle is solved. The last gate also needs both
+## explorers to hold a handle at the same time.
+
+var rooms: Array = [] ## [first x, last x, gate z] per room
+var wall_kind := "dark"
+var _handles := 0.0
+
+
+func fresh(kind: String) -> int:
+	var b: Array = Bank.SEEDS[kind]
+	return b[rng.randi_range(0, b.size() - 1)]
+
+
+func rect(k: int, z0 := -9.0, z1 := 9.0) -> Rect2:
+	return Rect2(rooms[k][0] - 0.5, z0, rooms[k][1] - rooms[k][0], z1 - z0)
+
+
+func spawn(s: int, who: String) -> Vector3:
+	var r: Array = rooms[mini(s, 2)]
+	var gz: int = 0 if s == 0 else rooms[s - 1][2]
+	return Vector3(r[0] + 1.6, 1.0, gz + (0.9 if who == "orange" else -0.9))
+
+
+func floor_room(k: int, z0: int, z1: int, kind := "path") -> void:
+	terrain.fill(rooms[k][0], z0, rooms[k][1], z1, 1, kind)
+
+
+## Wall with a gate at the end of a room.
+func close_room(k: int, z0: int, z1: int, h := 5) -> void:
+	var x: int = rooms[k][1]
+	var gz: int = rooms[k][2]
+	for z in range(z0, z1):
+		var gap := z >= gz - 2 and z < gz + 2
+		terrain.put(x, z, 1 if gap else h + (absi(z * 7 + x) % 2), "path" if gap else wall_kind)
+	barrier(x + 0.3, z0 - 4, x + 0.7, gz - 2)
+	barrier(x + 0.3, gz + 2, x + 0.7, z1 + 6)
+	barrier(x + 0.3, gz - 2, x + 0.7, gz + 2, 5.2) # above the arch
+	barrier(rooms[k][0] - 1, z0 - 0.3, x + 1, z0 - 0.05) # hills behind the room
+	_building = k
+	add_part(Gate.new(), "gate_%d" % k, Vector3(x + 0.5, 1, gz), {"open": false})
+	if k == 2:
+		for i in 2:
+			var l := Lever.new()
+			add_part(l, "h%d" % (i + 1), Vector3(x - 3.0, 1, gz + (-3.2 if i == 0 else 3.2)), {"by": "", "locked": true})
+
+
+func add_board(id: String, at: Vector3, title_: String, only: String, lines: Array, source := Callable()) -> Board:
+	var b := Board.new()
+	b.title = title_
+	b.only = only
+	b.lines = lines
+	b.source = source
+	return add_part(b, id, at)
+
+
+func add_knob(m: Machine, id: String, at: Vector3, index: int, caption: String, only: String, label := "PUSH") -> Knob:
+	var k := Knob.new()
+	k.machine = m
+	k.index = index
+	k.caption = caption
+	k.only = only
+	k.label = label
+	return add_part(k, id, at)
+
+
+func solved(_s: int) -> bool:
+	return false
+
+
+func _rules(delta: float) -> void:
+	var g: Part = parts["gate_%d" % stage]
+	if not g.state.open and solved(stage):
+		if stage < 2:
+			set_state(g.id, {"open": true})
+		else:
+			if parts.h1.state.locked:
+				set_state("h1", {"locked": false})
+				set_state("h2", {"locked": false})
+			_handles = _handles + delta if parts.h1.held() and parts.h2.held() else 0.0
+			if _handles > 0.8:
+				set_state(g.id, {"open": true})
+	if g.state.open:
+		var x: float = rooms[stage][1] + 1.6
+		if players.orange.global_position.x > x and players.coral.global_position.x > x:
+			if stage < 2:
+				next_stage()
+			else:
+				finish()
+
+
+func objective(who: String) -> String:
+	if parts["gate_%d" % mini(stage, 2)].state.open:
+		return "Go through the gate together"
+	if stage == 2 and solved(2):
+		return "Hold both gate handles at once"
+	return task(stage, who)
+
+
+func task(_s: int, _who: String) -> String:
+	return ""
+
+
+## Ground behind the last gate, where the explorers celebrate.
+func finish_ground(z0: int, z1: int, kind := "grass") -> void:
+	terrain.fill(rooms[2][1] + 1, z0, rooms[2][1] + 11, z1, 1, kind)
+
+
+func trees(spots: Array) -> void:
+	var by := [[], [], []]
+	var solid := StaticBody3D.new()
+	add_child(solid)
+	for p: Array in spots:
+		var y := terrain.height(p[0], p[1])
+		by[absi(int(p[0] * 3)) % 3].append(Transform3D(Basis(Vector3.UP, p[0]).scaled(Vector3.ONE * (p[2] if p.size() > 2 else 0.95)), Vector3(p[0], y, p[1])))
+		var c := CollisionShape3D.new()
+		var s := CylinderShape3D.new()
+		s.radius = 0.38
+		s.height = 3.0
+		c.shape = s
+		c.position = Vector3(p[0], y + 1.5, p[1])
+		solid.add_child(c)
+	for i in 3:
+		Props.scatter(self, Props.tree_mesh(i), by[i])
+
+
+func lanterns(spots: Array) -> void:
+	for p: Vector3 in spots:
+		var n := Props.lantern()
+		n.position = p
+		add_child(n)
+
+
+func busy(x: float, z: float) -> bool:
+	for p: Part in parts.values():
+		if Vector2(p.global_position.x - x, p.global_position.z - z).length() < 1.6:
+			return true
+	return false

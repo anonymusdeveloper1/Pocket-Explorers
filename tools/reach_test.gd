@@ -1,0 +1,65 @@
+extends Node
+## Builds many layouts of a world and checks that every button, lever, weight,
+## plate and sign on the ground can be walked to from the start of its stage.
+## godot --headless --fixed-fps 60 res://tools/reach_test.tscn -- <world> <layouts>
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var bad := {}
+	var checked := 0
+	for sd in int(a[1]):
+		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}[a[0]].new()
+		lv.world_seed = sd * 37 + 1
+		lv.offline = true
+		add_child(lv)
+		var c := Companion.new()
+		c.level = lv
+		c.set_script(preload("res://scripts/world/companion.gd"))
+		c.level = lv
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		lv.players.orange.collision_layer = 0
+		add_child(c)
+		while not c._ready_to_walk:
+			await get_tree().physics_frame
+		for id: String in lv.parts:
+			var p: Part = lv.parts[id]
+			var k: int = p.get_meta("stage", 0)
+			var at := p.global_position
+			if not (p is Knob or p is GearStand or p is Lever or p is Weight or p is Slot or p is Machines.Scale or p is Board or p is Socket) or is_nan(lv.walk_height(at.x, at.z)) and at.y > 1.6 or p is Knob and (p as Knob).small:
+				continue
+			if id.begins_with("canal_v") or a[0] == "creek" and (id in ["w_latch", "w_decoy", "k1", "release", "b_raft", "h1", "h2"]):
+				continue # reached by raft, ferry or jump; the bots play those
+			if p.position.y < -20.0:
+				continue # a plate that only later rounds use
+			if a[0] == "skyrail" and id in ["h1", "h2"]:
+				continue # behind the twin carts
+			var from := lv.spawn(k, "orange")
+			if lv is Ascent and k != 1 and at.y > lv.high[k] + 2.0: # above the wall: from where the climb ends
+				from = Vector3(Ascent.MID[k], lv.high[k + 1], Ascent.PLANE[k] - (4.0 if k == 0 else 6.0))
+			var side := 1.0 if at.z < from.z + 20 else -1.0
+			var ok := false
+			var wall := 1e9 # the closed gate of this stage
+			for g: Part in lv.parts.values():
+				if g is Gate and g.get_meta("stage", -1) == k:
+					wall = g.global_position.x
+			for off: Vector2 in [Vector2(0, 0.95), Vector2(0, -0.95), Vector2(0.95, 0), Vector2(-0.95, 0)]:
+				var to := Vector2(at.x + off.x, at.z + off.y * side)
+				var path := c.nav.get_point_path(c._cell(from.x, from.z), c._cell(to.x, to.y), false)
+				var through := false
+				for q in path:
+					through = through or q.x > wall - 0.3
+				if not through and path.size() > 0 and path[-1].distance_to(Vector2(at.x, at.z)) < 1.45:
+					ok = true
+					break
+			checked += 1
+			if not ok:
+				bad["%s at %s (layout %d)" % [id, at.snappedf(0.1), lv.world_seed]] = true
+		c.queue_free()
+		remove_child(lv)
+		lv.queue_free()
+		await get_tree().process_frame
+	print("REACH %-12s %d layouts, %d things checked, %d out of reach" % [a[0], int(a[1]), checked, bad.size()])
+	for b: String in bad.keys().slice(0, 6):
+		print("   ", b)
+	get_tree().quit()
