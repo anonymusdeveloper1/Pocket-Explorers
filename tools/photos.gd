@@ -20,9 +20,12 @@ func _ready() -> void:
 			for who: String in ["orange", "coral"]:
 				lv.set_state("tool_" + who, {"taken": true})
 		await wait(0.4)
-		for k in 3:
-			lv.stage = k
-			await _pose(lv, w, k)
+		for k in (4 if lv is Cliff else 3): # a fourth one where there is a boss
+			lv.stage = mini(k, 2)
+			if k == 3:
+				await _boss(lv)
+			else:
+				await _pose(lv, w, k)
 			await wait(1.8)
 			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [a[0], w, k + 1])
 			print("PHOTO %s %d" % [w, k + 1])
@@ -84,6 +87,20 @@ func _pose(lv: Level, w: String, k: int) -> void:
 		lv.players[who].teleport(at)
 		var to := (m.view_at if m else at + Vector3(0, 0, -3)) - at
 		lv.players[who].facing = atan2(to.x, to.z) + (0.5 if i == 0 else -0.5)
+
+
+func _boss(lv: Cliff) -> void:
+	lv.cam_yaw = -0.25
+	for j in 5:
+		lv.set_state("wall_%d" % (j + 1), {"won": 1, "round": 1})
+	for who: String in ["orange", "coral"]:
+		lv.hold_wall(who, null, Vector2.ZERO)
+		lv.players[who].teleport(Vector3(60.6 if who == "orange" else 63.4, 46.05, -24.4 if who == "orange" else -23.6))
+	lv.active = "orange"
+	await wait(1.0)
+	lv.parts.storm.struck_by("coral", "bow", 0)
+	lv.parts.storm.struck_by("coral", "bow", 1)
+	await wait(0.4)
 
 
 ## One hangs on the rock, the other helps from the balloon; seen from the basket.

@@ -88,7 +88,8 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
   through closed gates.
 - **Ports:** give parallel tests their own with `BASE=<port>`. Windows blocks some around 62600 to 63400.
 - **Bots know the answers.** They prove a level can be finished, not that it is fun or how long it takes.
-- **No git.** Changes can't be undone, so copy a file before a risky edit.
+- **Git:** work goes to the branch `dev`, finished versions to `production`. The repo on GitHub is public: never add
+  keys, passwords or private data. Push only when the owner asks.
 - **Other work may be running.** Only close game windows and Godot processes you started yourself.
 - **Ask first** before installing on the owner's phone, spending Meshy credits, downloading assets or
   publishing anything.

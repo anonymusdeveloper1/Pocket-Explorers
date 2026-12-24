@@ -414,13 +414,15 @@ func _free_cliff() -> void:
 	await go(49.0, -11.6, 0.6)
 	await pass_gate(1, -12.0)
 	await _sections(2)
+	await go(62.0 + side() * 2.0, -25.6, 0.6)
+	await _fight("pack_boss")
 	await go(70.0, -25.6, 0.6)
 	await finale(-26.0)
 
 
 ## Fights until the pack has run away, and helps the friend up.
-func _fight() -> void:
-	var k: Pack = level.parts["pack"]
+func _fight(id := "pack") -> void:
+	var k: Pack = level.parts[id]
 	await until(func(): return k.state.on or k.state.done, "the animals", 15.0)
 	_shot_in(3.0, "wolves")
 	var t := 0.0
@@ -446,6 +448,18 @@ func _fight() -> void:
 				await nap(0.3)
 		elif c == null:
 			pass
+		elif c is StormEagle:
+			var spots := c.aim_spots(who)
+			var d := (me().global_position - (c.state.to as Vector3)) * Vector3(1, 0, 1)
+			if c.state.mode in ["warn", "leap"] and d.length() < StormEagle.RING + 0.7:
+				var out := (d.normalized() if d.length() > 0.2 else Vector3.RIGHT)
+				if not k.area.grow(-1.0).has_point(Vector2(me().global_position.x + out.x * 2.5, me().global_position.z + out.z * 2.5)):
+					out = Vector3(signf(k.area.get_center().x - me().global_position.x), 0, 0)
+				me().move = Vector2(out.x, out.z)
+				await nap(0.6)
+				me().move = Vector2.ZERO
+			elif not spots.is_empty():
+				await aim_at(spots[0][0])
 		elif c.state.mode == "warn" and c.state.get("at", "") == who:
 			await nap(0.4)
 			var d := (me().global_position - c.spot) * Vector3(1, 0, 1)

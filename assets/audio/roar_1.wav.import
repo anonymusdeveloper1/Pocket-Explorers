@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://duvgx70nnmnfi"
-path="res://.godot/imported/chain.wav-83ee9144e017848af2fd95f5199a0f80.sample"
+uid="uid://dkrvmhqlisyis"
+path="res://.godot/imported/roar_1.wav-2ce8e72fac7d62e5d88660cb706cb7eb.sample"
 
 [deps]
 
-source_file="res://assets/audio/chain.wav"
-dest_files=["res://.godot/imported/chain.wav-83ee9144e017848af2fd95f5199a0f80.sample"]
+source_file="res://assets/audio/roar_1.wav"
+dest_files=["res://.godot/imported/roar_1.wav-2ce8e72fac7d62e5d88660cb706cb7eb.sample"]
 
 [params]
 

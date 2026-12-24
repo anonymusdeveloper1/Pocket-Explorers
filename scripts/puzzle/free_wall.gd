@@ -53,9 +53,16 @@ func ok(uv: Vector2) -> bool:
 ## Moves along the rock and slides along its edges instead of sticking to them.
 func slide(uv: Vector2, d: Vector2) -> Vector2:
 	for t: Vector2 in [d, Vector2(d.x, 0), Vector2(0, d.y)]:
-		if t != Vector2.ZERO and ok(uv + t):
+		if t != Vector2.ZERO and ok(uv + t) and not _corner(uv, uv + t):
 			return uv + t
 	return uv
+
+
+## Two patches that only touch at a corner are not connected: no slipping through.
+func _corner(a: Vector2, b: Vector2) -> bool:
+	if floori(a.x) == floori(b.x) or floori(a.y) == floori(b.y):
+		return false
+	return not ok(Vector2(b.x, a.y)) and not ok(Vector2(a.x, b.y))
 
 
 ## Where a leap in this direction ends, or INF when there is nothing to grab.
@@ -72,14 +79,16 @@ func leap_to(uv: Vector2, dir: Vector2) -> Vector2:
 	return Vector2.INF
 
 
-## Can this explorer start to climb from where it stands or jumps?
+## Can this explorer start to climb from where it stands or jumps? Only the two
+## lowest rows are in reach, exactly as the rules say: neither a high jump nor a fall
+## past a hold may save a rope.
 func grab(who: String, feet: Vector3) -> Vector2:
 	if solved() or who != climber() or absf(feet.z - global_position.z - 0.35) > 0.75:
 		return Vector2.INF
 	var uv := uv_of(feet)
 	uv.y = maxf(uv.y, 0.6)
 	for t: Vector2 in [uv, uv + Vector2(0.35, 0), uv - Vector2(0.35, 0), uv + Vector2(0, 0.6)]:
-		if ok(t):
+		if t.y < 1.98 and ok(t):
 			return t
 	return Vector2.INF
 

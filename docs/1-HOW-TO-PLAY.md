@@ -6,7 +6,7 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.6.0.
+This guide describes version 0.6.1.
 
 ## Start a game
 
@@ -168,6 +168,9 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 - **Eagles** dive at the climber. The red ring shows it coming. The helper hits it in time, or the climber leaps aside.
 - **Wolves and a stone ram** guard the puzzle. A wolf crouches with a red mark before it jumps: hit it or step
   aside. The ram's front is too hard for arrows. Orange stops it with the hammer, then Coral hits the crystal.
+- **The storm eagle** waits on the summit. In the air only arrows reach it: Coral ties a rope to each of its legs,
+  and two ropes pull it down. Then Orange hits the golden crown with the hammer. Three rounds. Step out of the red
+  ring, that is where it comes down.
 - **Hearts.** You have three. With none left you sit down and your friend has to help you up. If you are both down,
   the fight starts again. On the rock you fall to the last ledge instead.
 - **Snowball run.** Aim at the planks from where you stand. Every snowball must roll into the basket with its sign. A plank turns over after a ball

@@ -553,15 +553,16 @@ func _fights(delta: float) -> void:
 		heal_all()
 		if k:
 			k.again()
-		_back_to_start.rpc()
+		_back_to_start.rpc(k.id if k else "")
 
 
 @rpc("authority", "call_local", "reliable")
-func _back_to_start() -> void:
+func _back_to_start(id: String) -> void:
 	toast.emit("Once more, together!")
 	for who: String in players:
 		if players[who].local:
-			players[who].teleport(spawn(stage, who))
+			var k := parts.get(id) as Pack
+			players[who].teleport(Vector3(k.area.position.x + 1.6, k.global_position.y + 0.05, k.area.get_center().y + (0.9 if who == "orange" else -0.9)) if k else spawn(stage, who))
 
 
 # --- Climbing freely -----------------------------------------------------------------
@@ -597,11 +598,12 @@ func camera_for(p: Player, x: Vector3) -> Array:
 		var n := 0.0
 		for c: Creature in k.foes():
 			if c.fighting():
-				mid += (c.spot - x).limit_length(9.0)
+				mid += (c.spot - x).limit_length(9.0) * Vector3(1, 0.55 if c is StormEagle else 1.0, 1)
 				n += 1.0
 		mid = x + (mid / maxf(n, 1.0)) * 0.42
 		var yaw := cam_yaw
-		return [mid + Vector3(sin(yaw) * 7.4, 5.6, cos(yaw) * 7.4), mid + Vector3(0, 0.7, 0)]
+		var far := 9.6 if k.foes().any(func(c): return c is StormEagle) else 7.4
+		return [mid + Vector3(sin(yaw) * far, far * 0.72, cos(yaw) * far), mid + Vector3(0, 0.7, 0)]
 	return []
 
 

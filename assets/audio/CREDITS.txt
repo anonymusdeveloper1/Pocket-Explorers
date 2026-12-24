@@ -1,0 +1,9 @@
+Most sounds of this game are made by tools/make_audio.py. These use free recordings,
+all released as CC0 (public domain) on opengameart.org and fitted by tools/pack_audio.py:
+
+step_stone, step_sand            Fantozzi's Footsteps (Grass/Sand & Stone)   opengameart.org/content/fantozzis-footsteps-grasssand-stone
+step_snow                        42 Snow and Gravel Footsteps                opengameart.org/content/42-snow-and-gravel-footsteps
+growl                            Dog Snarl Grunt Grumble                     opengameart.org/content/dog-snarl-grunt-grumble
+yelp                             80 CC0 creature SFX                         opengameart.org/content/80-cc0-creature-sfx
+roar, arrow_hit, plank, peg,
+chain, stone_hit                 80 CC0 RPG SFX                              opengameart.org/content/80-cc0-rpg-sfx

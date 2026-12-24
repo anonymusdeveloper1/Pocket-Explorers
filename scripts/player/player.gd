@@ -275,10 +275,10 @@ func hit_by(from: Vector3, out: bool) -> void:
 
 func take_hold(w: FreeWall, uv: Vector2) -> void:
 	cling = w
+	_leap = [] # nothing from an earlier hold goes on here
+	_over = -1.0
 	if w == null:
 		_cling_wait = 0.5
-		_leap = []
-		_over = -1.0
 		_was_air = true
 		return
 	grip = uv
@@ -328,7 +328,7 @@ func _climb(delta: float) -> void:
 		_reached += to.distance_to(grip)
 		_swing = (to - grip) / delta
 		grip = to
-		if v.y > 0.5 and grip.y > w.height() - 0.55:
+		if v.y > 0.5 and grip.y > w.height() - 0.55 and w.ok(grip):
 			_pull_over()
 		elif v.y < -0.5 and grip.y < FreeWall.HANDS + 0.05:
 			drop()
@@ -341,7 +341,7 @@ func _climb(delta: float) -> void:
 
 
 func _jump_on(w: FreeWall, dir: Vector2) -> void:
-	if dir.y > 0.5 and grip.y > w.height() - 1.35:
+	if dir.y > 0.5 and grip.y > w.height() - 1.0: # only from the highest row
 		_pull_over()
 		return
 	var to := w.leap_to(grip, dir)

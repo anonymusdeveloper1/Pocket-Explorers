@@ -664,6 +664,8 @@ func _live() -> void:
 ## Teamwork that needs no order. Returns true while it has something to do.
 func _duty() -> bool:
 	var k := level.stage
+	if level.basket_at(me().global_position) != "" and not level.fighting(): # nothing else while in the balloon
+		return await _cliff()
 	var gate: Part = level.parts.get(["gate_a", "gate_b", "gate_c"][k] if level is Creek else "gate_%d" % k)
 	if gate and gate.state.open:
 		if me().holding != "":
@@ -1067,6 +1069,9 @@ func _fight() -> void:
 			near = c
 	if near == null:
 		return
+	if near is StormEagle:
+		await _storm(near)
+		return
 	if near.state.mode == "warn" and near.state.get("at", "") == who:
 		await nap(0.35)
 		var d := (me().global_position - near.spot) * Vector3(1, 0, 1)
@@ -1090,6 +1095,26 @@ func _fight() -> void:
 	var hits: int = near.state.get("hits", 0)
 	if await _aim_at(near.id) and near.kind != "ram" and near.state.get("hits", 0) >= hits:
 		await nap(1.1)
+
+
+## The boss: out of the red ring first, then what my tool can do.
+func _storm(e: StormEagle) -> void:
+	if e.state.mode in ["warn", "leap"]:
+		var d := (me().global_position - (e.state.to as Vector3)) * Vector3(1, 0, 1)
+		if d.length() < StormEagle.RING + 0.7:
+			var k := level.pack()
+			for a: float in [0.0, 1.2, -1.2, 2.4, -2.4, PI]:
+				var to: Vector3 = (e.state.to as Vector3) + (d.normalized() if d.length() > 0.2 else Vector3.RIGHT).rotated(Vector3.UP, a) * 3.0
+				if k.area.grow(-0.6).has_point(Vector2(to.x, to.z)) and level.creature_fits(e, to):
+					await go(to.x, to.z, 0.4, 1.0)
+					return
+	var spots := e.aim_spots(who)
+	if spots.is_empty():
+		say("Tie its legs, then I hit the crown!" if me().gear == "hammer" else "Now the crown, quick!", "storm%d%s" % [e.state.hp, me().gear])
+		await nap(0.1)
+		return
+	if await _aim_at(spots[0][0]):
+		await nap(0.5)
 
 
 # --- Cliffs that are climbed freely ---------------------------------------------------------

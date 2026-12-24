@@ -106,6 +106,43 @@ func _ready() -> void:
 	lv.hurt("coral", c.global_position + Vector3(1, 0, 1))
 	await wait(1.2)
 	check("no hearts on the rock: falls to the ledge, up again with all hearts", c.cling == null and not c.down and lv.hearts.coral == 3, "%s %s" % [c.global_position.snappedf(0.1), lv.hearts])
+	# falling after the climb is done
+	for i in 2:
+		lv.set_state("wall_%d" % (i + 1), {"won": 1, "round": 1})
+	o.teleport(Vector3(20, 1.05, 2))
+	await wait(2.0)
+	check("who falls after the last ledge is brought up again", o.global_position.y > 15.5, str(o.global_position.snappedf(0.1)))
+	# the boss
+	lv.stage = 2
+	for i in 5:
+		lv.set_state("wall_%d" % (i + 1), {"won": 1, "round": 1})
+	check("the last gate stays shut before the boss is beaten", not lv.solved(2))
+	lv.heal_all()
+	o.teleport(Vector3(62, 46.05, -25.4))
+	c.teleport(Vector3(66, 46.05, -25.4))
+	var b: Pack = lv.parts.pack_boss
+	var s: StormEagle = lv.parts.storm
+	await until(func(): return b.state.on, 3.0)
+	check("the storm eagle comes on the summit", b.state.on and s.state.mode == "prowl")
+	check("in the air only arrows can aim at it", s.aim_spots("orange").is_empty() and s.aim_spots("coral").size() == 2)
+	s.struck_by("orange", "hammer", 0)
+	check("the hammer does nothing up there", s.state.hp == 3 and s.state.mode == "prowl")
+	await until(func(): return lv.hearts.orange < 3 or lv.hearts.coral < 3, 20.0)
+	check("whoever stays in the red ring loses a heart", lv.hearts.orange < 3 or lv.hearts.coral < 3, str(lv.hearts))
+	lv.heal_all()
+	for turn in 3:
+		await until(func(): return s.air(), 12.0)
+		s.struck_by("coral", "bow", 0)
+		check("round %d: one rope is not enough" % (turn + 1), s.air())
+		s.struck_by("coral", "bow", 1)
+		await until(func(): return s.state.mode == "stun", 3.0)
+		var hp: int = s.state.hp
+		s.struck_by("coral", "bow", 0)
+		check("round %d: down, and arrows alone do nothing" % (turn + 1), s.state.mode == "stun" and s.state.hp == hp)
+		s.struck_by("orange", "hammer", 0)
+		check("round %d: the hammer hits the crown" % (turn + 1), s.state.hp == hp - 1)
+	await until(func(): return b.state.done, 8.0)
+	check("after three rounds it gives up and the gate can open", b.state.done and lv.solved(2))
 	print("FIGHT-TEST ", "ok" if bad == 0 else "%d BAD" % bad)
 	get_tree().quit(1 if bad else 0)
 

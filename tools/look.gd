@@ -65,6 +65,17 @@ func _ready() -> void:
 					lv.set_state(id, {"mode": "gone"})
 			lv.hearts.orange = 2
 			await get_tree().create_timer(float(q[2])).timeout
+		elif q[0] == "boss": # boss:mode:seconds
+			lv.stage = 2
+			for j in 5:
+				lv.set_state("wall_%d" % (j + 1), {"won": 1, "round": 1})
+			lv.players.orange.teleport(Vector3(61, 46.05, -24.6))
+			lv.players.coral.teleport(Vector3(65, 46.05, -24.2))
+			await get_tree().create_timer(1.2).timeout
+			if q[1] == "stun":
+				lv.parts.storm.struck_by("coral", "bow", 0)
+				lv.parts.storm.struck_by("coral", "bow", 1)
+			await get_tree().create_timer(float(q[2])).timeout
 		elif q[0] == "aim": # aim:x:z:yaw:pitch, tool drawn
 			var p: Player = lv.me()
 			p.teleport(Vector3(float(q[1]), lv.terrain.height(float(q[1]), float(q[2])) + 0.05, float(q[2])))

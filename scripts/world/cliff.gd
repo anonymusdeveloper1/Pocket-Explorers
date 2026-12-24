@@ -48,6 +48,8 @@ func _cliffs(room: int) -> void:
 	b.stops.assign(STOPS[0 if room == 0 else 1])
 	var e := Swooper.new()
 	add_part(e, "eagle_a" if room == 0 else "eagle_b", Vector3(14.5 if room == 0 else 66.5, 24 if room == 0 else 40, 4), {"mode": "away", "to": Vector3.ZERO})
+	if room == 2:
+		_boss()
 	add_part(b, "balloon_a" if room == 0 else "balloon_b", Vector3.ZERO, {"stop": 0})
 
 
@@ -56,6 +58,17 @@ func basket_at(p: Vector3) -> String:
 		if parts.has(id) and (parts[id] as Balloon).holds_in(p):
 			return id
 	return ""
+
+
+## The storm eagle waits on the summit.
+func _boss() -> void:
+	var e := StormEagle.new()
+	add_part(e, "storm", Vector3(65, 46, -26), {"mode": "away", "hp": 0, "hits": 0, "ropes": 0, "to": Vector3.ZERO})
+	var p := Pack.new()
+	p.area = Rect2(53.6, -30.2, 20.0, 8.4)
+	p.waves = [["storm"]]
+	p.call_ = "The storm eagle! Coral, tie its legs"
+	add_part(p, "pack_boss", Vector3(64, 46, -26), {"on": false, "wave": 0, "done": false})
 
 
 func balloon() -> Balloon: return parts["balloon_a" if stage == 0 else "balloon_b"]
@@ -69,14 +82,20 @@ var _low := {"orange": 0.0, "coral": 0.0}
 func _physics_process(delta: float) -> void:
 	super(delta)
 	var w := section() if started and not done else null
+	var foot := Vector3.INF # where the climb goes on, or the top when it is done
+	if w:
+		foot = w.global_position + Vector3(0, 0.1, 0.9)
+	elif started and not done and stage != 1:
+		var top := cliffs[1 if stage == 0 else 4]
+		foot = Vector3(top.global_position.x, top.ledge() + 0.1, top.global_position.z - 2.2)
 	for who: String in players:
 		var p: Player = players[who]
-		var lost: bool = w != null and p.local and p.cling == null and p.platform_id == "" and p.is_on_floor() and p.global_position.y < w.global_position.y - 1.5
+		var lost: bool = foot != Vector3.INF and p.local and p.cling == null and p.platform_id == "" and p.is_on_floor() and p.global_position.y < foot.y - 1.6
 		_low[who] = _low[who] + delta if lost else 0.0
 		if _low[who] > 1.4:
 			_low[who] = 0.0
 			Fx.dust(self, p.global_position, 16)
-			p.teleport(w.global_position + Vector3(-3.2 if who == "orange" else 3.2, 0.1, 0.9))
+			p.teleport(foot + Vector3(-3.2 if who == "orange" else 3.2, 0, 0))
 			Fx.dust(self, p.global_position, 16)
 			Sfx.play("leap", 0.8, 0.0, p.global_position)
 
@@ -102,7 +121,7 @@ func free_walls() -> Array:
 func solved(s: int) -> bool:
 	if s == 1:
 		return parts.puzzle.solved()
-	return cliffs.filter(func(w): return w.get_meta("stage", -1) == s).all(func(w): return w.solved())
+	return cliffs.filter(func(w): return w.get_meta("stage", -1) == s).all(func(w): return w.solved()) and (s != 2 or parts.pack_boss.state.done)
 
 
 func task(s: int, who: String) -> String:
@@ -116,6 +135,12 @@ func task(s: int, who: String) -> String:
 			return puzzle_task()
 		return "Drive the wolves away" if k.state.wave == 0 else ("Hit its head with the hammer when it runs" if who == "orange" else "Hit the crystal while it is dizzy")
 	var w := section()
+	if w == null and s == 2:
+		if not fighting():
+			return "Get out of the balloon, both of you"
+		if parts.storm.state.mode in ["stun", "fall"]:
+			return "Hit the golden crown with the hammer" if who == "orange" else "Orange has to hit the crown now"
+		return "Step out of the red ring, Coral needs time" if who == "orange" else "Shoot both of its legs"
 	if w == null:
 		return "Get out of the balloon"
 	if who == w.climber():
@@ -164,6 +189,7 @@ func _puzzle(at: Vector3) -> void:
 	p.area = Rect2(26.2, -15.0, 24.4, 10.6)
 	p.waves = [["wolf_1", "wolf_2"], ["ram"]]
 	p.call_ = "Wolves! Drive them away together"
+	p.calls = ["", "A stone ram! Its front is too hard"]
 	add_part(p, "pack", Vector3(38.5, 16, -10), {"on": false, "wave": 0, "done": false})
 	add_board("b1", at + Vector3(-9.6, 0, -2.0), "Snowball run", "", [["Every snowball must land in the basket"], ["with its own sign. The balls roll one by one."], ["A plank turns over after a ball has rolled on it!"], ["Orange hammers odd planks, Coral shoots even ones."], ["You have few strikes, so think about the next balls."]])
 

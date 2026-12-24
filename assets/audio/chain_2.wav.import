@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://pc4hysiixnkq"
-path="res://.godot/imported/plank_3.wav-33c05502e8a64926f18fa761de236833.sample"
+uid="uid://36nrdoovpltu"
+path="res://.godot/imported/chain_2.wav-60f779f2c8bb251aa129bb57791251b3.sample"
 
 [deps]
 
-source_file="res://assets/audio/plank_3.wav"
-dest_files=["res://.godot/imported/plank_3.wav-33c05502e8a64926f18fa761de236833.sample"]
+source_file="res://assets/audio/chain_2.wav"
+dest_files=["res://.godot/imported/chain_2.wav-60f779f2c8bb251aa129bb57791251b3.sample"]
 
 [params]
 

@@ -118,7 +118,11 @@ func _free_climbers(lv: Cliff, a: PackedStringArray) -> void:
 		else:
 			p.teleport(w.global_position + Vector3(r.randf_range(-5, 5), 0.05, 1.2))
 		var dir := Vector2(r.randf_range(-1, 1), -1).normalized()
+		var trail := [] # the cells on the way, to understand a shortcut
 		for t in 420:
+			var now_: String = ("%s" % Cling.at(w.cell_at(p.grip)) + ("*" if not p._leap.is_empty() else "")) if p.cling == w else ("other wall" if p.cling else "air %s" % p.global_position.snappedf(0.5))
+			if trail.is_empty() or trail[-1] != now_:
+				trail.append(now_)
 			if t % 40 == 0:
 				dir = Vector2(r.randf_range(-1, 1), r.randf_range(-1.2, 0.5)).normalized()
 			if t % 13 == 0:
@@ -131,7 +135,7 @@ func _free_climbers(lv: Cliff, a: PackedStringArray) -> void:
 				var what := "helper" if helper_tries else "ledge"
 				bad[what] += 1
 				if bad[what] <= 3:
-					print("SKIP cliff section %d: %s got up alone to %s from state %s" % [i + 1, who, p.global_position.snappedf(0.1), s])
+					print("SKIP cliff section %d: %s got up alone to %s from state %s\n    rows from the top: %s\n    way: %s" % [i + 1, who, p.global_position.snappedf(0.1), s, range(c.h - 1, -1, -1).map(func(y): return c.g.substr(y * Cling.W, Cling.W)), trail.slice(-26)])
 				break
 			if p.global_position.x > Ascent.X[lv.stage][1] + 1.5:
 				bad.gate += 1

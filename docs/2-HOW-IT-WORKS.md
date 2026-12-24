@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.6.0.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.6.1.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -145,6 +145,7 @@ climbing worlds are to follow.
 | `RockWalk` | climbs to a cell with the normal stick and jump button; used by the companion and the test bot |
 | `Creature`, `Pack` | animals the host moves (prowl, warn, leap, rest, stun, flee), and a fight in waves |
 | `Swooper`, `Rescue` | the diving eagle; helping a friend up |
+| `StormEagle` | the boss, a `Creature` with its own steps (circle, ring, fall, rest) and a weak spot for each tool. It is built of voxels in `_build_storm`, so a model could take its place |
 
 - **Aiming:** `press_gear` raises the tool, `_look_along` finds the target under the middle of the screen,
   `_loose` shows the flight on both phones and the host calls `struck_by` on what was hit. Anything with
@@ -203,7 +204,9 @@ and for hanging on a wall. New poses are written as directions of the limbs (`re
 
 ## Sound
 
-`tools/make_audio.py` creates every sound with NumPy, so nothing needs a licence: 239 files for 124 sounds
+`tools/make_audio.py` creates nearly every sound with NumPy. Steps on stone, sand and snow, animals and some hits are
+free recordings (CC0), fitted by `tools/pack_audio.py` and listed in `assets/audio/CREDITS.txt`. **Run that tool again
+after `make_audio.py`**, or it puts the old sounds back. There are 251 files for 129 sounds
 (ffmpeg packs the long ones). `x_1`, `x_2` are variations of `x`; `Sfx.play` picks one, never the same twice in a
 row. `Sfx.place(world)` sets ambience, music and echo. `Sfx.jingle` lowers the music for a moment. Debug
 builds print `NO SOUND name` when a sound is missing.
@@ -247,7 +250,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --fixed-fps 60 --path . res://tools/reach_test.tscn -- mine 16   # everything can be walked to, on 16 layouts
 "$G" --headless --path . -s tools/solve_test.gd -- all                           # every wall and tool puzzle, in the game's own rules
 "$G" --headless --path . res://tools/touch_test.tscn                             # taps and drags with one and two fingers
-"$G" --headless --fixed-fps 60 --path . res://tools/rock_test.tscn -- swap4 0/2    # climbs every stored section for real, here the first half
+"$G" --headless --fixed-fps 60 --path . res://tools/rock_test.tscn -- swap4 0/2    # climbs every stored section for real, here the first half; with --alone it looks for ways up without help
 "$G" --headless --fixed-fps 60 --path . res://tools/fight_test.tscn              # hearts, helping up, starting over, ram and eagle
 "$G" --headless --path . res://tools/through_test.tscn -- cliff --list           # what explorers or the camera could go through
 "$G" --headless --path . res://tools/think_test.tscn                             # how long the companion thinks after odd moves

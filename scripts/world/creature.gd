@@ -201,7 +201,10 @@ func apply(old: Dictionary, instant: bool) -> void:
 			Sfx.play("whoosh", 1.1, 0.0, spot)
 		"stun", "flee":
 			_flash = 1.0
-			Sfx.play("yelp", randf_range(0.95, 1.1), 0.0, spot)
+			if kind == "ram":
+				Sfx.play("stone_hit", randf_range(0.95, 1.05), 2.0, spot)
+			else:
+				Sfx.play("yelp", randf_range(0.95, 1.1), 0.0, spot)
 			Fx.sparkle(level, heart(), Color(1, 0.95, 0.7), 16)
 			Fx.dust(level, spot, 10)
 			level.shake(0.06)

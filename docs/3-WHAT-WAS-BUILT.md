@@ -1,6 +1,6 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.6.0 (24 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.6.1 (24 December 2026): what exists, why it is the way it
 is, how well it is tested, and what is still open.
 
 ## At a glance
@@ -11,7 +11,7 @@ is, how well it is tested, and what is still open.
 | Puzzle types with checked layouts | 32, with 2,422 layouts |
 | Tools | 6: hammer, bow, shield, frost staff, grapple hook, sun blade |
 | Explorers | 2, with 28 animations each |
-| Sounds | 124 sounds in 239 files, all made in code |
+| Sounds | 129 sounds in 251 files, most made in code, some free recordings |
 | Players | 2 phones over Wi-Fi, or 1 player with the AI companion |
 | Builds | Android test build; Xcode project for iOS |
 
@@ -38,7 +38,8 @@ is, how well it is tested, and what is still open.
    needed a close camera and an aiming point, that animals should be more than decoration, that the menu pictures
    were small and cut off, and that things went through each other. Eagle Cliff now has free climbing with the
    friend in a balloon, tools aimed by eye, wolves, a stone ram, eagles and hearts. All 13 challenges got solid
-   decorations, a camera that stays out of walls, and new pictures in a new menu.
+   decorations, a camera that stays out of walls, and new pictures in a new menu. A boss, the storm eagle, waits on
+   the summit, and steps, animals and hits got recorded sounds.
 
 ## Decisions worth remembering
 
@@ -91,12 +92,11 @@ the player waiting for each other because each had a different solution in mind.
 | **Difficulty and length** | The times shown in the game are estimates. Only real players can tell |
 | **Sound** | Checked for loudness, gaps and seams, but never listened to by the one who made it |
 | **Four climbing worlds still have the old climbing** | Frozen Falls, Clockwork Tower, Elder Tree and Sleeping Giant follow when you like Eagle Cliff |
-| **Bosses and animals elsewhere** | Planned for the challenges that exist. The bosses are to be made with Meshy |
+| **Bosses and animals elsewhere** | Planned for the challenges that exist. The storm eagle is built of voxels in code; you wanted Meshy for the bosses |
 | **The climbing worlds** | Only bots have finished them. Nobody knows yet if they are fun, too hard, or too long |
 | **The AI's pace** | It pauses about a second before a move and stays at most three moves ahead. Only playing shows if that feels right, and if it leaves you enough to work out |
 | **Older worlds** | The first five weren't rebuilt to go from easy to hard |
 | **Store release** | Needs your own signing key, store pages, a privacy text and a decision about free and paid challenges. Check the current rules for local network access on new Android versions first |
-| **No version history** | The project isn't in git, so an unwanted change can't be undone |
 
 ## Leftovers and accounts
 

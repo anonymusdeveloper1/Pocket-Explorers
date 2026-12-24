@@ -7,6 +7,7 @@ extends Part
 var area := Rect2()
 var waves: Array = [] ## of lists of creature ids
 var call_ := "Drive the animals away together!"
+var calls: Array = [] ## what is said when wave n comes, "" for call_
 var _wait := 0.0
 
 
@@ -62,5 +63,5 @@ func apply(old: Dictionary, instant: bool) -> void:
 		Sfx.jingle("solved", 1.6)
 		level.toast.emit("They run away. Well done!")
 	elif state.on and (not old.get("on", false) or old.get("wave", 0) != state.wave):
-		level.toast.emit(call_ if state.wave == 0 else "A stone ram! Its front is too hard")
-		Sfx.play("growl", 0.7, 4.0, level.parts[waves[state.wave][0]].spot)
+		level.toast.emit(calls[state.wave] if calls.size() > state.wave and calls[state.wave] != "" else call_)
+		Sfx.play("growl" if state.wave == 0 else "roar", 0.8, 4.0, level.parts[waves[state.wave][0]].spot)

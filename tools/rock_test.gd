@@ -3,6 +3,9 @@ extends Node
 ## the solver's plan: the rings and bolts are hit for the climber at once.
 ## godot --headless --fixed-fps 60 --path . res://tools/rock_test.tscn -- <kind> [part/parts] [--broken]
 ## --broken is the control run: ropes and planks never move, so all must fail.
+## --alone looks for shortcuts instead: from the start, and from every state in which
+## the helper has to act next, the climber runs, leaps and climbs about without help
+## and must never get up. With --alone --open the walls are full of holds (control).
 
 class Quarry extends Level: # flat ground and one wall
 	var wall: FreeWall
@@ -22,6 +25,9 @@ func _ready() -> void:
 	var bad := 0
 	var n := 0
 	var slowest := 0.0
+	if a.has("--alone"):
+		await _alone(a, rows, part, who)
+		return
 	for i in range(part[0], rows.size(), part[1]):
 		var lv := Quarry.new()
 		lv.offline = true
@@ -73,3 +79,66 @@ func _ready() -> void:
 		await get_tree().process_frame
 	print("ROCK %-6s %s: %d walls climbed, %d bad, slowest %.0f s" % [a[0], a[1] if a.size() > 1 else "", n, bad, slowest])
 	get_tree().quit(1 if bad else 0)
+
+
+func _alone(a: PackedStringArray, rows: Array, part: Array, who: String) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var up := {}
+	var tries := 0
+	for i in range(part[0], rows.size(), part[1]):
+		var lv := Quarry.new()
+		lv.offline = true
+		add_child(lv)
+		await get_tree().physics_frame
+		var w := FreeWall.new()
+		w.begin([Cling.from(rows[i], who)])
+		lv.add_part(w, "wall", Vector3(0, 1, -5))
+		w.apply({}, true)
+		for x in range(-14, 14):
+			for z in range(-9, -5):
+				lv.terrain.put(x, z, 1 + w.cl().h, "stone")
+		lv.terrain.build()
+		lv.wall = w
+		var c := w.cl()
+		var s := c.start()
+		var ends := [s]
+		for m: int in c.solve(s):
+			if c.who(m) == c.helper() and not ends.has(s):
+				ends.append(s)
+			s = c.step(s, m)
+		if a.has("--open"):
+			c.g = c.g.replace(".", "#")
+			c._index()
+		var p: Player = lv.players[who]
+		for q in 5:
+			tries += 1
+			var from: Array = ends[q % ends.size()]
+			w.state.s = [-1] + from.slice(1)
+			w.apply({}, true)
+			p.teleport(Vector3(r.randf_range(-5, 5), 1.05, -3.6))
+			await get_tree().physics_frame
+			if from[0] >= 0:
+				lv.hold_wall(who, w, w.middle(from[0]))
+			var dir := Vector2(0, -1)
+			for t in 330:
+				if t % 22 == 0: # mostly up, along the edges of the rock, and always leaping
+					dir = [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0.7, -0.7), Vector2(-0.7, -0.7), Vector2(0, -1), Vector2(0, 1)][r.randi() % 7]
+				if p.cling == null:
+					dir.y = -1.0 if t % 40 < 30 else 0.6
+				if t % 9 == 0:
+					p.press_jump()
+				p.jump_held = true
+				p.move = dir
+				await get_tree().physics_frame
+				if p.cling == null and p.global_position.y > w.ledge() - 0.25:
+					up[i] = from
+					break
+			p.move = Vector2.ZERO
+		remove_child(lv)
+		lv.queue_free()
+		await get_tree().process_frame
+	for i: int in up.keys().slice(0, 4):
+		print("  %s #%d: up alone from %s" % [a[0], i, up[i]])
+	print("ALONE %-6s %s: %d tries, %d walls with a way up alone" % [a[0], a[1], tries, up.size()])
+	get_tree().quit(1 if not up.is_empty() else 0)
