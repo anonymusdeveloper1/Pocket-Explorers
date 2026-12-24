@@ -1,0 +1,89 @@
+# Pocket Explorers
+
+Two players, two phones, one challenge. Godot 4.7.2, Mobile renderer, GDScript only.
+
+## Documentation
+- [How to play](docs/1-HOW-TO-PLAY.md): controls, all challenges, the AI, and help when something fails
+- [How it works inside](docs/2-HOW-IT-WORKS.md): network, puzzles, companion, sound, tests, builds
+- [What was built](docs/3-WHAT-WAS-BUILT.md): history, decisions, test status, and what is still open
+- [Guide for AI agents](AGENTS.md): what the game is about, the owner's rules, and how to work on it
+
+## Play it on this PC
+Start the game twice: create a room in one window and type the code in the other. Or create a room
+and press PLAY WITH AI. Keys: WASD move and climb, Space jump, E use/hold, F tool (hold to aim), N notebook, T companion menu,
+Q ping, click things to point at them, Esc pause.
+
+## The AI companion
+The game always has two explorers. Without a friend, `scripts/world/companion.gd` plays the second
+one on the device, offline. It knows the way through every puzzle and makes the moves in its own colour
+unasked, then waits when the next step is the player's. It never makes the player's moves and leaves
+every start button to them. Tapping a thing is an order that goes first, and "Wait here" stops it. A friend who joins mid-game takes over from it, and it can step in
+when a friend leaves.
+
+## How the LAN room works
+The six-digit code contains the last byte of the host's address (`scripts/net/room_code.gd`).
+The guest is on the same network, so it can work out the full address and contact the host
+directly. No broadcast is used, because iOS only allows that with an entitlement Apple must
+approve. Discovery is UDP 47720, play is ENet on UDP 47719. The host decides every puzzle result.
+
+## Where things are
+| Folder | What |
+|---|---|
+| `scripts/net` | room code, join, lobby, rejoin |
+| `scripts/logic` | puzzle rules without visuals, a solver, and `bank.gd` with checked layouts |
+| `scripts/puzzle` | reusable parts (lever, bridge, weight, gate, clue board, button) and the puzzle machines |
+| `scripts/world` | voxel builder, terrain, props, camp, `level.gd` framework, one file per challenge |
+| `scripts/player` | movement, animation, network smoothing |
+| `scripts/ui`, `scripts/main.gd` | screens, HUD, touch controls |
+| `tools` | tests, character build (Blender), sound generator |
+
+A new challenge extends `Trail` (three rooms with gates) and fills in `_build`, `solved`, `task` and `hint`.
+A climbing challenge extends `Ascent`, see [How it works inside](docs/2-HOW-IT-WORKS.md).
+
+## The puzzles
+| Challenge | Stage 1 | Stage 2 | Stage 3 |
+|---|---|---|---|
+| Creek Crossing | bridge latch, two scales | freight lift with a hidden order | ferry, raft maze between rocks |
+| Switchworks | sort crates from split clues | shunt crates through two sidings | six linked dials |
+| Lighthouse Cove | two order locks | two mirror fields | four rounds of light code |
+| Floodworks | pour between tanks, twice | canals that rise and fall together | balance weights and shared water |
+| Skyrail | two broken tracks | parcels, clues and linked switches | twin carts on one set of controls |
+| Glow Grove | light caps that flip their neighbours | loose stepping stones, worked out from numbers | two flower rings that share blossoms |
+| Crystal Mine | a golem that follows a command list | a hidden crystal picture from row and column numbers | sliding slabs around a gold one |
+| Star Observatory | constellations drawn in one line | planet discs on three stands | a star grid, each explorer seeing half |
+| Eagle Cliff | free climb, the friend helps from a balloon | wolves and a stone ram, then snowballs over turning planks | three higher cliffs with eagles |
+| Frozen Falls | climb on ice that melts again, under a shield | freeze and shatter lines into a picture | three higher walls |
+| Clockwork Tower | climb with a hook and turning wheels | slide brass weights | three higher walls |
+| Elder Tree | climb over leaves that open and close | sort nuts by arrow and shield | three higher walls |
+| Sleeping Giant | climb stones that light wakes | cut and stack a totem | three higher walls |
+
+From Glow Grove on, challenges go from easy to hard: stage by stage, and round by round inside each stage.
+In the last five, each explorer carries a different tool.
+
+Boards with an O or C can only be read by that explorer. Layouts come from `Bank`: every seed in it was
+solved and graded by `tools/make_bank.gd` (run it again after changing puzzle rules). The sliding slabs
+come from `tools/make_slabs.js`, the climbing walls and tool puzzles from `tools/make_walls.js`.
+
+## Sound
+`tools/make_audio.py` synthesises every effect, ambience and tune, so nothing needs a licence. Files
+named `x_1`, `x_2` are variations of `x`. `Sfx.place(world)` sets ambience, music and echo. Debug
+builds print `NO SOUND name` for a missing one. Moving parts carry a `Hum`, which sounds while they move.
+
+## Tests (Git Bash)
+- `tools/playtest.sh creek:1 skyrail:2` : for each world and seed, two real processes join by code and finish it.
+- `tools/skip_test.tscn` : a cheating bot runs, climbs and jumps everywhere and must never pass a closed gate.
+- `tools/ai_test.sh creek:orange:7` : a bot plays you (as orange or coral) and does only its own part; the
+  companion must do the rest unasked.
+- `tools/touch_test.tscn` : finger touches. A tap points at things on both halves of the screen, a drag walks.
+- `tools/takeover_test.sh` : a friend replaces the companion mid-game and leaves again.
+- `tools/reach_test.tscn` : every button, lever, sign and weight can be walked to, on many layouts.
+- `tools/camp_test.sh` : return to camp and start again.
+- `tools/rejoin_test.sh` : drops the guest mid-level and rejoins with the same code.
+- `tools/rejoin_wall_test.sh`, `tools/takeover_wall_test.sh` : the same while both hang on a climbing wall.
+- `tools/solve_test.gd` : solves every climbing wall and tool puzzle, and tries each without one of the tools.
+- `tools/hum_test.tscn`, `tools/check_audio.py` : sounds of moving parts, missing sounds, seams in loops.
+
+## Builds
+- Android: export preset "Android" to `build/PocketExplorers.apk` (debug signed).
+- iOS: preset "iOS" writes an Xcode project to `build/ios`. Put your Apple Team ID in the preset,
+  then open it on a Mac with Xcode to sign and install.
