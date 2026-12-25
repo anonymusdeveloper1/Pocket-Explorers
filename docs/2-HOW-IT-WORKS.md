@@ -7,7 +7,7 @@ The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 ## Basics
 
 - Godot 4.7.2, GDScript only, Mobile renderer (Vulkan on Android, Metal on iOS), landscape.
-- No plugins, no server, no account, no internet. About 23,000 lines including the tools.
+- No plugins, no server, no account, no internet. About 57,000 lines including the tools.
 - The host's phone decides every puzzle result. Each phone moves its own explorer.
 - Start scene: `scenes/main.tscn` with `scripts/main.gd`. Three autoloads: `Settings`, `Net`, `Sfx`.
 
@@ -60,13 +60,14 @@ camera, notebook. `Trail` adds the usual frame of three rooms with gates. A chal
 | Function | Task |
 |---|---|
 | `_build()` | set `rooms`, choose layouts with `fresh("kind")`, build ground, machines, signs and decoration |
-| `solved(stage)` | is this stage done? Opens the gate |
+| `puzzle_done(stage)` | is the puzzle of this stage done? Opens the gate. The frame's own `solved` also asks the boss |
 | `task(stage, who)` | the short line at the top of the screen |
 | `hint(who)` | the longer hint in the notebook |
 
 Creek Crossing is older and extends `Level` directly. To add a challenge, also list it in `WORLDS` and
 `_make_level` in `scripts/main.gd`, give it a picture `assets/ui/world_<id>.png`, a line in
-`Sfx.WORLDS`, a route in `autoplay.gd`, and add it to the two test tools with a world list.
+`Sfx.WORLDS`, a route in `autoplay.gd`, and add it to the test tools with a world list. It also needs a boss, see
+"Boss fights".
 
 `Level.barrier` puts invisible walls behind rooms and around gates, so puzzles can't be climbed or
 jumped around. `Terrain` is a map of 1 m columns that becomes one mesh plus merged box colliders. `Vox`
@@ -302,9 +303,9 @@ and for hanging on a wall. New poses are written as directions of the limbs (`re
 
 `tools/make_audio.py` creates nearly every sound with NumPy. Steps on stone, sand and snow, animals and some hits are
 free recordings (CC0), fitted by `tools/pack_audio.py` and listed in `assets/audio/CREDITS.txt`. The sounds of the storm eagle
-come from `tools/storm_audio.py`. **Run both tools again after `make_audio.py`**, or it puts the old sounds back and
-the eagle falls silent. Both need the unpacked recordings from the pages in that list. There are 283 files for 146 sounds
-(ffmpeg packs the long ones). `x_1`, `x_2` are variations of `x`; `Sfx.play` picks one, never the same twice in a
+come from `tools/storm_audio.py`, those of the other bosses from `tools/boss_audio.py`. **`make_audio.py` first deletes all
+sounds, so run the three others again after it**, or the old sounds are back and all bosses are silent. They need the
+unpacked recordings from the pages in that list. There are 440 files for 240 sounds (ffmpeg packs the long ones). `x_1`, `x_2` are variations of `x`; `Sfx.play` picks one, never the same twice in a
 row. `Sfx.place(world)` sets ambience, music and echo. `Sfx.jingle` lowers the music for a moment. Debug
 builds print `NO SOUND name` when a sound is missing.
 

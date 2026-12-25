@@ -6,8 +6,12 @@ Two players, two phones, one challenge. Godot 4.7.2, Mobile renderer, GDScript o
 **Android, test build:** [PocketExplorers.apk](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) (all versions: [Releases](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases))
 
 For 64-bit phones with Android 7 or newer. Open the link on the phone, open the file, and allow your browser to install
-it. Both phones need the same version.
+it. Both phones need the same version. So far this version has only been tested on a PC, not on a phone.
 There is no download for the iPhone yet: that needs a Mac and an Apple account.
+
+Made with the [Godot Engine](https://godotengine.org/license) (MIT licence). Fonts: Montserrat and Nunito Sans (SIL Open Font
+License 1.1). Some sounds are free recordings (CC0). The explorers and bosses were made with Meshy. All names and licence
+texts: [LICENSES.txt](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/LICENSES.txt).
 
 ## Documentation
 - [How to play](docs/1-HOW-TO-PLAY.md): controls, all challenges, the AI, and help when something fails
@@ -45,7 +49,7 @@ approve. Discovery is UDP 47720, play is ENet on UDP 47719. The host decides eve
 | `scripts/ui`, `scripts/main.gd` | screens, HUD, touch controls |
 | `tools` | tests, character build (Blender), sound generator |
 
-A new challenge extends `Trail` (three rooms with gates) and fills in `_build`, `solved`, `task` and `hint`.
+A new challenge extends `Trail` (three rooms with gates) and fills in `_build`, `puzzle_done`, `task` and `hint`, and gets a boss.
 A climbing challenge extends `Ascent`, see [How it works inside](docs/2-HOW-IT-WORKS.md).
 
 ## The puzzles
@@ -71,7 +75,8 @@ beat it alone, and it is never hurt. They live in `scripts/bosses`.
 
 Boards with an O or C can only be read by that explorer. Layouts come from `Bank`: every seed in it was
 solved and graded by `tools/make_bank.gd` (run it again after changing puzzle rules). The sliding slabs
-come from `tools/make_slabs.js`, the climbing walls and tool puzzles from `tools/make_walls.js`.
+come from `tools/make_slabs.js`, the climbing walls and tool puzzles from `tools/make_walls.js`, the cliffs of
+Eagle Cliff from `tools/make_cliffs.gd`.
 
 ## Sound
 `tools/make_audio.py` synthesises effects, ambience and tunes, and `tools/boss_audio.py` the voices of the bosses. Some are

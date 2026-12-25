@@ -11,8 +11,8 @@ This guide describes version 0.6.2.
 ## Get the game
 
 - **Android:** open [this link](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) on the phone, open the file and allow your browser
-  to install it. It is a test build that is not in the Play Store, so Android asks if you are sure. A new version installs
-  over the old one.
+  to install it. It is a test build that is not in the Play Store, so Android asks if you are sure. So far it has only been
+  tested on a PC. A new version installs over the old one.
 - **iPhone:** not yet, that needs a Mac and an Apple account.
 
 ## Start a game

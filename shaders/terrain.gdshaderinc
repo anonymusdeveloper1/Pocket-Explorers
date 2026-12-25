@@ -12,6 +12,7 @@ uniform float peep_floor = 0.0;
 uniform float peep = 0.0; // how far the hole is open, 0 to 1
 #endif
 
+// after "Hash without Sine", (c) 2014 David Hoskins, MIT licence
 float hash(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
 	p += dot(p, p.yxz + 33.33);

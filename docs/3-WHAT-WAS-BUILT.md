@@ -9,7 +9,7 @@ is, how well it is tested, and what is still open.
 |---|---|
 | Challenges | 13, each with 3 stages and a boss |
 | Bosses | 13, each a trick for two in three rounds |
-| Puzzle types with checked layouts | 32, with 2,422 layouts |
+| Puzzle types with checked layouts | 32, with 2,541 layouts |
 | Tools | 6: hammer, bow, shield, frost staff, grapple hook, sun blade |
 | Explorers | 2, with 28 animations each |
 | Sounds | 240 sounds in 440 files, most made in code, some free recordings |
@@ -115,11 +115,12 @@ the player waiting for each other because each had a different solution in mind.
 | **The AI's pace** | It pauses about a second before a move and stays at most three moves ahead. Only playing shows if that feels right, and if it leaves you enough to work out |
 | **Older worlds** | The first five weren't rebuilt to go from easy to hard |
 | **Store release** | Needs your own signing key, store pages, a privacy text and a decision about free and paid challenges. Check the current rules for local network access on new Android versions first |
+| **Licences in the app** | The licence texts lie beside the download. A store version needs a page for them in the settings |
+| **Rights to the game** | Nothing says yet what others may do with its code and pictures, so all rights are yours. The Blender scripts in `tools` should get an open licence, because Blender asks for that |
 
 ## Leftovers and accounts
 
-- **Meshy:** about 230 credits are left on the website. The raw models of all bosses are in
-  `tools/source_models/bosses`, so nothing has to be made twice.
+- **Meshy:** the raw models of all bosses are in `tools/source_models/bosses`, so nothing has to be made twice.
 - **Fonts:** Montserrat and Nunito Sans, copied from your Junction Jam project. Both are open fonts, but keep
   their licence texts with the game when you publish it.
 - **Your concept art:** the logo, wooden signs and some icons are cut from your menu PDF, and five of the

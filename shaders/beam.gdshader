@@ -7,6 +7,7 @@ uniform float long = 8.0; // metres
 uniform float wide = 1.4; // metres
 uniform float low = 0.0; // 1: it stands on the floor and fades upward
 
+// after "Hash without Sine", (c) 2014 David Hoskins, MIT licence
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
 	p += dot(p, p.yx + 33.33);
