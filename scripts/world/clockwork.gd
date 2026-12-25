@@ -1,7 +1,8 @@
 class_name Clockwork
 extends Ascent
 ## Challenge 11, Clockwork Tower. Orange has a grapple hook, Coral a hammer that
-## turns the wheels of the clock, with Orange on them if need be.
+## turns the wheels of the clock, with Orange on them if need be. On the summit
+## Ticktock waits for somebody to wind it up.
 
 var _turning: Array = [] # [node, speed]
 var _pendulum: Node3D
@@ -12,6 +13,7 @@ var _swing := 0.0
 
 func _init() -> void:
 	rule = "clock"
+	back = int(Ticktock.BACK)
 	tools = {"orange": "hook", "coral": "hammer"}
 	look = {"floor": ["plank", "brass", "plank"], "cliff": "iron", "hill": "iron", "ledge": "brass", "top": "brass", "edge": "iron"}
 
@@ -46,7 +48,9 @@ func climb_task(who: String) -> String:
 func puzzle_task() -> String: return "Slide the gold weight onto green"
 
 
-func hint(_who: String) -> String:
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["A knob moves one corner of the wheel with every hit. Count the hits until it is where your friend can use it.",
 		"Where must something stand so that the gold weight stops on the plate? Bring another weight there first.",
 		"Ask which ledge or ring Orange must reach so that Coral is exactly in his line. Pull her only when the block next to him is a grip."][mini(stage, 2)]
@@ -137,7 +141,7 @@ func _after_ground() -> void:
 	var b := []
 	for x in range(-2, 90, 6): # beams and pipes along the walls
 		var top: float = high[1] + 9.0 if x < 52 else high[3] + 10.0
-		var z := -15.8 if x < 25 else (-19.8 if x < 52 else -30.8)
+		var z := -15.8 if x < 25 else (-19.8 if x < 52 else (back + 0.2 if x < 73 else -30.8))
 		b.append([Vector3(x, top - 5.0, z), Vector3(0.6, 11.0, 0.6), Props.WOOD_D])
 		b.append([Vector3(x + 3, top, z), Vector3(6.4, 0.6, 0.6), Props.WOOD])
 		b.append([Vector3(x + 3, top - 1.4, z + 0.1), Vector3(6.2, 0.26, 0.26), copper])
@@ -149,7 +153,15 @@ func _after_ground() -> void:
 		n.position = Vector3(c[0], c[1], c[2])
 		n.rotation.y = r.randf()
 		add_child(n)
-	lanterns([Vector3(1.0, 1, -4.0), Vector3(12.0, 1, 6.6), Vector3(23.0, 1, 3.6), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(29.0, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -9.6), Vector3(64.0, 16, -5.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)])
+	lanterns([Vector3(1.0, 1, -4.0), Vector3(12.0, 1, 6.6), Vector3(23.0, 1, 3.6), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(29.0, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -9.6), Vector3(64.0, 16, -5.6), Vector3(53.0, 46, -22.0), Vector3(80.4, 46, -30.0)])
+	var beetle := Ticktock.new()
+	beetle.starts = Ticktock.draw_starts(rng)
+	var state_ := Ticktock.first()
+	state_.w = beetle.starts[0][0]
+	state_.lanes = beetle.starts[0][1]
+	boss_summit(beetle, Ticktock.HOME, state_, [Vector3(66.6, 46.05, -22.5), Vector3(64.0, 46.05, -22.5)], 73.4)
+	parts.pack_boss.call_ = "The beetle has been wound up!"
+	parts.pack_boss.won_ = "Now the clock is wound up. Well done!"
 	for q: Vector3 in [Vector3(14.5, 8, 2), Vector3(38, 21, -10), Vector3(66, 24, -13), Vector3(66, 36, -14), Vector3(66, 50, -22)]:
 		add_child(Props.light(q, Color(1.0, 0.80, 0.52), 1.5, 15.0))
 		var m := Fx.motes(Vector3(11, 4, 5), 26)
@@ -171,6 +183,13 @@ func _process(delta: float) -> void:
 	_tick_t += delta * (14.0 if done else 1.0)
 	for i in _hands.size():
 		_hands[i].rotation.z = -floorf(_tick_t) * TAU / 60.0 * (1.0 if i % 2 == 0 else 0.4) - i
+
+
+## The room behind the last gate is small and its walls are high: the two stand in front of the great clock
+## face, and the camera as far back as the room allows.
+func victory_spot(mid: Vector3) -> Vector3: return Vector3(84.6, mid.y, -29.2)
+func camera_back(at: Vector3) -> Vector3: return Vector3(0, 0.7, 6.4) if done else super(at)
+func _lift(at: Vector3) -> float: return 0.9 if done else super(at)
 
 
 func finish_look() -> void:

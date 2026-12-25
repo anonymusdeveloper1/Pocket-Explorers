@@ -235,8 +235,10 @@ func _show(_slide: bool) -> void:
 	var w: Dictionary = worlds[pick]
 	_big.texture = _views(pick)[view]
 	_name.text = w.name
-	_about.text = w.about
-	_info.text = "3 stages   ·   " + str(w.time)
+	var boss: bool = view == 3 and w.has("boss") # the fourth picture
+	_about.text = "Boss: " + str(w.boss) if boss else w.about
+	_about.add_theme_color_override("font_color", UI.GOLD if boss else UI.CREAM)
+	_info.text = ("3 stages and a boss   ·   " if _views(pick).size() > 3 else "3 stages   ·   ") + str(w.time)
 	_play.disabled = not w.open
 	for k in _cards.size():
 		_cards[k].get_node("Ring").visible = k == pick

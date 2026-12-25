@@ -3,19 +3,19 @@ extends Node
 ## Dev flags after "--": --auto-host <file>, --auto-guest <file>, --fast, --shots <dir>
 
 const WORLDS := [
-	{"id": "creek", "name": "Creek Crossing", "time": "10-15 min", "about": "Bridges, scales and rafts", "open": true},
-	{"id": "switchworks", "name": "Switchworks", "time": "10-15 min", "about": "Clues, crates and dials", "open": true},
-	{"id": "lighthouse", "name": "Lighthouse Cove", "time": "10-15 min", "about": "Locks, mirrors and code", "open": true},
-	{"id": "floodworks", "name": "Floodworks", "time": "10-15 min", "about": "Tanks, canals and balance", "open": true},
-	{"id": "skyrail", "name": "Skyrail", "time": "10-15 min", "about": "Tracks, switches and carts", "open": true},
-	{"id": "grove", "name": "Glow Grove", "time": "12-18 min", "about": "Light caps, loose stones, flower rings", "open": true},
-	{"id": "mine", "name": "Crystal Mine", "time": "15-20 min", "about": "A golem, a hidden picture, heavy slabs", "open": true},
-	{"id": "observatory", "name": "Star Observatory", "time": "15-20 min", "about": "Star lines, planet discs, star grid", "open": true},
-	{"id": "cliff", "name": "Eagle Cliff", "time": "15-20 min", "about": "Hammer and bow: pegs, ropes, snowballs", "open": true},
-	{"id": "falls", "name": "Frozen Falls", "time": "15-20 min", "about": "Shield and frost staff: ice that melts again", "open": true},
-	{"id": "clockwork", "name": "Clockwork Tower", "time": "15-20 min", "about": "Hook and hammer: turning wheels, heavy brass", "open": true},
-	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "open": true},
-	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "open": true},
+	{"id": "creek", "name": "Creek Crossing", "time": "10-15 min", "about": "Bridges, scales and rafts", "boss": "Mossback, the bridge that walks", "open": true},
+	{"id": "switchworks", "name": "Switchworks", "time": "10-15 min", "about": "Clues, crates and dials", "boss": "Switchclaw, the copper crab", "open": true},
+	{"id": "lighthouse", "name": "Lighthouse Cove", "time": "10-15 min", "about": "Locks, mirrors and code", "boss": "Lanterna, the octopus with the lamp", "open": true},
+	{"id": "floodworks", "name": "Floodworks", "time": "10-15 min", "about": "Tanks, canals and balance", "boss": "Valvejaw, the crocodile in the lock", "open": true},
+	{"id": "skyrail", "name": "Skyrail", "time": "10-15 min", "about": "Tracks, switches and carts", "boss": "Captain Puff, the flying puffer fish", "open": true},
+	{"id": "grove", "name": "Glow Grove", "time": "12-18 min", "about": "Light caps, loose stones, flower rings", "boss": "Shroomshell, the glowing snail", "open": true},
+	{"id": "mine", "name": "Crystal Mine", "time": "15-20 min", "about": "A golem, a hidden picture, heavy slabs", "boss": "Digmore, the mole in the dark", "open": true},
+	{"id": "observatory", "name": "Star Observatory", "time": "15-20 min", "about": "Star lines, planet discs, star grid", "boss": "Ursa, the star bear", "open": true},
+	{"id": "cliff", "name": "Eagle Cliff", "time": "15-20 min", "about": "Hammer and bow: pegs, ropes, snowballs", "boss": "The storm eagle", "open": true},
+	{"id": "falls", "name": "Frozen Falls", "time": "15-20 min", "about": "Shield and frost staff: ice that melts again", "boss": "Tundro, the mammoth", "open": true},
+	{"id": "clockwork", "name": "Clockwork Tower", "time": "15-20 min", "about": "Hook and hammer: turning wheels, heavy brass", "boss": "Ticktock, the wind-up beetle", "open": true},
+	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "open": true},
+	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "open": true},
 ]
 
 var camp: Camp
@@ -28,6 +28,8 @@ var where := ""
 var _code_text := ""
 var _pick := 0
 var _refresh := Callable()
+var _out := Callable() ## what closes the window that is open, for the back button
+var _way_back := Callable() ## where the arrow of this screen leads
 var _fade: ColorRect
 var _rejoin := false
 var _last_seed := 0
@@ -63,11 +65,16 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST: # Android back button
-		if where == "level":
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST: # Android's back button, or a swipe in from the side
+		if overlay: # some windows want an answer
+			if _out.is_valid():
+				_out.call()
+		elif where == "level":
 			_ask_pause()
-		elif where != "home":
-			_leave_room()
+		elif where == "home":
+			get_tree().quit()
+		elif _way_back.is_valid():
+			_way_back.call()
 
 
 # --- Screens --------------------------------------------------------------------
@@ -86,6 +93,7 @@ func _swap(name_: String) -> Control:
 	_close_overlay()
 	where = name_
 	_refresh = Callable()
+	_way_back = Callable()
 	screen = Control.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,6 +118,7 @@ func _place(c: Control, anchor: Vector2, offset: Vector2, parent: Control = null
 
 
 func _back(action: Callable) -> void:
+	_way_back = action
 	var b := UI.image_button("res://assets/ui/btn_back.png", Vector2(76, 78))
 	var m := UI.safe_margins(get_viewport())
 	_place(b, Vector2.ZERO, Vector2(34 + m.x, 28))
@@ -238,7 +247,7 @@ func _on_join_failed(reason: String) -> void:
 	if where == "join":
 		_status(reason, true)
 	else:
-		_notice("No room", reason, [["OK", "teal", _close_overlay]])
+		_notice("No room", reason, [["OK", "teal", _close_overlay]], _close_overlay)
 
 
 func _leave_room() -> void:
@@ -439,15 +448,18 @@ func _open_overlay() -> Control:
 
 
 func _close_overlay() -> void:
+	_out = Callable()
 	if overlay:
 		overlay.queue_free()
 		overlay = null
 		Sfx.play("close")
 
 
-func _notice(title: String, text: String, buttons: Array) -> void:
+## A window with buttons; with `close` it also has a cross.
+func _notice(title: String, text: String, buttons: Array, close := Callable()) -> void:
 	var o := _open_overlay()
-	var b := UI.board(title.to_upper(), 520)
+	_out = close
+	var b := UI.board(title.to_upper(), 520, close)
 	var v: VBoxContainer = b[1]
 	if text != "":
 		var l := UI.label(text, 21)
@@ -462,9 +474,12 @@ func _notice(title: String, text: String, buttons: Array) -> void:
 	UI.pop(b[0])
 
 
-func _settings() -> void:
+## back: where it leads to when it is closed, nothing for the picture behind it
+func _settings(back := Callable()) -> void:
+	var leave := back if back.is_valid() else _close_overlay
 	var o := _open_overlay()
-	var b := UI.board("SETTINGS", 580)
+	_out = leave
+	var b := UI.board("SETTINGS", 580, leave)
 	var v: VBoxContainer = b[1]
 	for item: Array in [["Music", "music"], ["Sound effects", "sfx"]]:
 		var row := HBoxContainer.new()
@@ -494,7 +509,8 @@ func _settings() -> void:
 			blocks.append(c)
 		paint.call()
 		v.add_child(row)
-	for item: Array in [["Vibration", "vibration"], ["Left-handed controls", "left_handed"]]:
+	v.add_theme_constant_override("separation", 6)
+	for item: Array in [["Vibration", "vibration"], ["Left-handed controls", "left_handed"], ["Task always on the screen", "task_open"], ["Signs open by themselves", "signs"], ["Speech bubbles of the AI", "bubbles"]]:
 		var row := HBoxContainer.new()
 		var l := UI.label(item[0], 22)
 		l.custom_minimum_size = Vector2(330, 56)
@@ -504,11 +520,11 @@ func _settings() -> void:
 		t.pressed.connect(func():
 			Settings.set(item[1], not Settings.get(item[1]))
 			Settings.save()
-			_settings())
+			_settings(back))
 		row.add_child(t)
 		v.add_child(row)
 	var d := UI.button("DONE", "gold", 24, Vector2(300, 64))
-	d.pressed.connect(_close_overlay)
+	d.pressed.connect(leave)
 	v.add_child(d)
 	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
 
@@ -580,7 +596,7 @@ func _close_level() -> void:
 
 
 func _ask_pause() -> void:
-	if level and not level.done:
+	if level and not level.done and overlay == null:
 		_set_pause.rpc(true)
 
 
@@ -590,11 +606,16 @@ func _set_pause(on: bool) -> void:
 		return
 	if on:
 		hud.controls.release_all()
-		_notice("Paused", "Both explorers are paused" if level.ai == "" else "The game is paused", [["RESUME", "teal", func(): _set_pause.rpc(false)], ["RESTART STAGE", "gold", func(): _set_pause.rpc(false); level.restart_stage()], ["RETURN TO CAMP", "paper", func(): _to_camp.rpc()]])
+		_pause_window()
 		get_tree().paused = true
 	else:
 		get_tree().paused = false
 		_close_overlay()
+
+
+func _pause_window() -> void:
+	var on := func(): _set_pause.rpc(false)
+	_notice("Paused", "Both explorers are paused" if level.ai == "" else "The game is paused", [["RESUME", "teal", on], ["RESTART STAGE", "gold", func(): _set_pause.rpc(false); level.restart_stage()], ["SETTINGS", "paper", func(): _settings(_pause_window)], ["RETURN TO CAMP", "paper", func(): _to_camp.rpc()]], on)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -621,7 +642,9 @@ func _results(seconds: float) -> void:
 	v.add_child(ticks)
 	v.add_child(UI.label("All 3 stages complete", 21))
 	v.add_child(UI.label("%02d:%02d" % [int(seconds) / 60, int(seconds) % 60], 34, UI.NAVY, true))
-	if Net.is_host():
+	if not Net.both_claimed():
+		v.add_child(UI.label("Your friend has left", 21))
+	elif Net.is_host():
 		var again := UI.button("PLAY AGAIN", "gold", 24, Vector2(400, 66))
 		again.pressed.connect(func():
 			_replay.rpc(randi() % 100000))
@@ -639,6 +662,7 @@ func _results(seconds: float) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _replay(seed_value: int) -> void:
+	Net._launch_data = {"world": _last_world, "seed": seed_value} # a friend who drops out now has to come back to this one
 	_on_launch(_last_world, seed_value)
 
 
@@ -650,13 +674,22 @@ func _on_friend() -> void:
 		if level.ai != "":
 			level.set_ai("")
 			hud.say("Your friend takes over from the AI")
+		level.started = false # clock and fight wait until the friend's phone has built the level, see Level._begin
 		get_tree().paused = false
-		_close_overlay()
+		if level.done:
+			_results(level.clock) # with the buttons for a new game
+		else:
+			_close_overlay()
 
 
 func _on_friend_lost(can_rejoin: bool) -> void:
-	if level:
+	if level and level.done: # all is won: the result stays, and nobody can come back into this game
+		Net.end_game()
+		if overlay:
+			_results(level.clock)
+	elif level:
 		if can_rejoin:
+			hud.controls.release_all() # fingers that are lifted during the pause would never be noticed
 			level.friend_gone()
 			_notice("Friend lost", "They can rejoin with code %s. The room stays open for %d seconds." % [Net.code, int(Net.REJOIN_GRACE)], [["GO ON WITH AI", "teal", _ai_steps_in], ["RETURN TO CAMP", "paper", func(): _to_camp()]])
 			get_tree().paused = true
@@ -679,7 +712,7 @@ func _on_room_closed(reason: String) -> void:
 	_close_level()
 	_open_camp()
 	_home()
-	_notice("Room closed", reason, [["OK", "teal", _close_overlay]])
+	_notice("Room closed", reason, [["OK", "teal", _close_overlay]], _close_overlay)
 
 
 # --- Dev and automated checks ------------------------------------------------------------------
@@ -708,9 +741,15 @@ func _dev_flags() -> void:
 		tm.autostart = true
 		add_child(tm)
 		tm.timeout.connect(func():
+			if a.has("--stall") and level and level.clock > 4.0 and not has_meta("stalled"): # as if the phone was put away for a moment
+				set_meta("stalled", true)
+				OS.delay_msec(int(a[a.find("--stall") + 1]))
 			var st := "no level"
 			if level:
-				st = "stage=%d clock=%.1f paused=%s orange=%s coral=%s ai=%s bridge=%s" % [level.stage, level.clock, get_tree().paused, level.players.orange.global_position.snappedf(0.1), level.players.coral.global_position.snappedf(0.1), level.ai, level.parts.bridge.state if level is Creek else {}]
+				st = "at=%.2f " % Time.get_unix_time_from_system() + "stage=%d clock=%.2f paused=%s orange=%s coral=%s ai=%s bridge=%s" % [level.stage, level.clock, get_tree().paused, level.players.orange.global_position.snappedf(0.1), level.players.coral.global_position.snappedf(0.1), level.ai, level.parts.bridge.state if level is Creek else {}]
+				if level.parts.has("boss") and level.parts.boss is Boss: # the same boss at the same place on both phones
+					var b: Boss = level.parts.boss
+					st += " boss=%s hp=%d fails=%d x=%.1f z=%.1f pose=%s door=%s rail=%s hearts=%s" % [b.state.mode, b.state.hp, b.state.fails, b.spot.x, b.spot.z, b.pose(), level.parts.gate_boss.state.open if level.parts.has("gate_boss") else "-", level.parts.boss_fence.state.up if level.parts.has("boss_fence") else "-", level.hearts]
 				if level is Cliff:
 					var st_: Array = level.cliffs.map(func(w): return [w.state.round, w.state.s])
 					st += " tools=%s,%s walls=%s hearts=%s hanging=%s" % [level.players.orange.gear, level.players.coral.gear, st_, level.hearts, level.players.values().any(func(p): return p.cling != null)]
@@ -718,6 +757,15 @@ func _dev_flags() -> void:
 					var w: Crag = level.parts["wall_a" if level.stage == 0 else "wall_b"]
 					st += " tools=%s,%s wall=%d:%s on=%s hanging=%s" % [level.players.orange.gear, level.players.coral.gear, w.state.round, w.state.s, w.state.on, level.players.orange.mount == w and level.players.coral.mount == w]
 			print("WATCH ", tag, " peers=", Net.lobby.peers, " me=", Net.my_character(), " ", st))
+	if a.has("--buttons"): # prints every second which buttons this phone shows in a window
+		var tag := a[a.find("--buttons") + 1]
+		var t := Timer.new()
+		t.wait_time = 1.0
+		t.autostart = true
+		t.process_mode = Node.PROCESS_MODE_ALWAYS
+		t.timeout.connect(func():
+			print("BUTTONS %s peers=%d %s" % [tag, Net.lobby.peers, overlay.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion()).map(func(b): return b.text) if overlay else []]))
+		add_child(t)
 	if a.has("--ai-game"): # --ai-game orange|coral [--ai-test]: a game with the companion
 		await get_tree().create_timer(0.3).timeout
 		_create_room()
@@ -727,8 +775,14 @@ func _dev_flags() -> void:
 		Net.set_ready(true)
 		Net.start_game(int(get_meta("seed", 7)))
 		print("ROOM ", Net.code)
+		if a.has("--at-boss"): # straight to the summit of Eagle Cliff, for videos of the last fight
+			await get_tree().process_frame
+			level.skip_to_boss()
 		if a.has("--ai-back"): # the AI steps in as soon as the friend is gone
 			Net.friend_lost.connect(func(_r: bool): _ai_steps_in.call_deferred())
+		if a.has("--ai-end"): # all is won at once, the result is shown
+			await get_tree().create_timer(2.0).timeout
+			level._finish.rpc(level.clock)
 		if a.has("--ai-camp"): # back to camp and into a second game
 			await get_tree().create_timer(4.0).timeout
 			_to_camp.rpc()
@@ -744,6 +798,8 @@ func _dev_flags() -> void:
 			level.set_meta("bot", true)
 			level.finished.connect(func(_s: float):
 				print("AI-GAME %s me=%s ok clock=%.1f" % [level.title(), level.active, level.clock])
+				if a.has("--at-boss"): # the video still shows the result
+					await get_tree().create_timer(3.0).timeout
 				get_tree().quit())
 			var bot := Autoplay.new()
 			bot.level = level
@@ -774,12 +830,12 @@ func _dev_flags() -> void:
 		await get_tree().create_timer(1.6).timeout
 		get_viewport().get_texture().get_image().save_png(shots + "/lobby_ai.png")
 		get_tree().quit()
-	if a.has("--book-shot"): # the challenge menu: first look, growing, chosen, next view
+	if a.has("--book-shot"): # the challenge menu: first look, growing, chosen, next view, and the picture of a boss
 		_create_room()
 		await get_tree().create_timer(0.8).timeout
 		_challenges()
 		var book: ChallengeBook = screen.find_children("*", "ChallengeBook", true, false)[0]
-		for step: Array in [["1", 1.2, func(): book.choose(4)], ["2", 0.12, Callable()], ["3", 0.9, func(): book.look(1)], ["4", 0.9, func(): book.choose(11)], ["5", 1.0, Callable()]]:
+		for step: Array in [["1", 1.2, func(): book.choose(4)], ["2", 0.12, Callable()], ["3", 0.9, func(): book.look(1)], ["4", 0.9, func(): book.choose(11)], ["5", 1.0, func(): book.choose(4)], ["6", 0.9, func(): book.look(-1)], ["7", 1.0, Callable()]]:
 			await get_tree().create_timer(step[1]).timeout
 			get_viewport().get_texture().get_image().save_png("%s/book_%s.png" % [shots, step[0]])
 			if (step[2] as Callable).is_valid():
@@ -794,6 +850,17 @@ func _dev_flags() -> void:
 		get_tree().quit()
 	if a.has("--rejoin"):
 		Net.join_room(a[a.find("--rejoin") + 1])
+		if a.has("--bot"): # and plays on
+			while level == null or not level.started:
+				await get_tree().process_frame
+			level.set_meta("bot", true)
+			level.finished.connect(func(_s: float):
+				print("RESULT rejoined ok stage=", level.stage, " clock=", snappedf(level.clock, 0.1))
+				get_tree().quit())
+			var back := Autoplay.new()
+			back.level = level
+			back.who = Net.my_character()
+			level.add_child(back)
 	for role: String in ["--auto-host", "--auto-guest"]:
 		if a.has(role):
 			_autotest(role == "--auto-host", a[a.find(role) + 1], shots)
@@ -849,6 +916,9 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 	if OS.get_cmdline_user_args().has("--camp-again"):
 		await _camp_again(host, tag, nap)
 		return
+	if OS.get_cmdline_user_args().has("--replays"):
+		await _replays(host, tag, nap)
+		return
 	level.set_meta("bot", true)
 	var bot := Autoplay.new()
 	bot.level = level
@@ -861,6 +931,34 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 		await nap.call(0.5)
 		get_tree().quit(0))
 	level.add_child(bot)
+
+
+## PLAY AGAIN many times while both stand in the last stage: does everybody start at the beginning?
+func _replays(host: bool, tag: String, nap: Callable) -> void:
+	var a := OS.get_cmdline_user_args()
+	var n := int(a[a.find("--replays") + 1])
+	var wrong := 0
+	for i in n + 1:
+		while level == null or not level.started:
+			await get_tree().process_frame
+		await nap.call(0.15)
+		for who: String in level.players:
+			var at: Vector3 = level.players[who].global_position
+			if at.distance_to(level.spawn(0, who)) > 4.0:
+				wrong += 1
+				print("REPLAY %s, start %d: %s stands at %s" % [tag, i, who, at.snappedf(0.1)])
+		var now := level.get_instance_id()
+		await nap.call(0.5)
+		level.me().teleport(level.spawn(2, level.active))
+		level.me().move = Vector2(1, 0) if i % 2 else Vector2(-1, 0)
+		await nap.call(0.5 + 0.013 * i)
+		if host and i < n:
+			_replay.rpc(100 + i)
+		while i < n and (level == null or level.get_instance_id() == now):
+			await get_tree().process_frame
+	print("REPLAYS %s: %d of %d starts wrong" % [tag, wrong, n])
+	await nap.call(0.8)
+	get_tree().quit()
 
 
 ## Return to camp from a level, check the lobby still works, then start again.

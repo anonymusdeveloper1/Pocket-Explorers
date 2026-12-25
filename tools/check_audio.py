@@ -13,6 +13,7 @@ code = "\n".join(open(p, encoding="utf8").read() for p in glob.glob("scripts/**/
 used = set(re.findall(r'(?:Sfx\.(?:play|jingle|loop_stream)|Hum\.on)\((?:[^"\n]*?, )?"(\w+)"', code)) | set(re.findall(r'"((?:amb_|loop_)\w+)"', code)) | set(re.findall(r'\["amb_\w+", "(\w+)"', code)) | set(re.findall(r'Hum\.on\([^\n]*"(\w+)"\)', code))
 used |= {"step_" + k for k in ("grass", "wood", "sand", "snow", "stone", "metal", "ice")} | {"grip_" + k for k in ("stone", "ice", "metal", "wood")} | {"gear_" + k for k in ("hammer", "bow", "shield", "staff", "hook", "blade")}
 used |= {a + b for a in ("jump_", "heave_", "ping_") for b in ("orange", "coral")} | {"lever_on", "lever_off", "shield_up", "shield_down", "light_on", "light_off", "stone_out", "stone_in", "key", "click", "tile", "button"}
+used |= set(re.findall(r'\b(?:sound|voice|_say|_voice)\("(\w+)"', code)) | set(re.findall(r'assets/audio/([a-z_]+?)_%d\.wav', code)) # bosses that play their sounds through a function of their own
 used -= {"jump_", "step_", "grip_", "gear_", "heave_", "ping_"}
 if control: used.add("not_there")
 bad = [f"NO FILE for {n}" for n in sorted(used) if n not in have]

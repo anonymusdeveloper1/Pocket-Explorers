@@ -2,6 +2,7 @@ class_name Grove
 extends Trail
 ## Challenge 6, Glow Grove. Easy: light the mushrooms. Medium: work out which
 ## stepping stones hold. Hard: turn two flower rings that share two blossoms.
+## That wakes Shroomshell, the snail that sleeps beside them.
 
 var lights: Array = []
 var fields: Array = []
@@ -48,14 +49,89 @@ func _build() -> void:
 	r.view_scale = 1.6
 	r.view_pull = 0.72
 	add_part(r, "rings", Vector3(80.5, 1, -0.6))
-	for i in 4:
-		add_knob(r, "rings_%d" % i, Vector3([76.6, 79.0, 82.0, 84.4][i], 1, 4.5), i, ["clockwise", "back", "clockwise", "back"][i], "orange" if i < 2 else "coral", "TURN")
+	for i in 4: # they turn the rings of the snail as well
+		var k := PuffRings.TurnKnob.new()
+		k.rings = r
+		k.machine = r
+		k.index = i
+		k.caption = ["clockwise", "back", "clockwise", "back"][i]
+		k.only = "orange" if i < 2 else "coral"
+		k.label = "TURN"
+		add_part(k, "rings_%d" % i, Vector3([76.6, 79.0, 82.0, 84.4][i], 1, 4.5))
 	add_knob(r, "rings_r", Vector3(89.0, 1, 4.5), -1, "START OVER", "")
 	add_board("b2", Vector3(71.4, 1, -3.0), "Flower rings", "", [["Make the rings look like the picture at the back."], ["Orange turns the left ring, Coral the right one."], ["The two blossoms where the rings cross"], ["belong to both and travel with either ring."], ["Three rounds, each more tangled."]])
 	_wood()
+	_snail()
+	_glow_moss()
 
 
-func solved(s: int) -> bool:
+## The boss: she sleeps on the right, and lies down behind the rings when they are solved.
+func _snail() -> void:
+	_building = 2
+	var b := Shroomshell.new()
+	var p := PuffRings.new()
+	p.boss = b
+	p.begin(range(3).map(func(i): return Puffs.new().deal(rng, Shroomshell.TURNS[i], i == 0)))
+	add_part(p, "puffs", Shroomshell.RINGS)
+	for i in 4:
+		(parts["rings_%d" % i] as PuffRings.TurnKnob).puffs = p
+	var k := boss_room(b, Rect2(68.9, 3.6, 25.8, 3.3), 1.0, Shroomshell.HOME, Shroomshell.first(), ["rings", "rings_r", "b2"], [Vector3(78.0, 1.05, 5.7), Vector3(83.0, 1.05, 5.7)])
+	var g := GoldGrip.new()
+	g.boss = b
+	add_part(g, "boss_gold", Shroomshell.HOME)
+	g.reach = 2.3
+	add_part(Shroomshell.Hedge.new(), "hedge", Vector3(Shroomshell.RINGS.x, 1, Shroomshell.KERB), {"up": false, "open": false})
+	k.props = ["puffs", "hedge"]
+	k.call_ = "The snail wakes up!"
+	k.won_ = "She sleeps, and the golden mushroom grows. Well done!"
+	add_board("b3", Vector3(73.4, 1, 2.6), "The sleeping snail", "", [["She wakes up when the rings are done."], ["Bring the sleepy blossoms to her head and tail."], ["Whoever hopped last is stared at, and stuck."], ["Jump over the wave in the floor!"]])
+
+
+## The room of the snail glows a little more than the others: shining dust in the moss, and
+## mushrooms in the corners.
+func _glow_moss() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var cols := [Color(0.24, 0.82, 0.78), Color(0.62, 0.40, 1.0), Color(0.36, 0.60, 1.0), Color(1.0, 0.50, 0.76)]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/puff.gdshader")
+	m.set_shader_parameter("glow", 0.75)
+	var b := []
+	for i in 46:
+		var at := Vector3(r.randf_range(69.4, 94.4), 1.012, r.randf_range(-7.7, 6.7))
+		var c: Color = cols[r.randi() % 3]
+		for k in r.randi_range(2, 5): # a few grains side by side
+			var q := r.randf_range(0.06, 0.16)
+			b.append([at + Vector3(r.randf_range(-0.5, 0.5), 0, r.randf_range(-0.4, 0.4)), Vector3(q, 0.03, q), c.darkened(r.randf() * 0.4)])
+	var dust := Vox.node(b, 0.0, m)
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dust.set_meta("soft", true)
+	add_child(dust)
+	for p: Vector3 in [Vector3(69.4, 1, -6.9), Vector3(70.9, 1, -7.4), Vector3(73.0, 1, -7.2), Vector3(75.0, 1, -7.4), Vector3(94.3, 1, -4.9), Vector3(94.3, 1, 3.3), Vector3(94.2, 1, 5.7)]:
+		var g := []
+		for i in r.randi_range(4, 6):
+			var s := r.randf_range(0.45, 1.25) if i else 1.5
+			var o := Vector3(r.randf_range(-0.55, 0.55), 0, r.randf_range(-0.30, 0.30)) if i else Vector3.ZERO
+			var c: Color = cols[r.randi() % 4]
+			g.append_array([[o + Vector3(0, 0.26, 0) * s, Vector3(0.14, 0.52, 0.14) * s, Color(0.72, 0.68, 0.86)], [o + Vector3(0, 0.52, 0) * s, Vector3(0.56, 0.13, 0.56) * s, c.darkened(0.24)], [o + Vector3(0, 0.63, 0) * s, Vector3(0.40, 0.11, 0.40) * s, c], [o + Vector3(0, 0.71, 0) * s, Vector3(0.20, 0.07, 0.20) * s, c.lightened(0.2)]])
+		var n := Vox.node(g, 0.02, m)
+		n.position = p
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+
+
+func skip_to_boss() -> void:
+	solve_now("rings")
+	for k in 2:
+		set_state("gate_%d" % k, {"open": true})
+	stage = 2
+	notes.clear()
+	for who: String in players:
+		players[who].teleport(parts.pack_boss.start_at[0 if who == "orange" else 1])
+	objective_changed.emit()
+
+
+func puzzle_done(s: int) -> bool:
 	if s == 1:
 		return players.orange.global_position.x > 62.2 and players.coral.global_position.x > 62.2
 	return parts[["lights", "", "rings"][s]].solved()
@@ -68,7 +144,15 @@ func task(s: int, who: String) -> String:
 	return ["Make every cap glow", "", "Copy the picture with both rings"][s]
 
 
-func hint(_who: String) -> String:
+func objective(who: String) -> String:
+	if stage == 2 and puzzle_done(2) and not parts.pack_boss.state.on and not parts.pack_boss.state.done and not parts.pack_boss._inside(players[who]):
+		return "She wakes up! Back to the buttons"
+	return super(who)
+
+
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["Work from the top row down. If a cap is dark, the one straight below it can fix it without touching the rows above.", "If a stone shows 1 and you know one loose neighbour, all its other neighbours hold. Compare two stones that share neighbours.", "Park a blossom in a crossing, turn the other ring, then bring it back. That swaps what each ring carries."][mini(stage, 2)]
 
 
@@ -102,6 +186,8 @@ func _wood() -> void:
 		var c: Color = [Color(0.30, 0.92, 0.85), Color(0.78, 0.45, 1.0), Color(1.0, 0.55, 0.75)][i % 3 if not big else r.randi() % 3]
 		var s := r.randf_range(2.6, 4.4) if big else r.randf_range(0.5, 0.9)
 		var n := Vox.node([[Vector3(0, 0.5, 0), Vector3(0.28, 1.0, 0.28), Color(0.80, 0.76, 0.88)], [Vector3(0, 1.05, 0), Vector3(1.2, 0.24, 1.2), c.darkened(0.25)], [Vector3(0, 1.22, 0), Vector3(0.86, 0.2, 0.86), c.darkened(0.1)], [Vector3(0.25, 1.30, 0.2), Vector3(0.2, 0.12, 0.2), c, true], [Vector3(-0.28, 1.20, 0.34), Vector3(0.2, 0.12, 0.2), c, true]], 0.03)
+		if not big and x > 69.0 and (z > 5.0 or x > 75.0): # room for the snail, and for running along in front of her
+			continue
 		n.position = Vector3(x, t.height(x, z), z)
 		n.scale = Vector3.ONE * s
 		add_child(n)

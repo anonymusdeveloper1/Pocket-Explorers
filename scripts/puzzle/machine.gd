@@ -51,6 +51,12 @@ func _next_tap() -> void:
 			press(q[0], q[1])
 
 
+## Is somebody in the air above this raft or cart, in the middle of a hop?
+static func hops(p: Player, ride: Node3D, room: float) -> bool:
+	var d := p.global_position - ride.global_position
+	return p.platform_id == "" and d.y > 0.05 and d.y < 2.5 and maxf(absf(d.x), absf(d.z)) < room
+
+
 func press(who: String, m: int) -> void:
 	if busy > 0.0:
 		return

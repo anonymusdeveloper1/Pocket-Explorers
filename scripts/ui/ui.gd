@@ -105,8 +105,18 @@ static func panel(fill: Color, border: Color, radius := 18, lip := 6, width := 6
 	return p
 
 
-## A wood board framing a sheet of paper. Add content to the returned VBox.
-static func board(title: String, width: float) -> Array:
+## The sign for "tap to close".
+static func cross(on: CanvasItem, c: Vector2, r: float, fill: Color, ink: Color, alpha := 1.0) -> void:
+	on.draw_circle(c, r, Color(fill, fill.a * alpha))
+	on.draw_arc(c, r, 0, TAU, 32, Color(ink, 0.85 * alpha), maxf(r * 0.13, 1.5), true)
+	var d := r * 0.40
+	for s: float in [-1.0, 1.0]:
+		on.draw_line(c + Vector2(-d, -d * s), c + Vector2(d, d * s), Color(ink, alpha), maxf(r * 0.24, 2.0), true)
+
+
+## A wood board framing a sheet of paper. Add content to the returned VBox. With
+## `close` it gets a cross in the corner.
+static func board(title: String, width: float, close := Callable()) -> Array:
 	var root := VBoxContainer.new()
 	root.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_theme_constant_override("separation", -20)
@@ -116,7 +126,20 @@ static func board(title: String, width: float) -> Array:
 	var tl := label(title, 28, CREAM, true)
 	tl.custom_minimum_size = Vector2(width * 0.62, 44)
 	tag.add_child(tl)
-	root.add_child(tag)
+	if close.is_valid():
+		var row := HBoxContainer.new()
+		row.z_index = 1
+		var left := Control.new() # as wide as the cross, so the title stays in the middle
+		left.custom_minimum_size = Vector2(56, 10)
+		row.add_child(left)
+		tag.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+		row.add_child(tag)
+		var x := button("X", "red", 21, Vector2(56, 52))
+		x.pressed.connect(close)
+		row.add_child(x)
+		root.add_child(row)
+	else:
+		root.add_child(tag)
 	var wood := panel(WOOD, WOOD_D, 20, 8, 5)
 	wood.custom_minimum_size.x = width
 	var paper := panel(PAPER, Color(0.45, 0.24, 0.14), 12, 0, 3)

@@ -21,6 +21,19 @@ static func _mesh(size: float, glow := false) -> BoxMesh:
 	return _cube[key]
 
 
+## Blocks that drift about everywhere, like snow. Right in front of the camera a small
+## one would look like a giant cube, so there they fade away.
+static func shy(p: CPUParticles3D, from := 3.0, to := 7.0) -> CPUParticles3D:
+	var m: BoxMesh = p.mesh.duplicate()
+	var mat: StandardMaterial3D = m.material.duplicate()
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	mat.distance_fade_min_distance = from
+	mat.distance_fade_max_distance = to
+	m.material = mat
+	p.mesh = m
+	return p
+
+
 static func _curve(points: Array) -> Curve:
 	var c := Curve.new()
 	for p: Vector2 in points:

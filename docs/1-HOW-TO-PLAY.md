@@ -6,7 +6,14 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.6.1.
+This guide describes version 0.6.2.
+
+## Get the game
+
+- **Android:** open [this link](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) on the phone, open the file and allow your browser
+  to install it. It is a test build that is not in the Play Store, so Android asks if you are sure. A new version installs
+  over the old one.
+- **iPhone:** not yet, that needs a Mac and an Apple account.
 
 ## Start a game
 
@@ -16,7 +23,7 @@ This guide describes version 0.6.1.
 4. Each of you picks an explorer. Mostly they can do the same things and only the colours differ. In the
    climbing challenges each one carries a different tool.
 5. The player who made the room picks a challenge: tap a small picture and it grows. Swipe the big one to see
-   all three stages from inside, then press **Play**. Both press **I'm ready**, then **Start**.
+   all three stages from inside and the boss at the end, then press **Play**. Both press **I'm ready**, then **Start**.
 
 **No friend around?** After **Create room**, press **Play with AI**. The AI plays the other explorer
 on your own device, without internet.
@@ -33,15 +40,28 @@ on your own device, without internet.
 | Use, grab, push, hold | Hand button (it shows what it will do) | E |
 | Use your tool | Round button with the tool on it, above the jump button | F |
 | Aim the tool | Hold that button and push the stick, then let go. Or tap the target | Hold F and press W A S D, or click the target |
-| In Eagle Cliff: aim by eye | Hold the tool button, drag to aim, let go to shoot. A quick tap shoots at the closest target | Hold F and press W A S D, or hold the button and drag |
+| In Eagle Cliff, and in some boss fights: aim by eye | Hold the tool button, drag to aim, let go to shoot. A quick tap shoots at the closest target | Hold F and press W A S D, or hold the button and drag |
 | Point something out | Tap the thing, anywhere on the screen, or the pin button | Click it, or Q |
-| Notebook and hint | Tap the compass card at the top left | N |
+| Task, hint and notes | Tap the compass at the top left | N |
+| Close a text | Tap it, or its X | X |
+| Read a closed sign again | Hand button, it says READ | E |
 | Turn the camera | Drag on the free right side | Drag with the mouse |
 | Ask the AI | Speech bubble button | T |
 | Pause | Pause button | Esc |
 
 Levers and wheels work only **while you hold** the hand button. In Settings you can change the
 volume, switch off vibration, and swap the controls for left-handed players.
+
+### A clear screen
+
+Everything that is written on the screen has an X, and what you close **stays closed**:
+
+- **The task** folds into the compass. A gold dot on the compass means there is a new one. Tap the compass to see it;
+  there you can also put it back on the screen for good.
+- **A sign** you have closed no longer opens by itself. Stand next to it and press READ.
+- **A sentence of the AI** that you tapped away is not said again in this challenge.
+
+In Settings (also in the pause menu) you can switch off the task, the signs and the speech bubbles altogether.
 
 ## How the puzzles work
 
@@ -56,6 +76,24 @@ volume, switch off vibration, and swap the controls for left-handed players.
   restart the stage.
 - **You never have to guess.** Every layout was solved by a program before it went into the game.
   The layouts change from game to game.
+
+## Bosses
+
+At the end of every challenge an animal waits between you and the last gate. It wakes up when the last puzzle is
+solved and both of you are there. You don't hurt it: you work out its trick **together**, and in the end it falls
+asleep, runs away or goes back to its place.
+
+![All thirteen bosses](images/bosses.jpg)
+
+- **Three rounds.** The three diamonds next to its name show how many are left. Each round does something new or gets
+  harder.
+- **Neither of you can do it alone.** One holds, calls or shines, the other pulls, hits or carries.
+- **The golden thing** is always the goal: a switch, a bell, a crown, a lamp. When it is in reach, a ray of light shows it.
+- **Red on the ground means: step out of it.** Red always comes before the hit.
+- **Three hearts each.** With none left you sit down and your friend has to help you up. If you are both down, the fight
+  begins again, not the whole challenge. A wrong try costs no heart.
+- **It helps you when it is hard.** After a few failed tries it gets slower or shows more.
+- **With the AI** it is the same: it does its own part and waits for yours. The idea button tells you what to do.
 
 ![Clues and a hint in the notebook](images/clues.jpg)
 
@@ -76,6 +114,10 @@ The times are estimates; nobody has measured them with real players yet.
 3. **Ferry and raft.** Bring each other over with the ferry wheels. Then both ride a raft that
    slides until a rock stops it. Orange steers east and west, Coral north and south.
 
+**Boss: Mossback, the turtle that was a bridge.** Load weights until the scale shows exactly his number. One holds the
+brake, the other steps onto the wooden plate to call him and jumps off again. He tips over, and both pull the golden
+weight. After each round he drinks and gets heavier, in the last one again and again.
+
 ### Switchworks (10 to 15 minutes)
 ![Switchworks: the sorting line](images/switchworks.jpg)
 
@@ -85,6 +127,10 @@ The times are estimates; nobody has measured them with real players yet.
 3. **Linked dials.** Turn six hands to their green marks. Every dial also turns others, and you only
    know the links of your friend's dials.
 
+**Boss: Switchclaw, the copper crab.** Lamps on the wall show the way of the current: lever, lever, golden switch. Hold
+yours until your friend holds the next one. Let go too early and the current dies, hold on too long and a spark hits you.
+The last link is the golden switch on the crab's back.
+
 ### Lighthouse Cove (10 to 15 minutes)
 ![Lighthouse Cove: mirrors over the sea](images/lighthouse.jpg)
 
@@ -92,6 +138,11 @@ The times are estimates; nobody has measured them with real players yet.
 2. **Mirrors.** Send the light through three crystals and into the red lamp house. Two fields.
 3. **Light code.** Orange sees flashes, Coral has the code table. Every round adds a new rule, such
    as "enter it backwards". Four rounds.
+
+**Boss: Lanterna, the octopus who took the light.** She wears the lamp of the lighthouse. Each of you turns a mirror until
+its light lies on your **friend's** mirror. When both do, a ring of light closes and fills her lamp, one third at a time, and
+after every third she leaps somewhere else. Her ink makes a mirror black, and only the friend can wipe it. In the last
+round she never sits still and turns back before light that waits for her, so follow her with it.
 
 ### Floodworks (10 to 15 minutes)
 ![Floodworks: three tanks](images/floodworks.jpg)
@@ -102,6 +153,11 @@ The times are estimates; nobody has measured them with real players yet.
    wheel changes more than one basin. Get both of you across.
 3. **Balance.** Both platforms need the same total. Use all six weights, and count the water too.
 
+**Boss: Valvejaw, the crocodile in the lock.** He swims to and fro. When two arches of light close in on him he is wholly in
+the lock: now both pull their levers at the same moment. The levers become pumps that only work in turns, yours, your
+friend's, yours. Then the glass bursts, the wave throws him on land, and you turn the golden wheel in turns too. Step back
+behind the white line when he comes close to bite. In the last round he sometimes only puts his head in.
+
 ### Skyrail (10 to 15 minutes)
 ![Skyrail: the parcel run](images/skyrail.jpg)
 
@@ -111,6 +167,11 @@ The times are estimates; nobody has measured them with real players yet.
 3. **Twin carts.** Each of you rides a cart, but the controls move **both**, and Coral's cart goes the
    other way east and west. Stand on green at the same time.
 
+**Boss: Captain Puff, the puffer fish who flies.** The bell hangs under his chin, and you ring it with his own parcels. One
+of you carries a parcel into the cart, Coral sets the rails with her wheel, Orange sends the cart, and the parcel flies to
+where the dots end. Then he begins to breathe: send it while he is big, so that he is small when it arrives. In the last
+round he slips away from rails that point at him. His lamp shows to which side, and Coral has to follow quickly.
+
 ### Glow Grove (12 to 18 minutes, easy to hard)
 ![Glow Grove: loose stones](images/grove.jpg)
 
@@ -119,6 +180,10 @@ The times are estimates; nobody has measured them with real players yet.
    the numbers on orange stones, Coral those on coral ones. Two ponds.
 3. **Flower rings.** Turn two rings until they look like the picture at the back. Two blossoms belong
    to both rings and travel with either one. Three rounds.
+
+**Boss: Shroomshell, the snail with a garden on her back.** Turn the rings until a sleepy blossom lies under her head and
+one under her tail. She stares at whoever hopped last, and that explorer's buttons are stuck. So when you want to turn,
+your friend has to hop. Jump over the waves in the floor. When she yawns and tips over, both bop the golden mushroom.
 
 ### Crystal Mine (15 to 20 minutes, easy to hard)
 ![Crystal Mine: heavy slabs](images/mine.jpg)
@@ -130,6 +195,10 @@ The times are estimates; nobody has measured them with real players yet.
 3. **Heavy slabs.** Slide slabs out of the way until the gold one reaches the exit. Orange pushes the
    ones lying left to right, Coral the others. Three yards.
 
+**Boss: Digmore, the mole.** Nobody sees him while he digs. You only see which lamp your **friend** needs, so tell each
+other. If your two lights cross on him when he comes up, he is blinded. One keeps the light on him, the other runs to him
+and puts out the lamp on his helmet. Later he stumbles on, and the light has to follow.
+
 ### Star Observatory (15 to 20 minutes, easy to hard)
 ![Star Observatory: the star grid](images/observatory.jpg)
 
@@ -138,6 +207,10 @@ The times are estimates; nobody has measured them with real players yet.
    discs, then four.
 3. **Star grid.** Every symbol once in each row, column and gold block. Each of you sees only half of
    the fixed symbols. Three grids; the last one has five symbols and no blocks.
+
+**Boss: Ursa, the star bear.** Draw her picture with **two** lines at once by walking from star to star, each link only
+once. Begin at stars with an odd number of points. When a line turns red she gallops along it, so leave it. When every
+link is drawn the stars hold her, and both of you touch the moon on her forehead.
 
 ## The climbing challenges
 
@@ -165,12 +238,15 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   - *In the balloon* you open the way. Coral shoots a ring and a rope hangs down from it. She has only one, on the
     last cliff two, and a new rope takes the oldest away. Orange throws the hammer at a bolt, and all planks with
     its sign swing out or in. Nothing moves under someone who hangs on it, so say where to wait.
+  - *Changing places:* the balloon leaves when the helper is in it and the climber has stepped away from it.
 - **Eagles** dive at the climber. The red ring shows it coming. The helper hits it in time, or the climber leaps aside.
 - **Wolves and a stone ram** guard the puzzle. A wolf crouches with a red mark before it jumps: hit it or step
   aside. The ram's front is too hard for arrows. Orange stops it with the hammer, then Coral hits the crystal.
 - **The storm eagle** waits on the summit. In the air only arrows reach it: Coral ties a rope to each of its legs,
   and two ropes pull it down. Then Orange hits the golden crown with the hammer. Three rounds. Step out of the red
-  ring, that is where it comes down.
+  ring, that is where it comes down. After every hit it is angrier and comes down again sooner.
+
+  ![The storm eagle, held by two ropes](images/storm_eagle.jpg)
 - **Hearts.** You have three. With none left you sit down and your friend has to help you up. If you are both down,
   the fight starts again. On the rock you fall to the last ledge instead.
 - **Snowball run.** Aim at the planks from where you stand. Every snowball must roll into the basket with its sign. A plank turns over after a ball
@@ -184,6 +260,9 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   Orange holds his shield up above her, and he can't move while he does.
 - **Frost picture.** Tiles with gold corners must be ice, all others water. Coral freezes a whole row or
   column, Orange shatters one. The last one over a tile wins, so think backwards.
+- **Boss: Tundro, the mammoth.** Coral freezes puddles in one row, only two stay frozen. Orange stands at the end of that
+  row and raises the shield: that calls him. He slips on the ice and slides up to the shield, and Coral rings the golden
+  bell. When he breathes in, get behind the shield, both of you.
 
 ### Clockwork Tower: hook and hammer
 ![Clockwork Tower: hanging on a wheel](images/clockwork.jpg)
@@ -192,6 +271,9 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   him. Coral's hammer turns the wheel next to her a quarter, together with whoever hangs on it.
 - **Brass weights.** The gold weight must stop on the green plate. Weights slide until something stops them.
   Orange pulls them toward him, Coral knocks them away from her.
+- **Boss: Ticktock, the wind-up beetle.** The lanes it will take light up with numbers. Put a weight into each of them
+  before the clock runs out: Orange pulls his with the hook, Coral knocks hers away. It rams both and gets stuck. Then
+  Orange holds the spinning key with his hook, and Coral hammers on it. Loose cogs roll along the lanes in between.
 
 ### Elder Tree: bow and shield
 ![Elder Tree: leaves that open and close](images/tree.jpg)
@@ -200,6 +282,9 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   Coral bats Orange over gaps of one or two blocks with her shield.
 - **The squirrels' store.** One kind of nut in every hollow trunk. Orange shoots the top nut loose, it lands
   on Coral's shield, and she decides where it goes. So one picks the nut and the other the place.
+- **Boss: King Nutkin, the squirrel king.** Coral catches the round nuts with her shield in the blue square, both step out
+  of the red ring of the prickly ones. When he lifts his giant nut, Orange shoots it and it lands on his own head. While he
+  is dizzy, Coral bats her nut at his crown. Later he hides behind a leaf that folds when its flower is hit.
 
 ### Sleeping Giant: sun blade and hook
 ![Sleeping Giant: light wakes a stone](images/giant.jpg)
@@ -209,6 +294,9 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   pulls Orange up with her hook.
 - **The totem.** Stack the faces like the small totem. Orange turns the top two or three upside down, Coral
   pulls the lowest one or two out and drops them on top.
+- **Boss: Grum, the stone giant.** Orange holds the blade into the sun and sends the light to one of two crystals: all
+  stones with its sign rise. Coral hops up on them and pulls the sun disc on his chest with her hook, as long as the light
+  stays. After each round he stands higher. In the last one he covers the disc and only shows it when he strikes.
 
 ## Playing with the AI
 
@@ -234,5 +322,5 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 |---|---|
 | "No room with that code here" | Check that both phones are on the same Wi-Fi. Guest networks in cafés, hotels and schools often block phones from finding each other; a hotspot works. |
 | iPhone asks about the local network | Tap **Allow**. Without it the phones can't talk to each other. |
-| "Different game versions" | Install the same version on both phones. |
+| "Different game versions" | Install the same version on both phones. The newest one is always behind the link under "Get the game". |
 | The friend lost the connection | The game pauses. They can join again with the same code for 45 seconds and come back to where they were. |

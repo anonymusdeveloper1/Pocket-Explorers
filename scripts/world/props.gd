@@ -260,7 +260,11 @@ static func pad(col: Color) -> Node3D:
 	return Vox.node([[Vector3(0, 0.04, 0), Vector3(1.1, 0.08, 1.1), GREY], [Vector3(0, 0.07, 0), Vector3(0.86, 0.06, 0.86), col]], 0.025)
 
 
-static func scatter(parent: Node3D, m: Mesh, xforms: Array, shadows := true) -> void:
+## how: "soft" things, like grass and flowers, can be walked through; "optional" ones,
+## like bushes, only stay where they leave the ways open (Level._settle_plants).
+## The places are kept in a meta as well: without a window Godot forgets those inside
+## a MultiMesh, and then the tests would run in a world without plants.
+static func scatter(parent: Node3D, m: Mesh, xforms: Array, shadows := true, how := "") -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -271,6 +275,9 @@ static func scatter(parent: Node3D, m: Mesh, xforms: Array, shadows := true) -> 
 		mm.set_instance_transform(i, xforms[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
+	node.set_meta("places", xforms)
+	if how != "":
+		node.set_meta(how, true)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	parent.add_child(node)

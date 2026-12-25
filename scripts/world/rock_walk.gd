@@ -17,7 +17,7 @@ static func to_cell(p: Player, w: FreeWall, goal: int, alive: Callable) -> bool:
 	var stuck := 0.0
 	var last := Vector2.INF
 	while time < 24.0:
-		if not alive.call():
+		if not _still(alive):
 			break
 		var dt := p.get_physics_process_delta_time()
 		time += dt
@@ -64,11 +64,16 @@ static func to_cell(p: Player, w: FreeWall, goal: int, alive: Callable) -> bool:
 	return false
 
 
+## Does whoever asked for this climb still want it? The companion may be gone, when a
+## friend has taken its place.
+static func _still(alive: Callable) -> bool: return alive.is_valid() and alive.call()
+
+
 ## Up and over the edge from the top row.
 static func over_top(p: Player, w: FreeWall, alive: Callable) -> bool:
 	var tree := p.get_tree()
 	var t := 0.0
-	while p.cling and t < 4.0 and alive.call():
+	while p.cling and t < 4.0 and _still(alive):
 		p.move = Vector2(0, -1)
 		t += p.get_physics_process_delta_time()
 		await tree.physics_frame
@@ -92,13 +97,27 @@ static func _get_on(p: Player, w: FreeWall, goal: int, alive: Callable) -> bool:
 	var foot := w.global_position.z + 1.15
 	var tree := p.get_tree()
 	var t := 0.0
+	var least_d := 1e9
+	var idle := 0.0
+	var dodge := 0.0
+	var turn := 1.0
 	while t < 9.0 and p.cling == null:
-		if not alive.call():
+		if not _still(alive):
 			p.move = Vector2.ZERO
 			return false
 		var d := Vector2(x - p.global_position.x, foot - p.global_position.z)
 		if d.length() > 0.3 and (absf(d.x) > 0.2 or p.global_position.z > foot + 0.3):
-			p.move = d.limit_length(0.5) / 0.5
+			var dt := p.get_physics_process_delta_time()
+			idle = 0.0 if d.length() < least_d - 0.03 else idle + dt
+			least_d = minf(least_d, d.length())
+			if idle > 0.4 and dodge <= 0.0: # something stands in the way: step around it
+				dodge = 0.5
+				turn = -turn
+				idle = 0.0
+				least_d = 1e9
+			dodge -= dt
+			var v := d.limit_length(0.5) / 0.5
+			p.move = v.rotated(turn * 1.35) if dodge > 0.0 else v
 		else:
 			p.move = Vector2(0, -1)
 			if best >= FreeWall.W and p.is_on_floor():
@@ -106,5 +125,8 @@ static func _get_on(p: Player, w: FreeWall, goal: int, alive: Callable) -> bool:
 				p.jump_held = true
 		t += p.get_physics_process_delta_time()
 		await tree.physics_frame
+	if p.cling == null and OS.is_debug_build():
+		var by := range(p.get_slide_collision_count()).map(func(i): return "%s n%s" % [(p.get_slide_collision(i).get_collider() as Node).name, p.get_slide_collision(i).get_normal().snappedf(0.1)])
+		print("CLIMB %s could not get to x %.1f: at %s move %s speed %s floor %s aim %s hold '%s' down %s frozen %s hurt %.1f bot %s, touches %s" % [p.who, x, p.global_position.snappedf(0.01), p.move.snappedf(0.01), p.velocity.snappedf(0.01), p.is_on_floor(), p.aim_on, p.holding, p.down, p.frozen, p.hurt_left, p.level.has_meta("bot"), by])
 	p.move = Vector2.ZERO
 	return p.cling != null

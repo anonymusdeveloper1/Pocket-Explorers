@@ -333,7 +333,7 @@ class Tanks extends Machine:
 		_scene = Node3D.new()
 		add_child(_scene)
 		for i in 3:
-			body(Vector3(2.8, 4, 2.4), spot(i) + Vector3(0, 2, 0))
+			body(Vector3(2.8, 4, 2.4), spot(i) + Vector3(0, 2, 0)).collision_layer = Level.THIN # the camera sees through glass
 
 	func _load_round(_instant: bool) -> void:
 		clear(_scene)
@@ -451,7 +451,7 @@ class Canal extends Machine:
 				var o := Vector3(0, 0, s * 1.65) if along else Vector3(s * 1.65, 0, 0)
 				b.append([c + o + Vector3(0, -0.1, 0), Vector3(5.0, 2.2, 0.3) if along else Vector3(0.3, 2.2, 5.0), Props.GREY])
 				b.append([c + o + Vector3(0, 1.06, 0), Vector3(5.0, 0.14, 0.36) if along else Vector3(0.36, 0.14, 5.0), col])
-				body(Vector3(5.0, 8, 0.3) if along else Vector3(0.3, 8, 5.0), c + o + Vector3(0, 3, 0))
+				body(Vector3(5.0, 8, 0.3) if along else Vector3(0.3, 8, 5.0), c + o + Vector3(0, 3, 0)).collision_layer = Level.THIN # much higher than what you see of it
 			add_child(Vox.node(b, 0.02))
 			var l := Glyphs.label("", 0.52, col.lightened(0.35))
 			l.position = c + (Vector3(0, 1.75, 1.65) if along else Vector3(1.65, 1.75, 0))
@@ -810,6 +810,7 @@ class TwinCarts extends Machine:
 			var cart := AnimatableBody3D.new()
 			cart.sync_to_physics = false
 			cart.set_meta("platform", "%s#%d" % [id, k])
+			cart.collision_layer = Level.THIN # it holds explorers, but its unseen sides are never in the way of the camera
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
 			bs.size = Vector3(CELL, 0.3, CELL)
@@ -843,10 +844,16 @@ class TwinCarts extends Machine:
 		if busy > 0.0:
 			return
 		var ready_ := true
+		var soon := true
 		for k in 2:
 			var p: Player = level.players["orange" if k == 0 else "coral"]
 			var d := p.global_position - _carts[k].global_position
-			ready_ = ready_ and p.platform_id == "%s#%d" % [id, k] and maxf(absf(d.x), absf(d.z)) < 1.05
+			var on: bool = p.platform_id == "%s#%d" % [id, k] and maxf(absf(d.x), absf(d.z)) < 1.05
+			ready_ = ready_ and on
+			soon = soon and (on or hops(p, _carts[k], 1.05))
+		if not ready_ and soon: # they set off when both stand again
+			_queued = [who, m]
+			return
 		if not ready_:
 			if state.s != logic().start():
 				busy = 1.0

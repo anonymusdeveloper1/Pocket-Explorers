@@ -15,6 +15,7 @@ func _ready() -> void:
 	_raft = AnimatableBody3D.new()
 	_raft.sync_to_physics = false
 	_raft.set_meta("platform", id)
+	_raft.collision_layer = Level.THIN # it holds explorers, but its unseen railing is never in the way of the camera
 	var cs := CollisionShape3D.new()
 	var bx := BoxShape3D.new()
 	bx.size = Vector3(CELL, 0.3, CELL)
@@ -67,6 +68,9 @@ func press(who: String, m: int) -> void:
 	if busy > 0.0:
 		return
 	if not (aboard("orange") and aboard("coral")):
+		if level.players.values().all(func(p: Player): return aboard(p.who) or hops(p, _raft, 1.08)): # it sets off when both stand again
+			_queued = [who, m]
+			return
 		if state.s != logic().start():
 			busy = 2.0
 			level.set_state(id, {"s": logic().start()}) # go back for the friend

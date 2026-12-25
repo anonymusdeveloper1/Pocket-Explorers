@@ -57,9 +57,22 @@ func host_use(who: String, down: bool) -> void:
 		if down and prompt(who) != "":
 			level.set_state(id, {"done": true})
 	elif down and prompt(who) != "":
-		level.set_state(id, {"by": who, "side": 1.0 if level.use_at.z >= global_position.z else -1.0})
+		var side := 1.0 if level.use_at.z >= global_position.z else -1.0
+		level.set_state(id, {"by": who, "side": side if _room(side) or not _room(-side) else -side})
 	elif not down and state.get("by", "") == who:
 		level.set_state(id, {"by": ""})
+
+
+## Is there room for an explorer on this side? Between a handle and a wall somebody would be stuck.
+func _room(side: float) -> bool:
+	var c := CapsuleShape3D.new()
+	c.radius = 0.31
+	c.height = 1.3
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = c
+	q.collision_mask = Level.BUMP
+	q.transform.origin = global_position + Vector3(0, 0.78, 0.92 * side)
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func held() -> bool:

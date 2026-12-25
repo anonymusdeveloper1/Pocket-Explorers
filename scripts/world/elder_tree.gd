@@ -1,7 +1,7 @@
 class_name ElderTree
 extends Ascent
 ## Challenge 12, Elder Tree. Orange's arrows open and close the leaves, Coral
-## bats him over gaps with her shield.
+## bats him over gaps with her shield. On the summit King Nutkin has his throne.
 
 var _flies: Array = []
 
@@ -42,7 +42,9 @@ func climb_task(who: String) -> String:
 func puzzle_task() -> String: return "One kind of nut in every trunk"
 
 
-func hint(_who: String) -> String:
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["An arrow can wait. Climb first, and shoot when your friend stands on something that will not fold.",
 		"Empty one trunk completely as soon as you can. A free trunk is worth more than a full one.",
 		"Read the wall from the top: which leaf is the last step for Coral? It must be open at the end, so count how often its flower is hit."][mini(stage, 2)]
@@ -56,6 +58,10 @@ func _scenery() -> void:
 	t.paint(52, -8, 78, -4, "leaf")
 	t.paint(25, -14, 30, -10, "plank")
 	t.paint(52, -14, 62, -10, "plank")
+	for x in range(54, 74): # an alcove for the throne
+		for z in range(-35, -31):
+			t.put(x, z, high[3], "leaf" if (x + z) % 3 else "bark")
+	barrier(52, -28.0, 74.3, KingNutkin.WALL, high[3] - 1) # up there is his place
 
 
 ## A heap of leaves as big as a house.
@@ -86,7 +92,7 @@ func _after_ground() -> void:
 	t.add_water(Rect2(-40, -10, 160, 60), Vector3(0.2, 0, 0.3))
 	var r := RandomNumberGenerator.new()
 	r.seed = 12
-	for c: Array in [[Vector3(-4, 20, -10), 4.5], [Vector3(4, 24, -18), 5.0], [Vector3(26, 26, -23), 4.0], [Vector3(36, 30, -26), 5.5], [Vector3(47, 33, -25), 5.0], [Vector3(55, 53, -36), 6.0], [Vector3(66, 57, -38), 7.0], [Vector3(79, 56, -38), 6.5], [Vector3(91, 52, -34), 5.5], [Vector3(80, 41, -17), 3.4], [Vector3(53, 42, -16.5), 2.6]]:
+	for c: Array in [[Vector3(-4, 20, -10), 4.5], [Vector3(4, 24, -18), 5.0], [Vector3(26, 26, -23), 4.0], [Vector3(36, 30, -26), 5.5], [Vector3(47, 33, -25), 5.0], [Vector3(50, 55, -42), 6.0], [Vector3(65, 59, -47), 7.0], [Vector3(82, 56, -40), 6.5], [Vector3(91, 52, -34), 5.5], [Vector3(80, 41, -17), 3.4], [Vector3(53, 42, -16.5), 2.6]]:
 		_crown(c[0], c[1], r)
 	_branch(Vector3(3, 9.5, -5), Vector3(-7, 12, 1), 1.4)
 	_branch(Vector3(22, 12, -5), Vector3(28, 14, 3), 1.2)
@@ -102,6 +108,9 @@ func _after_ground() -> void:
 			roots.append([Vector3(q[0] + sin(i * 0.9) * 0.4, 1.0 + (6 - i) * 0.36, -5.4 + i * 0.75), Vector3(q[1], 1.2 + (6 - i) * 0.3, 0.9), Color(0.42, 0.28, 0.19).lightened((i % 2) * 0.05)])
 	add_child(Vox.node(roots, 0.08))
 	_hut(Vector3(85.4, 46, -28.6))
+	boss_summit(KingNutkin.new(), KingNutkin.seat_at(1), KingNutkin.first(), [Vector3(62.6, 46.05, -23.4), Vector3(65.2, 46.05, -23.4)])
+	parts.pack_boss.call_ = "The king wakes up!"
+	parts.pack_boss.won_ = "Long live Queen Coral!"
 	for s: Array in [[Vector3(27.6, 16, -17.4), 0.5], [Vector3(49.4, 16, -17.0), -0.6], [Vector3(20.4, 1, 5.0), -0.4], [Vector3(75.6, 16, -6.4), -0.8]]:
 		var n := _squirrel()
 		n.position = s[0]
@@ -119,7 +128,7 @@ func _after_ground() -> void:
 		add_child(n)
 	trees([[1.4, 6.4], [-2.0, 6.0, 1.1], [22.6, 6.6], [-6.0, 3.0, 1.2]])
 	Camp.decorate(self, t, Rect2(-3, -5, 27, 13), 0.42, 19, func(x: float, z: float): return not free_spot(x, z, 1.2) or z > -0.4 and z < 3.2 and x < 9)
-	lanterns([Vector3(1.0, 1, -4.0), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -8.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)])
+	lanterns([Vector3(1.0, 1, -4.0), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -8.6), Vector3(53.0, 46, -22.0), Vector3(80.4, 46, -30.0)])
 	for q: Vector3 in [Vector3(14, 7, 0), Vector3(38, 20, -11), Vector3(66, 26, -13), Vector3(68, 49, -24)]:
 		var m := Fx.motes(Vector3(12, 4, 6), 44)
 		m.position = q

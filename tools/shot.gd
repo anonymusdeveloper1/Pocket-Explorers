@@ -1,5 +1,6 @@
 extends Node
 ## Dev tool: res://tools/shot.tscn -- camp <home|lobby> out.png [seconds]
+##           or: model <res://...glb> out.png <turn in radians> <distance> <height it looks at>
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var n: Node3D
@@ -7,6 +8,22 @@ func _ready() -> void:
 		n = Camp.new()
 		add_child(n)
 		n.show_view(a[1])
+	if a[0] == "model":
+		n = Node3D.new()
+		add_child(n)
+		Atmosphere.add(n, Vector3(-38, 40, 0))
+		var m: Node3D = load(a[1]).instantiate()
+		m.rotation.y = float(a[3])
+		n.add_child(m)
+		var c := Camera3D.new()
+		c.fov = 30
+		n.add_child(c)
+		c.look_at_from_position(Vector3(0, float(a[5]) + 0.8, float(a[4])), Vector3(0, float(a[5]), 0))
+		c.make_current()
+		await get_tree().create_timer(1.2).timeout
+		get_viewport().get_texture().get_image().save_png(a[2])
+		get_tree().quit()
+		return
 	if a[0] == "icon":
 		n = Node3D.new()
 		add_child(n)

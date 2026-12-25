@@ -15,6 +15,7 @@ const WORLDS := { # ambience, music, room size, echo
 }
 
 var _sounds := {}
+var _loops := {}
 var _last := {}
 var _flat: Array[AudioStreamPlayer] = []
 var _world: Array[AudioStreamPlayer3D] = []
@@ -22,6 +23,8 @@ var _next_flat := 0
 var _next_world := 0
 var _music := AudioStreamPlayer.new()
 var _ambient := AudioStreamPlayer.new()
+var _weather := AudioStreamPlayer.new() ## a storm over the usual background
+var _storm := 0.0
 var _duck := 0.0
 var _reverb := AudioEffectReverb.new()
 var _reported := {}
@@ -64,6 +67,8 @@ func _ready() -> void:
 		_world.append(p)
 	_music.bus = "Music"
 	_ambient.bus = "Ambience"
+	_weather.bus = "Ambience"
+	add_child(_weather)
 	add_child(_music)
 	add_child(_ambient)
 	Settings.changed.connect(_volumes)
@@ -79,7 +84,7 @@ func _volumes() -> void:
 
 func _process(delta: float) -> void:
 	_duck = maxf(_duck - delta, 0.0)
-	_music.volume_db = move_toward(_music.volume_db, -16.0 if _duck > 0.0 else 0.0, delta * (60.0 if _duck > 0.0 else 9.0))
+	_music.volume_db = move_toward(_music.volume_db, -16.0 if _duck > 0.0 else -9.0 * _storm, delta * (60.0 if _duck > 0.0 else 9.0))
 
 
 ## `at` places the sound in the world; without it the sound belongs to the screen.
@@ -108,7 +113,17 @@ func play(n: String, pitch := 1.0, db := 0.0, at := Vector3.INF) -> void:
 		p.play()
 	else:
 		var p := _world[_next_world]
-		_next_world = (_next_world + 1) % _world.size()
+		var least := INF
+		for k in _world.size(): # a free one; only if all of them are busy, the one that is over next has to stop, never a long roar
+			var q := _world[(_next_world + k) % _world.size()]
+			if not q.playing:
+				p = q
+				break
+			var left := q.stream.get_length() / q.pitch_scale - q.get_playback_position()
+			if left < least:
+				least = left
+				p = q
+		_next_world = (_world.find(p) + 1) % _world.size()
 		p.stream = pool[i]
 		p.pitch_scale = pitch
 		p.volume_db = db
@@ -121,13 +136,14 @@ func loop_stream(n: String) -> AudioStream:
 	if not _sounds.has(n):
 		play(n) # reports the missing name in debug builds
 		return null
-	var s: AudioStreamWAV = _sounds[n][0]
-	if s.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+	if not _loops.has(n): # a copy: the sound itself may also be played once, and then it has to stop
+		var s: AudioStreamWAV = (_sounds[n][0] as AudioStreamWAV).duplicate()
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_begin = 0
 		s.loop_end = int(s.get_length() * s.mix_rate)
 		s.set_meta("n", n)
-	return s
+		_loops[n] = s
+	return _loops[n]
 
 
 func report(s: AudioStream) -> void:
@@ -135,6 +151,17 @@ func report(s: AudioStream) -> void:
 	if _list and not _reported.has(n):
 		_reported[n] = true
 		print("SOUND ", n)
+
+
+## Wind and rain over the usual background, 0 to 1. The music steps back for it.
+func weather(k: float) -> void:
+	_storm = clampf(k, 0.0, 1.0)
+	if _storm < 0.01:
+		_weather.stop()
+		return
+	if not _weather.playing:
+		_loop(_weather, "amb_storm")
+	_weather.volume_db = linear_to_db(_storm)
 
 
 ## A jingle that the music makes room for.

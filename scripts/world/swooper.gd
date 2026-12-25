@@ -55,7 +55,7 @@ func aim_spots(who: String) -> Array:
 
 func struck_by(_who: String, _tool: String, _m: int) -> void:
 	if state.mode in ["scream", "dive"]:
-		_enter("flee")
+		_enter("flee", {"hit": true})
 
 
 func _enter(mode: String, more := {}) -> void:
@@ -79,7 +79,7 @@ func host_step(delta: float) -> void:
 				_enter("scream")
 		"scream": # hangs in the air beside the wall, so the helper has time to aim
 			if p == null:
-				_enter("flee")
+				_enter("flee", {"hit": false})
 				return
 			var side := signf(spot.x - p.global_position.x)
 			var at := p.global_position + Vector3(side * 5.0, 3.0 + sin(_time * 3.0) * 0.4, 3.4)
@@ -90,11 +90,11 @@ func host_step(delta: float) -> void:
 		"dive":
 			var k := clampf(_time / 0.95, 0.0, 1.0)
 			spot = _from.lerp(state.to, k * k)
-			if p and not _bit and spot.distance_to(p.global_position + Vector3(0, 0.9, 0)) < 1.0:
+			if p and not _bit and spot.distance_to(level.place_of(p.who) + Vector3(0, 0.9, 0)) < 1.0:
 				_bit = true
 				level.hurt(p.who, spot)
 			if k >= 1.0:
-				_enter("flee")
+				_enter("flee", {"hit": false})
 		"flee":
 			spot += Vector3(signf(spot.x - 40.0) * 5.0 if spot.x > 40 else -6.0, 6.5, 3.5) * delta
 			if _time > 2.0:
@@ -114,6 +114,8 @@ func apply(old: Dictionary, instant: bool) -> void:
 	visible = state.mode != "away"
 	if instant or old.get("mode", "") == state.mode:
 		return
+	if not level.is_host():
+		_time = 0.0
 	match state.mode:
 		"scream":
 			Sfx.play("eagle", 1.0, 3.0, spot)
@@ -125,7 +127,7 @@ func apply(old: Dictionary, instant: bool) -> void:
 		"dive":
 			Sfx.play("whoosh", 0.8, 4.0, spot)
 		"flee":
-			if old.mode != "dive" or _time < 0.95:
+			if state.get("hit", false):
 				Sfx.play("yelp", 1.5, 0.0, spot)
 				Fx.sparkle(level, spot, Color(0.9, 0.85, 0.75), 24)
 
@@ -136,6 +138,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var was := _body.global_position
 	if not level.is_host():
+		_time += delta # only for the red mark, which shrinks
 		spot = spot.lerp(_goal, 1.0 - exp(-12.0 * delta))
 	_body.global_position = spot
 	var d := spot - was

@@ -2,6 +2,13 @@
 
 Two players, two phones, one challenge. Godot 4.7.2, Mobile renderer, GDScript only.
 
+## Download
+**Android, test build:** [PocketExplorers.apk](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) (all versions: [Releases](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases))
+
+For 64-bit phones with Android 7 or newer. Open the link on the phone, open the file, and allow your browser to install
+it. Both phones need the same version.
+There is no download for the iPhone yet: that needs a Mac and an Apple account.
+
 ## Documentation
 - [How to play](docs/1-HOW-TO-PLAY.md): controls, all challenges, the AI, and help when something fails
 - [How it works inside](docs/2-HOW-IT-WORKS.md): network, puzzles, companion, sound, tests, builds
@@ -33,6 +40,7 @@ approve. Discovery is UDP 47720, play is ENet on UDP 47719. The host decides eve
 | `scripts/logic` | puzzle rules without visuals, a solver, and `bank.gd` with checked layouts |
 | `scripts/puzzle` | reusable parts (lever, bridge, weight, gate, clue board, button) and the puzzle machines |
 | `scripts/world` | voxel builder, terrain, props, camp, `level.gd` framework, one file per challenge |
+| `scripts/bosses` | the boss at the end of every challenge, and what all of them share |
 | `scripts/player` | movement, animation, network smoothing |
 | `scripts/ui`, `scripts/main.gd` | screens, HUD, touch controls |
 | `tools` | tests, character build (Blender), sound generator |
@@ -41,31 +49,33 @@ A new challenge extends `Trail` (three rooms with gates) and fills in `_build`, 
 A climbing challenge extends `Ascent`, see [How it works inside](docs/2-HOW-IT-WORKS.md).
 
 ## The puzzles
-| Challenge | Stage 1 | Stage 2 | Stage 3 |
-|---|---|---|---|
-| Creek Crossing | bridge latch, two scales | freight lift with a hidden order | ferry, raft maze between rocks |
-| Switchworks | sort crates from split clues | shunt crates through two sidings | six linked dials |
-| Lighthouse Cove | two order locks | two mirror fields | four rounds of light code |
-| Floodworks | pour between tanks, twice | canals that rise and fall together | balance weights and shared water |
-| Skyrail | two broken tracks | parcels, clues and linked switches | twin carts on one set of controls |
-| Glow Grove | light caps that flip their neighbours | loose stepping stones, worked out from numbers | two flower rings that share blossoms |
-| Crystal Mine | a golem that follows a command list | a hidden crystal picture from row and column numbers | sliding slabs around a gold one |
-| Star Observatory | constellations drawn in one line | planet discs on three stands | a star grid, each explorer seeing half |
-| Eagle Cliff | free climb, the friend helps from a balloon | wolves and a stone ram, then snowballs over turning planks | three higher cliffs with eagles |
-| Frozen Falls | climb on ice that melts again, under a shield | freeze and shatter lines into a picture | three higher walls |
-| Clockwork Tower | climb with a hook and turning wheels | slide brass weights | three higher walls |
-| Elder Tree | climb over leaves that open and close | sort nuts by arrow and shield | three higher walls |
-| Sleeping Giant | climb stones that light wakes | cut and stack a totem | three higher walls |
+| Challenge | Stage 1 | Stage 2 | Stage 3 | Boss |
+|---|---|---|---|---|
+| Creek Crossing | bridge latch, two scales | freight lift with a hidden order | ferry, raft maze between rocks | Mossback, a turtle |
+| Switchworks | sort crates from split clues | shunt crates through two sidings | six linked dials | Switchclaw, a crab |
+| Lighthouse Cove | two order locks | two mirror fields | four rounds of light code | Lanterna, an octopus |
+| Floodworks | pour between tanks, twice | canals that rise and fall together | balance weights and shared water | Valvejaw, a crocodile |
+| Skyrail | two broken tracks | parcels, clues and linked switches | twin carts on one set of controls | Captain Puff, a puffer fish |
+| Glow Grove | light caps that flip their neighbours | loose stepping stones, worked out from numbers | two flower rings that share blossoms | Shroomshell, a snail |
+| Crystal Mine | a golem that follows a command list | a hidden crystal picture from row and column numbers | sliding slabs around a gold one | Digmore, a mole |
+| Star Observatory | constellations drawn in one line | planet discs on three stands | a star grid, each explorer seeing half | Ursa, a bear |
+| Eagle Cliff | free climb, the friend helps from a balloon | wolves and a stone ram, then snowballs over turning planks | three higher cliffs with eagles | the storm eagle |
+| Frozen Falls | climb on ice that melts again, under a shield | freeze and shatter lines into a picture | three higher walls | Tundro, a mammoth |
+| Clockwork Tower | climb with a hook and turning wheels | slide brass weights | three higher walls | Ticktock, a beetle |
+| Elder Tree | climb over leaves that open and close | sort nuts by arrow and shield | three higher walls | King Nutkin, a squirrel |
+| Sleeping Giant | climb stones that light wakes | cut and stack a totem | three higher walls | Grum, a stone giant |
 
 From Glow Grove on, challenges go from easy to hard: stage by stage, and round by round inside each stage.
-In the last five, each explorer carries a different tool.
+In the last five, each explorer carries a different tool. Every boss is a trick for two in three rounds: nobody can
+beat it alone, and it is never hurt. They live in `scripts/bosses`.
 
 Boards with an O or C can only be read by that explorer. Layouts come from `Bank`: every seed in it was
 solved and graded by `tools/make_bank.gd` (run it again after changing puzzle rules). The sliding slabs
 come from `tools/make_slabs.js`, the climbing walls and tool puzzles from `tools/make_walls.js`.
 
 ## Sound
-`tools/make_audio.py` synthesises every effect, ambience and tune, so nothing needs a licence. Files
+`tools/make_audio.py` synthesises effects, ambience and tunes, and `tools/boss_audio.py` the voices of the bosses. Some are
+free recordings, listed in `assets/audio/CREDITS.txt`. Files
 named `x_1`, `x_2` are variations of `x`. `Sfx.place(world)` sets ambience, music and echo. Debug
 builds print `NO SOUND name` for a missing one. Moving parts carry a `Hum`, which sounds while they move.
 
@@ -79,6 +89,7 @@ builds print `NO SOUND name` for a missing one. Moving parts carry a `Hum`, whic
 - `tools/reach_test.tscn` : every button, lever, sign and weight can be walked to, on many layouts.
 - `tools/camp_test.sh` : return to camp and start again.
 - `tools/rejoin_test.sh` : drops the guest mid-level and rejoins with the same code.
+- `tools/boss_lab.sh all grove` : everything about one boss fight; without arguments it lists what it can do.
 - `tools/rejoin_wall_test.sh`, `tools/takeover_wall_test.sh` : the same while both hang on a climbing wall.
 - `tools/solve_test.gd` : solves every climbing wall and tool puzzle, and tries each without one of the tools.
 - `tools/hum_test.tscn`, `tools/check_audio.py` : sounds of moving parts, missing sounds, seams in loops.

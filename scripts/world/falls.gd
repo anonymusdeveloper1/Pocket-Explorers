@@ -1,7 +1,8 @@
 class_name Falls
 extends Ascent
 ## Challenge 10, Frozen Falls. Orange carries a round shield, Coral a frost
-## staff. Water becomes ice to climb on, but only a few blocks stay frozen.
+## staff. Water becomes ice to climb on, but only a few blocks stay frozen. On the
+## summit Tundro, the mammoth, sleeps under a heap of snow.
 
 var _penguins: Array = []
 
@@ -43,7 +44,13 @@ func climb_task(who: String) -> String:
 func puzzle_task() -> String: return "Ice on gold corners, water elsewhere"
 
 
-func hint(_who: String) -> String:
+func free_spot(x: float, z: float, far := 1.7) -> bool:
+	return not (x > 52 and x < 75 and z < -21) and super(x, z, far) # there the mammoth needs room
+
+
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["Freeze from below, while you still stand safely. Ice that your friend has left is ice you can let melt.",
 		"Which row or column already looks all the same in the finished picture? That one can be your very last move. Cover it with your hand and look again.",
 		"Count the ice you will need for the next three steps. If it is more than can stay frozen, one of you has to reach rock first."][mini(stage, 2)]
@@ -107,7 +114,10 @@ func _after_ground() -> void:
 		add_child(n)
 		_penguins.append([n, r.randf() * 9.0, s[0]])
 	_igloo(Vector3(2.6, 1, 5.6))
-	lanterns([Vector3(1.0, 1, -4.0), Vector3(23.0, 1, 6.6), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -5.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)])
+	lanterns([Vector3(1.0, 1, -4.0), Vector3(23.0, 1, 6.6), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -5.6), Vector3(52.9, 46, -22.0), Vector3(80.4, 46, -30.0)])
+	boss_summit(Tundro.new(), Tundro.HOME, Tundro.first(), [Vector3(69.4, 46.05, -25.2), Vector3(69.4, 46.05, -26.8)], Tundro.EDGE)
+	parts.pack_boss.call_ = "The snow heap wakes up!"
+	parts.pack_boss.won_ = "The bell has a new home. Well done!"
 	for q: Array in [[Vector3(14, 6, 0), 1], [Vector3(38, 22, -12), 16], [Vector3(66, 30, -14), 16]]:
 		var m := Fx.motes(Vector3(12, 5, 6), 40)
 		m.position = q[0]
@@ -136,6 +146,7 @@ func _igloo(at: Vector3) -> void:
 	c.shape = q
 	s.add_child(c)
 	s.position = at + Vector3(0, 3, 0)
+	s.collision_layer = THIN # so nobody hops onto it; what you see of it is solid anyway
 	add_child(s)
 
 

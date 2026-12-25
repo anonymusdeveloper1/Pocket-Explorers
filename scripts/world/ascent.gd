@@ -11,11 +11,13 @@ const MID := [14.5, 38.5, 66.5] ## middle of the wall or puzzle
 const PLANE := [-5, 0, -17] ## wall plane of room 0 and room 2
 const GATE := [-12, -12, -26]
 const END := 90
+const SUMMIT := Rect2(53.6, -30.3, 20.4, 8.6) ## where bosses are fought
 
 var rule := "cliff"
 var tools := {"orange": "hammer", "coral": "bow"}
 var look := {"floor": ["grass", "grass", "snow"], "cliff": "crag", "hill": "crag", "ledge": "grass", "top": "snow", "edge": "crag"}
 var walls: Array[Crag] = []
+var back := -31 ## how far the summit goes to the north
 var high := [1, 16, 16, 46] ## floor height of the rooms and of the summit
 
 
@@ -102,6 +104,8 @@ func _ground() -> void:
 	t.fill(52, -19, 78, -17, y1 + 9, look.ledge)
 	t.fill(52, -21, 78, -19, y1 + 18, look.ledge)
 	t.fill(52, -31, END, -21, y2, look.top)
+	if back < -31:
+		t.fill(53, back, 74, -31, y2, look.top)
 	# hills behind and beside
 	for x in range(-9, END + 6):
 		for z in range(-38, -4):
@@ -146,9 +150,43 @@ func _ground() -> void:
 	barrier(-3.2, -17, -3.0, -6, y1 - 1)
 	barrier(-3, -16.2, 25, -16.0, y1 - 1)
 	barrier(51.8, -32, 52.0, -20.6, y2 - 1)
-	barrier(52, -31.2, END + 1, -31.0, y2 - 1)
+	barrier(52, back - 0.2, END + 1, back, y2 - 1)
 	barrier(78, -21.05, END + 1, -20.8, y2 - 1)
 	barrier(END - 0.2, -32, END, -20, y2 - 1)
+
+
+## A boss on the summit. A low fence keeps explorers from the gate as long as it is there.
+func boss_summit(b: Boss, at: Vector3, first: Dictionary, starts: Array, east := 74.3) -> Pack:
+	var y: float = high[3]
+	add_part(b, "boss", at, first)
+	var f := Fence.new()
+	f.from = Vector3(east, y, back)
+	f.to = Vector3(east, y, -21.2)
+	add_part(f, "boss_fence", f.from, {"up": true})
+	var k := Pack.new()
+	k.area = SUMMIT
+	k.area.end.x = east - 0.3
+	k.area.position.y += back + 31
+	k.area.size.y -= back + 31
+	k.waves = [["boss"]]
+	k.may_start = func(): return puzzle_done(2)
+	k.start_at = starts
+	k.props = ["boss_fence"]
+	return add_part(k, "pack_boss", Vector3(SUMMIT.get_center().x, y, SUMMIT.get_center().y), {"on": false, "wave": 0, "done": false})
+
+
+func skip_to_boss() -> void:
+	for who: String in players:
+		set_state("tool_" + who, {"taken": true})
+	for id: String in ["wall_a", "puzzle", "wall_b"]:
+		solve_now(id)
+	for k in 2:
+		set_state("gate_%d" % k, {"open": true})
+	stage = 2
+	notes.clear()
+	for who: String in players:
+		players[who].teleport(parts.pack_boss.start_at[0 if who == "orange" else 1])
+	objective_changed.emit()
 
 
 ## Wall with a gate at the right end of room k.
@@ -195,6 +233,10 @@ func camera_back(at: Vector3) -> Vector3:
 	return Vector3(0, 3.7, 8.2) if at.y > high[3] - 1.0 else super(at)
 
 
+## Away from the wall with the gate, or it would fill half the picture.
+func victory_spot(mid: Vector3) -> Vector3: return Vector3(maxf(mid.x, 82.6), mid.y, -25.0)
+
+
 func _lift(at: Vector3) -> float:
 	return 2.2 if done else (1.2 if at.y > high[3] - 1.0 else 0.0)
 
@@ -214,7 +256,7 @@ func spawn(s: int, who: String) -> Vector3:
 
 # --- Play ---------------------------------------------------------------------------
 
-func solved(s: int) -> bool:
+func puzzle_done(s: int) -> bool:
 	return parts[["wall_a", "puzzle", "wall_b"][s]].solved()
 
 

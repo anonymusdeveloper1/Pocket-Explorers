@@ -347,7 +347,7 @@ class DiscStumps extends Machine:
 		for p in 3:
 			b.append([spot(p, 0) + Vector3(0, -0.22, 0), Vector3(4.3, 0.24, 3.6), Props.GREY_D])
 			b.append([spot(p, 0) + Vector3(0, 1.0, 0), Vector3(0.26, 2.3, 0.26), Props.GOLD])
-			body(Vector3(4.2, 2.4, 3.4), spot(p, 0) + Vector3(0, 0.9, 0))
+			body(Vector3(4.2, 2.4, 3.4), spot(p, 0) + Vector3(0, 0.9, 0)).collision_layer = Level.THIN
 			var l := Glyphs.label("ABC"[p], 0.8, Props.GOLD)
 			l.position = spot(p, 0) + Vector3(0, 2.65, 0)
 			add_child(l)
@@ -421,7 +421,7 @@ class FlowerRings extends Machine:
 			b.append([Vector3(q.x, 1.6 - q.z, -5.28), Vector3(0.40, 0.40, 0.12), COLORS[Puzzles2.Rings.GOAL[p]], true])
 		add_child(Vox.node(b, 0.03))
 		body(Vector3(5.2, 3, 0.5), Vector3(0, 1.5, -5.6))
-		body(Vector3(R * 3 + 0.8, 1.6, R * 2 + 0.8), Vector3(0, 0.8, 0))
+		body(Vector3(R * 3 + 0.8, 1.6, R * 2 + 0.8), Vector3(0, 0.8, 0)).collision_layer = Level.THIN
 		var l := Glyphs.label("GOAL", 0.5, Props.GOLD)
 		l.position = Vector3(0, 3.3, -5.4)
 		add_child(l)
@@ -482,7 +482,7 @@ class GolemMap extends Machine:
 		view_at = global_position + Vector3(0, 0.6, -0.9)
 		_map = Node3D.new()
 		add_child(_map)
-		body(Vector3(CELL * 7 + 0.4, 4, CELL * 5 + 0.4), cell(Vector2i(3, 2), 2.0))
+		body(Vector3(CELL * 7 + 0.4, 4, CELL * 5 + 0.4), cell(Vector2i(3, 2), 2.0)).collision_layer = Level.THIN
 		_golem = Vox.node([[Vector3(0, 0.55, 0), Vector3(0.72, 0.62, 0.52), Props.GREY], [Vector3(0, 1.08, 0.04), Vector3(0.54, 0.46, 0.50), Props.GREY.lightened(0.1)], [Vector3(-0.13, 1.12, 0.30), Vector3(0.12, 0.14, 0.06), Props.GLOW, true], [Vector3(0.13, 1.12, 0.30), Vector3(0.12, 0.14, 0.06), Props.GLOW, true], [Vector3(-0.50, 0.55, 0.05), Vector3(0.24, 0.60, 0.30), Props.GREY_D], [Vector3(0.50, 0.55, 0.05), Vector3(0.24, 0.60, 0.30), Props.GREY_D], [Vector3(-0.2, 0.13, 0), Vector3(0.26, 0.28, 0.36), Props.GREY_D], [Vector3(0.2, 0.13, 0), Vector3(0.26, 0.28, 0.36), Props.GREY_D], [Vector3(0, 0.58, 0.28), Vector3(0.24, 0.24, 0.06), Color(0.35, 0.85, 1.0), true], [Vector3(0.1, 1.36, -0.02), Vector3(0.3, 0.12, 0.3), Props.LEAF]], 0.04)
 		add_child(_golem)
 		var b := []

@@ -1,17 +1,18 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.6.1 (24 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.6.2 (25 December 2026): what exists, why it is the way it
 is, how well it is tested, and what is still open.
 
 ## At a glance
 
 | | |
 |---|---|
-| Challenges | 13, each with 3 stages |
+| Challenges | 13, each with 3 stages and a boss |
+| Bosses | 13, each a trick for two in three rounds |
 | Puzzle types with checked layouts | 32, with 2,422 layouts |
 | Tools | 6: hammer, bow, shield, frost staff, grapple hook, sun blade |
 | Explorers | 2, with 28 animations each |
-| Sounds | 129 sounds in 251 files, most made in code, some free recordings |
+| Sounds | 240 sounds in 440 files, most made in code, some free recordings |
 | Players | 2 phones over Wi-Fi, or 1 player with the AI companion |
 | Builds | Android test build; Xcode project for iOS |
 
@@ -40,6 +41,15 @@ is, how well it is tested, and what is still open.
    friend in a balloon, tools aimed by eye, wolves, a stone ram, eagles and hearts. All 13 challenges got solid
    decorations, a camera that stays out of walls, and new pictures in a new menu. A boss, the storm eagle, waits on
    the summit, and steps, animals and hits got recorded sounds.
+8. **0.6.2: a boss for every challenge.** You wanted Meshy for the bosses and chose the chunky, round design. First came
+   the storm eagle: you found it stiff, so its joints now swing like springs, with new effects and sounds, and everything
+   written on the screen can be closed. You liked that fight and asked for the others. So twelve more animals were
+   made, each with a trick of its own that takes both of you: Mossback, Switchclaw, Lanterna, Valvejaw, Captain Puff,
+   Shroomshell, Digmore, Ursa, Tundro, Ticktock, King Nutkin and Grum. Each has a picture in the challenge book. The
+   camera was looked through as well: it no longer goes through the pillars of a gate, and on the raft of Creek
+   Crossing, the canals and seven other places it now stays far enough away to see the puzzle. On the way some old
+   faults came to light and were repaired: six raft mazes that one wrong push made unsolvable, an AI that pressed its button
+   although you had just made a move, and a host playing Coral who saw the secret signs of Lighthouse Cove.
 
 ## Decisions worth remembering
 
@@ -48,9 +58,11 @@ is, how well it is tested, and what is still open.
 | Godot | It runs on Android and iOS, and playing over Wi-Fi works in both with the same code |
 | The room code contains the host's address | iPhones may not send broadcasts without special permission from Apple |
 | The host decides puzzle results | Both phones always show the same state |
-| Only the two explorers come from Meshy | Blocks built in code are crisper, lighter for phones, and cost no credits |
+| Only the explorers and the bosses come from Meshy | You wanted it for them. Everything else is built in code: crisper, lighter for phones, and it costs no credits |
 | Rules and visuals are separate | A solver can check each layout, and the AI and the bots understand every puzzle |
 | The tools never hurt a friend | You asked for weapons with which the two help each other. Animals run away when they are beaten |
+| A boss is a puzzle for two, not a target | Nobody just shoots at it. You work out its trick, and no round can be won while the friend only stands there |
+| Boss bodies move by springs, not by recorded animations | You found the first eagle stiff. This way every joint swings after, and it costs no Meshy credits |
 | One climbs, one helps from afar, then you swap | You wanted to see each other from another side. The balloon makes that possible at any height |
 | Climbing is free, but the rock decides | You didn't like the steps from block to block. Rough and smooth rock keep the puzzle solvable and checkable |
 | No climbing alone | Each layout was tried without Orange's tool and without Coral's, and must then be impossible |
@@ -60,16 +72,22 @@ is, how well it is tested, and what is still open.
 
 **Checked by programs, on this PC:**
 - Two separate game processes joined by code and finished all thirteen worlds: the first eight on several layouts,
-  the five climbing worlds on one or two. For 0.5.1 this was repeated in five worlds.
+  the five climbing worlds on one or two. For 0.6.2 this was repeated in all thirteen, once in real windows.
 - A bot that does only its own part finished all thirteen worlds with the AI, as Orange and as Coral, without giving
-  one order. So did a clumsy bot that often makes wrong moves, in at least one role per world.
+  one order, last repeated for 0.6.2. So did a clumsy bot that often makes wrong moves, in at least one role per world.
 - With a player who does nothing, the AI opened no gate in any world.
+- Every boss was beaten by two good bots and by clumsy ones that often do the wrong thing. While one of the two only
+  stood somewhere or held on to something, no round of any boss could be won.
+- A friend who drops out in the middle of a fight comes back into it, and both can still win.
+- All twelve new fights were also read line by line by reviewers who had not written them. They found about 180
+  faults, most of them in situations that bots never get into and some in older parts of the game. These were repaired.
 - Taps and drags work on both halves of the screen, right- and left-handed. The same test fails with the old code.
 - A cheating bot that runs and jumps everywhere got past no closed gate. With the barriers switched off
   it did get past some, so the test really can catch it. In the climbing worlds it also cheats with the tools
   and climbs alone.
 - All 847 new layouts were solved again in the game's own rules, and none works without both tools.
 - Moving parts sound while they move and are silent before and after.
+- On every place of every world where one can stand, the camera is only pulled in by something you can see.
 - Every button, lever and sign that can be walked to was in reach on all layouts tried.
 - Rejoining, taking over from the AI and going back to camp work, also while both hang on a wall.
 
@@ -89,10 +107,10 @@ the player waiting for each other because each had a different solution in mind.
 | **Never run on an iPhone** | Needs a Mac with Xcode and an Apple Team ID |
 | **Newer versions never run on a phone** | The S24 still has an old one. That includes the gear button, climbing by thumb and the new tapping. Frame rate inside levels, touch controls and the AI on a phone are untested |
 | **Memory** | Version 0.1 used about 1 GB on the S24. That may be too much for cheaper phones |
-| **Difficulty and length** | The times shown in the game are estimates. Only real players can tell |
+| **Difficulty and length** | The times shown in the game are estimates from before the bosses, which add a few minutes. Only real players can tell |
 | **Sound** | Checked for loudness, gaps and seams, but never listened to by the one who made it |
 | **Four climbing worlds still have the old climbing** | Frozen Falls, Clockwork Tower, Elder Tree and Sleeping Giant follow when you like Eagle Cliff |
-| **Bosses and animals elsewhere** | Planned for the challenges that exist. The storm eagle is built of voxels in code; you wanted Meshy for the bosses |
+| **The boss fights** | Only bots have fought them. They say that each can be won, not if it is too easy, too hard or fun. A fight takes them about a minute, people surely longer |
 | **The climbing worlds** | Only bots have finished them. Nobody knows yet if they are fun, too hard, or too long |
 | **The AI's pace** | It pauses about a second before a move and stays at most three moves ahead. Only playing shows if that feels right, and if it leaves you enough to work out |
 | **Older worlds** | The first five weren't rebuilt to go from easy to hard |
@@ -100,8 +118,8 @@ the player waiting for each other because each had a different solution in mind.
 
 ## Leftovers and accounts
 
-- **Meshy:** 64 of the 125 command-line credits were used, 61 were left. The roughly 800 credits on the
-  website weren't touched.
+- **Meshy:** about 230 credits are left on the website. The raw models of all bosses are in
+  `tools/source_models/bosses`, so nothing has to be made twice.
 - **Fonts:** Montserrat and Nunito Sans, copied from your Junction Jam project. Both are open fonts, but keep
   their licence texts with the game when you publish it.
 - **Your concept art:** the logo, wooden signs and some icons are cut from your menu PDF, and five of the
@@ -109,5 +127,5 @@ the player waiting for each other because each had a different solution in mind.
 
 ## What comes next
 
-Play the new Eagle Cliff, as Orange and as Coral, and tell what feels right and what doesn't. Then the other
-climbing worlds, the animals and the bosses follow the same way.
+Play a few boss fights on two phones and tell which feel right and which don't. After that the free climbing of Eagle
+Cliff can come to Frozen Falls, the Clockwork Tower, the Elder Tree and the Sleeping Giant.

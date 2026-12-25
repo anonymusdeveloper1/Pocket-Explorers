@@ -1,7 +1,8 @@
 class_name Mine
 extends Trail
 ## Challenge 7, Crystal Mine. Easy: give a golem its list of commands. Medium:
-## uncover a crystal picture. Hard: slide heavy slabs to free the gold one.
+## uncover a crystal picture. Hard: slide heavy slabs to free the gold one. Then the
+## slabs sink away, and Digmore, the mole, digs his way up where they lay.
 
 var golems: Array = []
 var pictures: Array = []
@@ -58,17 +59,57 @@ func _build() -> void:
 	add_part(y, "yard", Vector3(70.5, 1, -1.0))
 	add_board("b2", Vector3(61.4, 1, -3.8), "Heavy slabs", "", [["Slide the gold slab out through the green exit."], ["Slabs only move along their arrows."], ["Orange pushes the ones lying left to right,"], ["Coral the ones lying up and down."], ["Stand on an arrow to push that way. Three yards."]])
 	add_knob(y, "yard_r", Vector3(79.8, 1, 3.6), -1, "START OVER", "")
+	_mole()
 	_cave()
 
 
-func solved(s: int) -> bool: return parts[["golem", "picture", "yard"][s]].solved()
+## The boss comes to the room of the slabs. Two rails keep both explorers where he digs.
+func _mole() -> void:
+	var b := Digmore.new()
+	gone_deep = 5.2
+	var k := boss_room(b, Rect2(61.4, -7.6, 17.6, 14.2), 1.0, Digmore.HOME, Digmore.first(), ["yard", "yard_r", "b2"], [Vector3(69.6, 1.05, 5.2), Vector3(62.4, 1.05, 1.9)])
+	var g := GoldGrip.new()
+	g.boss = b
+	add_part(g, "boss_gold", Digmore.HOME)
+	for r: Array in [["boss_rail_w", 60.8], ["boss_rail_e", 79.4]]:
+		var f := Fence.new()
+		f.from = Vector3(r[1], 1, -7.8)
+		f.to = Vector3(r[1], 1, 6.8)
+		f.col = Props.WOOD
+		add_part(f, r[0], f.from, {"up": false})
+	k.props = ["boss_rail_w", "boss_rail_e"]
+	k.call_ = "Something digs its way up!"
+	k.won_ = "He sleeps, and his lamp lights the way out. Well done!"
+	add_board("b3", Vector3(59.6, 1, 3.0), "What digs down there?", "", [["Nobody sees him while he digs."], ["You only see which lamp your FRIEND needs."], ["Say it! Where both lights cross he is blind."], ["One keeps him in the light, one puts out his lamp."]])
+
+
+func skip_to_boss() -> void:
+	solve_now("yard")
+	for k in 2:
+		set_state("gate_%d" % k, {"open": true})
+	stage = 2
+	notes.clear()
+	for who: String in players:
+		players[who].teleport(Vector3(66.4 if who == "orange" else 64.2, 1.05, 5.2))
+	objective_changed.emit()
+
+
+func puzzle_done(s: int) -> bool: return parts[["golem", "picture", "yard"][s]].solved()
+
+
+func objective(who: String) -> String:
+	if stage == 2 and puzzle_done(2) and not parts.pack_boss.state.on and not parts.pack_boss.state.done and not players.values().all(parts.pack_boss._inside):
+		return "It rumbles in the middle. Go there!"
+	return super(who)
 
 
 func task(s: int, _who: String) -> String:
 	return ["Program the golem to reach green", "Uncover the crystal picture", "Free the gold slab"][s]
 
 
-func hint(_who: String) -> String:
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["Follow the list with your finger, step by step, then follow it again from where the golem stands. Which way does it face the second time?", "Start with the longest numbers: in a row of five, a group of four must cover the middle three. Mark tiles that stay dark.", "Which slab stands right in front of the gold one? Ask what blocks that slab, and what blocks the next one. Then undo the chain from the end."][mini(stage, 2)]
 
 
@@ -96,7 +137,7 @@ func _cave() -> void:
 		var wall := i % 2 == 0
 		var x := r.randf_range(-1, 97)
 		var z := r.randf_range(-8.4, -7.4) if wall else (6.4 if i % 4 == 1 else -7.0)
-		if busy(x, z):
+		if busy(x, z) or x > 60.5 and x < 80.0 and (not wall or x > 66.0 and x < 75.0): # Digmore needs the floor, and his board the wall
 			continue
 		var c: Color = [Color(0.35, 0.80, 1.0), Color(0.80, 0.48, 1.0), Color(0.30, 0.95, 0.72)][r.randi() % 3]
 		var bx := []

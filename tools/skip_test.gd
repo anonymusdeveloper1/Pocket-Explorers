@@ -24,15 +24,24 @@ func _ready() -> void:
 	var p: Player = lv.players.orange
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
-	var gates: Array = [24.5, 46.5, 91.5] if lv is Creek else (lv as Trail).rooms.map(func(q): return q[1] + 0.5)
+	var gates: Array = [24.5, 46.5, Creek.GATE_X + 0.5] if lv is Creek else (lv as Trail).rooms.map(func(q): return q[1] + 0.5)
+	var starts: Array = range(3).map(func(k): return lv.spawn(k, "orange").x - 1.0)
+	var rail: Fence = lv.parts.get("boss_fence")
+	if lv.parts.has("gate_boss"): # the third room ends at the door of the boss, and its hall is a room of its own
+		var door: float = lv.parts.gate_boss.global_position.x
+		gates.insert(2, door)
+		starts.append(door + 1.4)
+		if a.has("--open") and rail:
+			rail._wall.set_deferred("disabled", true)
+	var behind := 0
 	var bad := 0
 	var tries := 0
 	var stop := Time.get_ticks_msec() + 32000
 	while Time.get_ticks_msec() < stop:
-		var k := tries % 3
+		var k := tries % gates.size()
 		tries += 1
-		lv.stage = k
-		var lo: float = lv.spawn(k, "orange").x - 1.0
+		lv.stage = mini(k, 2)
+		var lo: float = starts[k]
 		var at := Vector3.INF
 		var perch: Array = lv.parts.values().filter(func(q): return (q is Lever or q is Knob or q is Board) and q.global_position.x > lo and q.global_position.x < gates[k] and not (q is Machines.TilePad))
 		if tries % 2 and perch.size() > 0: # start on top of something tall
@@ -41,6 +50,8 @@ func _ready() -> void:
 			for i in 60:
 				var x := r.randf_range(maxf(lo, gates[k] - 12.0), gates[k] - 0.8)
 				var z := r.randf_range(-9 if lv is Creek else -7.9, 10)
+				if k == 3 and rail and _behind(rail, Vector3(x, 0, z)) > -0.6:
+					continue
 				if lv.terrain.is_safe(Vector3(x, lv.terrain.height(x, z), z), 0.4):
 					at = Vector3(x, lv.terrain.height(x, z) + 0.1, z)
 					break
@@ -56,12 +67,23 @@ func _ready() -> void:
 			p.jump_held = true
 			p.move = dir
 			await get_tree().physics_frame
+			if k == 3 and rail and _behind(rail, p.global_position) > 0.7:
+				behind += 1
+				if behind <= 3: print("SKIP %s behind the rail of the boss, from %s ended %s" % [a[0], at.snappedf(0.1), p.global_position.snappedf(0.1)])
+				break
 			if p.global_position.x > gates[k] + 0.9:
 				bad += 1
 				if bad <= 3: print("SKIP %s room %d from %s ended %s" % [a[0], k, at.snappedf(0.1), p.global_position.snappedf(0.1)])
 				break
-	print("CHEAT" + (" (barriers off)" if a.has("--open") else "") + " %-12s %d attempts, %d got past a closed gate" % [a[0], tries, bad])
+	print("CHEAT" + (" (barriers off)" if a.has("--open") else "") + " %-12s %d attempts, %d got past a closed gate" % [a[0], tries, bad] + (", %d behind the rail of the boss" % behind if rail else ""))
 	get_tree().quit()
+
+
+## How far a place is behind the rail, seen from the door.
+func _behind(f: Fence, at: Vector3) -> float:
+	var way := f.to - f.from
+	var out := Vector3(-way.z, 0, way.x).normalized() # to the side on which the explorers are
+	return -(at - f.from).dot(out)
 
 
 ## Free climbing: from the start, and from every point where the plan needs the

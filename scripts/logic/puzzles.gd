@@ -34,10 +34,27 @@ class Slide extends Logic:
 
 	func won(s: Array) -> bool: return s[0] == cfg.to.x and s[1] == cfg.to.y
 
+	## Does every place the raft can get to still lead to the goal? There is no START OVER on the raft.
+	func safe() -> bool:
+		var seen := {start(): true}
+		var todo := [start()]
+		while not todo.is_empty():
+			var s: Array = todo.pop_back()
+			if won(s):
+				continue
+			if solve(s) == [-1]:
+				return false
+			for m in moves():
+				var n := step(s, m)
+				if not n.is_empty() and not seen.has(n):
+					seen[n] = true
+					todo.append(n)
+		return true
+
 	func grade() -> int:
 		var p := solve(start())
 		var t := turns(p)
-		return p.size() if p != [-1] and mini(t.x, t.y) >= 3 else 0
+		return p.size() if p != [-1] and mini(t.x, t.y) >= 3 and safe() else 0
 
 
 ## Weights with 1 to 5 pips on two scales; each scale must reach its number.

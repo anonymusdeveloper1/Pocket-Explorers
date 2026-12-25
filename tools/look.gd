@@ -65,13 +65,23 @@ func _ready() -> void:
 					lv.set_state(id, {"mode": "gone"})
 			lv.hearts.orange = 2
 			await get_tree().create_timer(float(q[2])).timeout
+		elif q[0] == "ledge": # both on the first ledge, the balloon has just docked
+			lv.set_state("wall_1", {"won": 1, "round": 1})
+			lv.parts.balloon_a.state = {"stop": 2}
+			lv.parts.balloon_a.apply({}, true)
+			lv.players.orange.teleport(Vector3(13.0, 7.05, -6.2))
+			lv.players.coral.teleport(Vector3(15.6, 7.05, -6.2))
 		elif q[0] == "boss": # boss:mode:seconds
 			lv.stage = 2
 			for j in 5:
 				lv.set_state("wall_%d" % (j + 1), {"won": 1, "round": 1})
 			lv.players.orange.teleport(Vector3(61, 46.05, -24.6))
 			lv.players.coral.teleport(Vector3(65, 46.05, -24.2))
+			lv.parts.balloon_b.state = {"stop": 6} # as in a real game: it has just brought them up
+			lv.parts.balloon_b.apply({}, true)
 			await get_tree().create_timer(1.2).timeout
+			while q[1] in ["warn", "leap", "rest"] and lv.parts.storm.state.mode != q[1]:
+				await get_tree().process_frame
 			if q[1] == "stun":
 				lv.parts.storm.struck_by("coral", "bow", 0)
 				lv.parts.storm.struck_by("coral", "bow", 1)
@@ -108,7 +118,7 @@ func _ready() -> void:
 					lv.players[who].teleport(Vector3(x, 16.05, -7.0))
 				m.state.merge({"round": r, "s": s, "won": 0}, true)
 			m.apply({}, true)
-		await get_tree().create_timer(1.5).timeout
+		await get_tree().create_timer(0.05 if q[0] == "boss" and q[1] in ["warn", "leap", "rest"] else 1.5).timeout
 		var file := "%s_%s.png" % [a[3], a[i].replace(":", "-").replace("@", "_").replace("+", "")]
 		get_viewport().get_texture().get_image().save_png(file)
 		print("SHOT ", file.get_file(), " fps=", Engine.get_frames_per_second(), " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prims=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

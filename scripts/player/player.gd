@@ -47,6 +47,8 @@ var _arm := false
 var aim_on := false ## looking along the bow or the hammer
 var aim_yaw := 0.0 ## direction of the look, like `facing`
 var aim_pitch := 0.0 ## up is positive
+var tool_on := false ## holds the tool up for as long as the button is down
+var tool_dir := 0 ## where the stick points meanwhile: -1 left, 1 right
 var draw := 0.0 ## how far the bow is drawn, 0 to 1
 
 var _coyote := 0.0
@@ -71,7 +73,7 @@ var _net_age := 0.0
 func _ready() -> void:
 	name = who.capitalize()
 	collision_layer = 2
-	collision_mask = Level.BUMP
+	collision_mask = Level.BUMP | Level.BEAST
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(50)
 	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY
@@ -152,6 +154,34 @@ func end_aim(shot: bool) -> void:
 		_act_left = avatar.anim.get_animation(_act).length - Gear.KINDS[gear].hit
 		gear_out = 1.2
 	draw = 0.0
+
+
+## Holds the shield or the blade up, or takes it down again.
+func keep_tool(on: bool) -> void:
+	if tool_on == on:
+		return
+	tool_on = on
+	if on:
+		tool_dir = 0
+		avatar.hold_gear(true)
+		avatar.again(Gear.KINDS[gear].anim, 0.10, 1.4)
+		Sfx.play("shield_up" if gear == "shield" else "gear_" + gear, 1.0, 0.0, global_position)
+	else:
+		gear_out = 0.7
+		if gear == "shield":
+			Sfx.play("shield_down", 1.0, -4.0, global_position)
+
+
+## Stands firm behind the tool and turns to whatever it is held against.
+func _animate_keep(delta: float) -> void:
+	var b: Boss = level.boss()
+	if local and b:
+		var to: Vector3 = b.tool_face(who) - global_position
+		facing = atan2(to.x, to.z)
+	avatar.rotation.y = lerp_angle(avatar.rotation.y, facing, 1.0 - exp(-20.0 * delta))
+	avatar.lean(0.0, delta)
+	avatar.hold_gear(true)
+	avatar.play(Gear.KINDS[gear].anim, 0.10)
 
 
 func aim_by(d: Vector2) -> void:
@@ -238,7 +268,7 @@ func _physics_process(delta: float) -> void:
 			_send = 0.05
 			var base: Node3D = level.platform_node(platform_id)
 			var p := base.to_local(global_position) if base else global_position
-			_state.rpc(p, velocity, facing, platform_id, is_on_floor())
+			_state.rpc(p, _speed(), facing, platform_id, is_on_floor())
 	else:
 		_follow(delta)
 		if cling:
@@ -254,6 +284,7 @@ func _physics_process(delta: float) -> void:
 func hit_by(from: Vector3, out: bool) -> void:
 	down = out
 	hurt_left = 1.7
+	keep_tool(false)
 	if aim_on:
 		end_aim(false)
 	avatar.kick(-4.0)
@@ -268,10 +299,24 @@ func hit_by(from: Vector3, out: bool) -> void:
 			for i in 8:
 				grip = cling.slide(grip, Vector2(0, -0.2)) if grip.y > HANDS_LOW else grip
 		return
+	if away.length() < 0.12: # from right above: to the middle of the arena, away from its edge
+		var k: Pack = level.pack() if level else null
+		away = (Vector3(k.area.get_center().x, 0, k.area.get_center().y) - global_position) * Vector3(1, 0, 1) if k else Vector3.ZERO
+		away = away.normalized() if away.length() > 0.5 else -Vector3(sin(facing), 0, cos(facing))
+		global_position += away * 0.06
 	velocity = away.normalized() * 6.0 + Vector3(0, 4.6, 0)
 
 
 # --- Climbing freely ------------------------------------------------------------------
+
+## Metres a second, also on a wall, where the physics doesn't move the explorer. The friend's phone needs it
+## for the arms, and the host to know where somebody is by now.
+func _speed() -> Vector3:
+	if cling == null:
+		return velocity
+	var v: Vector2 = _swing if _leap.is_empty() else (_leap[1] - _leap[0]) / float(_leap[3])
+	return Vector3(v.x, v.y, 0)
+
 
 func take_hold(w: FreeWall, uv: Vector2) -> void:
 	cling = w
@@ -413,11 +458,14 @@ func _simulate(delta: float) -> void:
 	var on_floor := is_on_floor()
 	_coyote = 0.11 if on_floor else _coyote - delta
 	_buffer -= delta
-	var stuck := frozen or holding != "" or aim_on or down or hurt_left > 1.35
+	var stuck := frozen or holding != "" or aim_on or tool_on or down or hurt_left > 1.35
 	var speed := CARRY_SPEED if carrying != "" else SPEED
 	var want := Vector3.ZERO
 	if not stuck:
 		want = Vector3(move.x, 0, move.y) * speed
+		var b: Boss = level.boss()
+		if b:
+			want += b.tug(who)
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	flat = flat.move_toward(want, (48.0 if on_floor else 24.0) * delta)
 	velocity.x = flat.x
@@ -446,9 +494,11 @@ func _simulate(delta: float) -> void:
 	platform_id = ""
 	if is_on_floor() and level:
 		for i in get_slide_collision_count():
-			var c := get_slide_collision(i).get_collider()
-			if c is Node and c.has_meta("platform"):
-				platform_id = c.get_meta("platform")
+			var hit := get_slide_collision(i)
+			for j in hit.get_collision_count(): # who leans against something at the same time still stands on it
+				var c := hit.get_collider(j)
+				if c is Node and c.has_meta("platform") and (j == 0 or hit.get_normal(j).y > 0.7):
+					platform_id = c.get_meta("platform")
 	if platform_id == "" and level:
 		platform_id = level.basket_at(global_position)
 	if level:
@@ -462,7 +512,7 @@ func _simulate(delta: float) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _state(p: Vector3, v: Vector3, yaw: float, plat: String, on_floor: bool) -> void:
-	if local or multiplayer.get_remote_sender_id() != level.peer_of(who):
+	if local or not level.started or multiplayer.get_remote_sender_id() != level.peer_of(who): # what is still on its way from the last game does not count
 		return
 	_net_pos = p
 	_net_vel = v
@@ -499,8 +549,11 @@ func _follow(delta: float) -> void:
 
 ## What the feet touch, for the right footstep.
 func ground_kind() -> String:
-	if level == null or platform_id != "":
+	if level == null:
 		return "wood"
+	if platform_id != "":
+		var on: Node = level.platform_node(platform_id)
+		return on.get_meta("kind", "wood") if on else "wood"
 	if mount:
 		return mount.step_kind()
 	var c: Array = level.terrain.cols.get(Vector2i(floori(global_position.x), floori(global_position.z)), [])
@@ -550,6 +603,9 @@ func _footstep() -> void:
 func _animate(delta: float) -> void:
 	if aim_on:
 		_animate_aim(delta)
+		return
+	if tool_on:
+		_animate_keep(delta)
 		return
 	for q: String in ["yaw", "pitch", "twist"]:
 		avatar.head.set(q, lerpf(avatar.head.get(q), 0.0, 1.0 - exp(-12.0 * delta)))

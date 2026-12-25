@@ -5,8 +5,9 @@ config_version=5
 
 config/name="Pocket Explorers"
 config/description="A little voxel adventure for two."
-config/version="0.6.1"
+config/version="0.6.2"
 config/icon="res://assets/icon.png"
+config/quit_on_go_back=false
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.33, 0.67, 0.95, 1)

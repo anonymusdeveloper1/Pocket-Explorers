@@ -154,6 +154,16 @@ func hold_gear(yes: bool) -> void:
 
 
 ## Middle of the tool, where arrows and hooks start.
+## Something on the head that stays there, such as a crown. at: from the bone of the head
+func wear(n: Node3D, at: Transform3D) -> BoneAttachment3D:
+	var b := BoneAttachment3D.new()
+	b.bone_name = "Head"
+	skeleton.add_child(b)
+	b.add_child(n)
+	n.transform = at
+	return b
+
+
 func gear_point() -> Vector3:
 	if _in_hand and _in_hand.is_inside_tree():
 		return _in_hand.global_transform * (Gear.in_hand() * Vector3(0, 0.3, -0.2))

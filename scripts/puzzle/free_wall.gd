@@ -359,7 +359,7 @@ func _show(old: Array, instant: bool) -> void:
 			arm.rotation.z = -2.2 if down else 0.0
 		elif down and arm.rotation.z > -0.1:
 			arm.create_tween().tween_property(arm, "rotation:z", -2.2, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			Sfx.play("lever", 1.0, 0.0, arm.global_position)
+			Sfx.play("lever_on", 1.0, 0.0, arm.global_position)
 
 
 ## The helper sees a glow round everything that can be hit now.

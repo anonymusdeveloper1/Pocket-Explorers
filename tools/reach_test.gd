@@ -12,6 +12,8 @@ func _ready() -> void:
 		lv.world_seed = sd * 37 + 1
 		lv.offline = true
 		add_child(lv)
+		if lv.parts.has("boss_fence"): # the last handles lie behind it; it sinks when the boss is beaten
+			lv.set_state("boss_fence", {"up": false})
 		var c := Companion.new()
 		c.level = lv
 		c.set_script(preload("res://scripts/world/companion.gd"))
@@ -32,17 +34,23 @@ func _ready() -> void:
 				continue # reached by raft, ferry or jump; the bots play those
 			if p.position.y < -20.0:
 				continue # a plate that only later rounds use
-			if a[0] == "skyrail" and id in ["h1", "h2"]:
-				continue # behind the twin carts
+			if a[0] == "skyrail" and id == "b3":
+				continue # on the bank behind the twin carts
 			var from := lv.spawn(k, "orange")
 			if lv is Ascent and k != 1 and at.y > lv.high[k] + 2.0: # above the wall: from where the climb ends
 				from = Vector3(Ascent.MID[k], lv.high[k + 1], Ascent.PLANE[k] - (4.0 if k == 0 else 6.0))
+			if lv is Creek and at.x > Creek.EXIT_X: # the meadow of the turtle, from where the raft lands
+				from = Vector3(85.2, 1, 1.6)
+			var door: Part = lv.parts.get("gate_boss")
+			if door and k == 2 and at.x > door.global_position.x: # in the hall of the boss
+				from = Vector3(door.global_position.x + 3.0, 1, door.global_position.z)
 			var side := 1.0 if at.z < from.z + 20 else -1.0
 			var ok := false
 			var wall := 1e9 # the closed gate of this stage
 			for g: Part in lv.parts.values():
 				if g is Gate and g.get_meta("stage", -1) == k:
-					wall = g.global_position.x
+					if door == null or k != 2 or g.global_position.x > from.x:
+						wall = g.global_position.x if door == null else minf(wall, g.global_position.x)
 			for off: Vector2 in [Vector2(0, 0.95), Vector2(0, -0.95), Vector2(0.95, 0), Vector2(-0.95, 0)]:
 				var to := Vector2(at.x + off.x, at.z + off.y * side)
 				var path := c.nav.get_point_path(c._cell(from.x, from.z), c._cell(to.x, to.y), false)

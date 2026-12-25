@@ -166,13 +166,13 @@ static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_v
 			elif roll > 0.63: kind = "white"
 			elif roll > 0.55: kind = "yellow"
 			sets[kind].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), Vector3(px, c[0], pz)))
-	Props.scatter(to, Props.tuft_mesh(), sets.tuft, false)
-	Props.scatter(to, Props.flower_mesh(Color(0.70, 0.45, 0.95), Color(0.85, 0.65, 1.0)), sets.purple)
-	Props.scatter(to, Props.flower_mesh(Color(1, 0.98, 0.94)), sets.white)
-	Props.scatter(to, Props.flower_mesh(Color(1.0, 0.80, 0.12), Color(1.0, 0.60, 0.1)), sets.yellow)
-	Props.scatter(to, Props.bush_mesh(), sets.bush)
-	Props.scatter(to, Props.rock_mesh(0), sets.rock0)
-	Props.scatter(to, Props.rock_mesh(1), sets.rock1)
+	Props.scatter(to, Props.tuft_mesh(), sets.tuft, false, "soft")
+	Props.scatter(to, Props.flower_mesh(Color(0.70, 0.45, 0.95), Color(0.85, 0.65, 1.0)), sets.purple, true, "soft")
+	Props.scatter(to, Props.flower_mesh(Color(1, 0.98, 0.94)), sets.white, true, "soft")
+	Props.scatter(to, Props.flower_mesh(Color(1.0, 0.80, 0.12), Color(1.0, 0.60, 0.1)), sets.yellow, true, "soft")
+	Props.scatter(to, Props.bush_mesh(), sets.bush, true, "optional")
+	Props.scatter(to, Props.rock_mesh(0), sets.rock0, true, "optional")
+	Props.scatter(to, Props.rock_mesh(1), sets.rock1, true, "optional")
 
 
 func show_view(v: String) -> void:

@@ -176,13 +176,40 @@ func _mesh() -> void:
 	arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/terrain.gdshader")
-	m.surface_set_material(0, mat)
+	_plain = ShaderMaterial.new()
+	_plain.shader = preload("res://shaders/terrain.gdshader")
+	m.surface_set_material(0, _plain)
 	var mi := MeshInstance3D.new()
 	mi.name = "Ground"
 	mi.mesh = m
 	add_child(mi)
+	_ground = mi
+	_holed = ShaderMaterial.new()
+	_holed.shader = preload("res://shaders/terrain_peep.gdshader")
+	var dot := MeshInstance3D.new() # so the graphics card knows this shader before it is needed
+	var tiny := BoxMesh.new()
+	tiny.size = Vector3.ONE * 0.01
+	tiny.material = _holed
+	dot.mesh = tiny
+	dot.position = Vector3(0, FLOOR_Y - 1.0, 0)
+	add_child(dot)
+
+
+var _plain: ShaderMaterial
+var _holed: ShaderMaterial
+var _ground: MeshInstance3D
+
+
+## A hole in the ground's walls between the camera and an explorer whose feet are at `feet`. k: 0 shut, 1 open.
+func peep(feet: Vector3, camera: Vector3, k: float) -> void:
+	if _ground == null:
+		return
+	_ground.material_override = _holed if k > 0.0 else null
+	if k > 0.0:
+		_holed.set_shader_parameter("peep_at", feet + Vector3(0, 0.8, 0))
+		_holed.set_shader_parameter("peep_from", camera)
+		_holed.set_shader_parameter("peep_floor", feet.y)
+		_holed.set_shader_parameter("peep", k)
 
 
 ## Merges equal-height columns into as few boxes as possible.

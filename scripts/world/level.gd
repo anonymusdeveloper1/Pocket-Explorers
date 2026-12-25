@@ -9,12 +9,14 @@ signal finished(seconds: float)
 signal pinged(who: String, pos: Vector3)
 signal toast(text: String)
 signal spoke(who: String, text: String)
+signal read_sign(id: String) ## on this phone only
 
 const STAGES := 3
 const SOLID := 1 ## collision layer of everything you can see and bump into
 const UNSEEN := 4 ## layer of the invisible walls; the camera looks through them
 const THIN := 8 ## posts and other slim things: solid, but the camera ignores them
 const BUMP := SOLID | UNSEEN | THIN ## everything that stops an explorer
+const BEAST := 16 ## bodies of animals: they stop explorers and nothing else
 
 var world_seed := 0
 var offline := false ## automated checks only: a level without a room
@@ -34,7 +36,6 @@ var rng := RandomNumberGenerator.new()
 var use_at := Vector3.ZERO ## where the explorer stood when pressing the button
 var notes := {} ## boards this explorer has read, by stage
 var _building := 0 ## stage that new parts belong to
-var _friend_loaded := false
 var _shake := 0.0
 var _focus := Vector3.ZERO
 var _tick := 0.0
@@ -59,6 +60,7 @@ var _near := 1.0 ## how much of its distance the camera may keep, 1 is all of it
 
 func _ready() -> void:
 	name = "Level"
+	active = "orange" if offline else Net.my_character() # the parts already ask for it when they are built
 	rng.seed = world_seed
 	terrain = Terrain.new()
 	add_child(terrain)
@@ -69,6 +71,7 @@ func _ready() -> void:
 		h.of = w
 		add_part(h, "rescue_" + w, Vector3.ZERO)
 	_solidify()
+	_settle_plants()
 	for id: String in parts:
 		parts[id].apply({}, true)
 	for who in ["orange", "coral"]:
@@ -80,7 +83,6 @@ func _ready() -> void:
 		players[who] = p
 		add_child(p)
 		p.fell.connect(_on_fell)
-	active = "orange" if offline else Net.my_character()
 	cam = Camera3D.new()
 	cam.fov = 45
 	cam.far = 160.0
@@ -139,6 +141,16 @@ func fall_y(_p: Vector3) -> float:
 ## Reason why a weight may not go on a socket yet, or "".
 func refuse_place(_w: Weight, _s: Socket) -> String:
 	return ""
+
+
+## Where the two stand for the victory picture.
+func victory_spot(mid: Vector3) -> Vector3:
+	var g: Part = parts.get("gate_2", parts.get("gate_c"))
+	for far: float in [5.0, 4.5, 4.0, 3.5, 3.0] if g else []: # a few steps beyond the last gate, so that no pillar is in the way
+		var at := Vector3(maxf(mid.x, g.global_position.x + far), mid.y, clampf(mid.z, g.global_position.z - 1.0, g.global_position.z + 1.0))
+		if [Vector2(-1.2, 0), Vector2(1.2, 0), Vector2(0, -1.2), Vector2(0, 1.2), Vector2.ZERO].all(func(q: Vector2): return not is_nan(walk_height(at.x + q.x, at.z + q.y))):
+			return at
+	return mid
 
 
 ## Something special when the challenge is complete.
@@ -218,11 +230,14 @@ func rest_near(p: Vector3) -> Part:
 	return best
 
 
+var sign_near := "" ## a sign next to you that is closed, set by the display
+
+
 func board_near() -> Board:
 	var best: Board = null
 	var best_d := 2.7
 	for part: Part in parts.values():
-		if part is Board:
+		if part is Board and not part.has_meta("gone"):
 			var d := part.global_position.distance_to(me().global_position)
 			if d < best_d:
 				best = part
@@ -257,6 +272,9 @@ func set_ai(who: String) -> void:
 		companion = null
 		if players[ai].holding != "":
 			_sync_part(players[ai].holding, {"by": ""})
+		players[ai].keep_tool(false)
+		if players[ai].aim_on: # it was just aiming
+			players[ai].end_aim(false)
 		players[ai].local = false
 		players[ai]._net_seen = false
 		players[ai].move = Vector2.ZERO
@@ -276,6 +294,11 @@ func friend_gone() -> void:
 	var p := friend()
 	if p.cling:
 		p.take_hold(null, Vector2.ZERO)
+	p.keep_tool(false)
+	if p.aim_on: # who aims can't walk, and nobody is left to let go
+		p.end_aim(false)
+	if p.down:
+		hearts[p.who] = HEARTS
 	p.down = false
 	if p.carrying != "":
 		_sync_part(p.carrying, {"at": "pad", "by": ""})
@@ -311,7 +334,7 @@ func _solidify() -> void:
 	for n: Node in find_children("*", "GeometryInstance3D", true, false):
 		var m: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null)
 		var frame := n.get_parent() is Machine and not (n.get_parent() is Crag or n.get_parent() is SlideFerry or n.get_parent() is Machines.TwinCarts or n.get_parent() is Machines.Canal or n.get_parent() is Machines2.StoneField)
-		if m == null or not m.has_meta("boxes") or _in_part(n) and not frame:
+		if m == null or not m.has_meta("boxes") or n.has_meta("optional") or _in_part(n) and not frame:
 			continue
 		var g := _place_of(n)
 		if frame: # the fixed frame of a machine; low tiles stay walkable
@@ -320,8 +343,115 @@ func _solidify() -> void:
 		elif n is MeshInstance3D:
 			_solid_from(m.get_meta("boxes"), g, thick, thin)
 		else:
-			for i in n.multimesh.instance_count:
-				_solid_from(m.get_meta("boxes"), g * n.multimesh.get_instance_transform(i), thick, thin)
+			for at: Transform3D in n.get_meta("places", []):
+				_solid_from(m.get_meta("boxes"), g * at, thick, thin)
+
+
+var settled := false ## bushes and stones are sorted out
+
+
+## Bushes and stones are scattered by chance. Each one stays, and is solid, only where
+## the free ground around it still hangs together; otherwise it is taken away. Nobody
+## should have to squeeze past a bush to get to a button.
+func _settle_plants() -> void:
+	for i in 2: # the solid shapes of the level have to be known first
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+	var free := {} # half-metre cell -> does an explorer fit there
+	var keep: Array[Vector3] = [] # x, metres, z: round everything you use, the ground is clear
+	for p: Part in parts.values():
+		keep.append(Vector3(p.global_position.x, 2.8 if p is Gate else 1.3, p.global_position.z))
+	for k in 3:
+		for who: String in players:
+			var at := spawn(k, who)
+			keep.append(Vector3(at.x, 1.3, at.z))
+	for n: Node in find_children("*", "MultiMeshInstance3D", true, false):
+		if not n.has_meta("optional"):
+			continue
+		var m: Mesh = n.multimesh.mesh
+		var g := _place_of(n)
+		var all: Array = n.get_meta("places")
+		var stay := all.filter(func(at: Transform3D): return _leaves_way(m, g * at, free, keep))
+		for at: Transform3D in stay:
+			_solid_from(m.get_meta("boxes"), g * at, get_node("Decorations"), get_node("Posts"))
+		if stay.size() < all.size():
+			n.multimesh.instance_count = stay.size()
+			for i in stay.size():
+				n.multimesh.set_instance_transform(i, stay[i])
+			n.set_meta("places", stay)
+	settled = true
+
+
+## Stretches where a world wants no bushes and stones at all.
+func plant_fits(_x: float, _z: float) -> bool: return true
+
+
+func _leaves_way(m: Mesh, t: Transform3D, free: Dictionary, keep: Array[Vector3]) -> bool:
+	const R := 6
+	var box := m.get_aabb().size
+	var wide := maxf(box.x, box.z) * 0.5 * t.basis.get_scale().x + 0.42
+	for k in keep:
+		if Vector2(k.x - t.origin.x, k.z - t.origin.z).length() < k.y + wide - 0.42:
+			return false
+	var mid := Vector2i(floori(t.origin.x * 2.0), floori(t.origin.z * 2.0))
+	var under := {}
+	var open_ := {}
+	for dx in range(-R, R + 1):
+		for dz in range(-R, R + 1):
+			var c := mid + Vector2i(dx, dz)
+			if _fits_at(c, free):
+				if Vector2((c.x + 0.5) * 0.5 - t.origin.x, (c.y + 0.5) * 0.5 - t.origin.z).length() < wide:
+					under[c] = true
+				else:
+					open_[c] = true
+	if under.is_empty():
+		return true # nobody walks there
+	if not plant_fits(t.origin.x, t.origin.z):
+		return false
+	var sides := 0 # separate stretches of ground that the plant would part from each other
+	var seen := {}
+	for u: Vector2i in under:
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
+			if not open_.has(u + d) or seen.has(u + d):
+				continue
+			var queue := [u + d]
+			seen[u + d] = true
+			var size := 0
+			var leads_on := false
+			while not queue.is_empty():
+				var c: Vector2i = queue.pop_back()
+				size += 1
+				leads_on = leads_on or maxi(absi(c.x - mid.x), absi(c.y - mid.y)) == R
+				for e: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
+					if open_.has(c + e) and not seen.has(c + e):
+						seen[c + e] = true
+						queue.append(c + e)
+			sides += 1 if leads_on or size > 5 else 0
+	if sides > 1:
+		return false
+	for u: Vector2i in under:
+		free[u] = false
+	return true
+
+
+func _fits_at(c: Vector2i, free: Dictionary) -> bool:
+	if not free.has(c):
+		var x := (c.x + 0.5) * 0.5
+		var z := (c.y + 0.5) * 0.5
+		var y := walk_height(x, z)
+		var ok := not is_nan(y)
+		if ok:
+			var q := PhysicsShapeQueryParameters3D.new()
+			var s := CylinderShape3D.new()
+			s.radius = 0.40
+			s.height = 1.0
+			q.shape = s
+			q.collision_mask = BUMP
+			q.transform.origin = Vector3(x, y + 0.75, z)
+			ok = get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+		free[c] = ok
+	return free[c]
 
 
 func _in_part(n: Node) -> bool:
@@ -426,18 +556,44 @@ func gear_label(who: String) -> String:
 	var p: Player = players[who]
 	if p.gear == "":
 		return ""
+	var b := boss()
+	if b:
+		return b.tool_word(who)
 	if p.mount:
 		var x: int = p.mount.state.s[2]
 		if who == "orange" and p.mount.pitch()._shield_up(x):
 			return "LOWER"
 		return Gear.KINDS[p.gear].word if p.mount.options(who).size() > 0 else ""
+	if free_aim():
+		return "" if p.cling or p.holding != "" or p.carrying != "" else Gear.KINDS[p.gear].word
 	return Gear.KINDS[p.gear].word if gear_pad(who) else ""
 
 
 ## Pressing lets you aim with the stick, letting go uses the tool.
 func press_gear(down: bool) -> void:
+	_gear_down = down
 	var p := me()
+	if p.tool_on and not down:
+		keep_tool(active, false)
+		return
 	if p.gear == "" or done or p.down:
+		return
+	if p.aim_on and not down: # also when the fight has ended meanwhile, or the explorer would aim for ever
+		_free_gear(false)
+		return
+	var b := boss()
+	if b:
+		if not down:
+			return
+		match b.tool_mode(active):
+			"aim":
+				_free_gear(true)
+			"hold":
+				keep_tool(active, true)
+			"tap":
+				tap_tool(active)
+			_:
+				_flourish.rpc(active)
 		return
 	if free_aim():
 		_free_gear(down)
@@ -458,7 +614,116 @@ func press_gear(down: bool) -> void:
 			p.mount.no_gear(active)
 
 
+# --- Tools against a boss --------------------------------------------------------------------
+# The boss says how the tool button works now: "aim" as on Eagle Cliff, "hold" for as long as the
+# button is down (the stick then picks a side), or "tap".
+
+var _gear_down := false ## the finger is on the tool button
+var _kept := {} ## when a phone last said that its button is still down
+var _beat := 0.0
+
+
+## The boss you are fighting now, or null.
+func boss() -> Boss:
+	var k := pack()
+	return k.foes()[0] as Boss if k else null
+
+
+func keep_tool(who: String, on: bool) -> void:
+	var p: Player = players[who]
+	if p.tool_on == on or on and (p.gear == "" or p.down or p.frozen or p.aim_on or p.holding != "" or p.carrying != "" or p.hurt_left > 1.35):
+		return
+	_keep.rpc(who, on)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _keep(who: String, on: bool) -> void:
+	var p: Player = players.get(who)
+	if p and p.gear != "":
+		_kept[who] = clock
+		p.keep_tool(on)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _keep_dir(who: String, d: int) -> void:
+	if players.has(who):
+		players[who].tool_dir = d
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _keep_alive(who: String) -> void:
+	_kept[who] = clock
+
+
+## Every step: where the stick points while a tool is held up, and a hand that went away.
+func _keep_on(delta: float) -> void:
+	if _gear_down and not me().tool_on and boss() and boss().tool_mode(active) == "hold": # it was pressed too early, or a hit has knocked the tool down
+		keep_tool(active, true)
+	for p: Player in players.values():
+		if p.local and p.holding != "" and parts.get(p.holding) is TurnPost:
+			(parts[p.holding] as TurnPost).turn(p.move.x, delta)
+		if not p.tool_on:
+			continue
+		if p.local:
+			var b := boss()
+			if b == null or b.tool_mode(p.who) != "hold" or p.down or p.holding != "":
+				keep_tool(p.who, false)
+				continue
+			var d := int(signf(p.move.x)) if absf(p.move.x) > 0.45 else 0
+			if d != 0 and d != p.tool_dir:
+				_keep_dir.rpc(p.who, d)
+			_beat -= delta
+			if _beat < 0.0 and not is_host():
+				_beat = 0.2
+				_keep_alive.rpc_id(1, p.who)
+		elif is_host() and clock - float(_kept.get(p.who, 0.0)) > 0.7:
+			_keep.rpc(p.who, false)
+
+
+## One press. Everybody sees the swing, the host says what it did.
+func tap_tool(who: String) -> void:
+	_flourish.rpc(who)
+	if is_host():
+		_tapped(who, players[who].global_position)
+	else:
+		_ask_tap.rpc_id(1, players[who].global_position)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_tap(at: Vector3) -> void:
+	if is_host():
+		_tapped(Net.character_of(multiplayer.get_remote_sender_id()), at)
+
+
+func _tapped(who: String, at: Vector3) -> void:
+	var b := boss()
+	if b and who != "" and not players[who].down and b.tool_mode(who) == "tap":
+		use_at = at
+		b.tapped(who, at)
+
+
+## A post that is being turned tells where it is now.
+func turned(id: String, to: float) -> void:
+	if is_host():
+		set_state(id, {"angle": to})
+	else:
+		_ask_turned.rpc_id(1, id, to)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_turned(id: String, to: float) -> void:
+	if is_host() and parts.get(id) is TurnPost and parts[id].state.get("by", "") == Net.character_of(multiplayer.get_remote_sender_id()):
+		set_state(id, {"angle": to})
+
+
 # --- Fights -------------------------------------------------------------------------------
+
+## Host: where an explorer is by now. The place of a friend's explorer arrives a little late, so it counts
+## where they have gone meanwhile.
+func place_of(who: String) -> Vector3:
+	var p: Player = players[who]
+	return p.global_position if p.local else p.global_position + p.velocity * 0.12
+
 
 const HEARTS := 3
 var hearts := {"orange": HEARTS, "coral": HEARTS}
@@ -498,8 +763,22 @@ func hurt(who: String, from: Vector3) -> void:
 	var p: Player = players[who]
 	if p.down or p.hurt_left > 0.0 or done:
 		return
+	_let_go(who)
 	var n: int = hearts[who] - 1
 	_hurt.rpc(who, n if n > 0 or p.cling == null else HEARTS, from, n <= 0)
+
+
+## Host: a hit makes hands open. A lever springs back, and what is carried falls to the ground.
+func _let_go(who: String) -> void:
+	var p: Player = players[who]
+	if p.tool_on:
+		_keep.rpc(who, false)
+	if p.holding != "":
+		set_state(p.holding, {"by": ""})
+	if p.carrying != "":
+		var at := p.global_position
+		var y := terrain.height(at.x, at.z)
+		set_state(p.carrying, {"at": "ground", "by": "", "pos": Vector3(at.x, y, at.z)} if y > terrain.water_y else {"at": "pad", "by": ""})
 
 
 @rpc("authority", "call_local", "reliable")
@@ -550,7 +829,10 @@ func _fights(delta: float) -> void:
 	if _both_down > 2.2:
 		_both_down = 0.0
 		var k := pack()
+		var b := boss()
 		heal_all()
+		if b and (int(b.state.hp) <= 0 or b.state.mode == "boil" and int(b.state.hp) == 1): # beaten by what was on its way already: they only get up
+			return
 		if k:
 			k.again()
 		_back_to_start.rpc(k.id if k else "")
@@ -558,14 +840,46 @@ func _fights(delta: float) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _back_to_start(id: String) -> void:
-	toast.emit("Once more, together!")
+	get_tree().create_timer(0.25).timeout.connect(func(): # after what is said when the fight begins
+		if is_inside_tree():
+			toast.emit("Once more, together!"))
 	for who: String in players:
 		if players[who].local:
 			var k := parts.get(id) as Pack
-			players[who].teleport(Vector3(k.area.position.x + 1.6, k.global_position.y + 0.05, k.area.get_center().y + (0.9 if who == "orange" else -0.9)) if k else spawn(stage, who))
+			var at := spawn(stage, who)
+			if k and not k.start_at.is_empty():
+				at = k.start_at[0 if who == "orange" else 1]
+			elif k:
+				at = Vector3(k.area.position.x + 1.6, k.global_position.y + 0.05, k.area.get_center().y + (0.9 if who == "orange" else -0.9))
+			players[who].teleport(at)
 
 
 # --- Climbing freely -----------------------------------------------------------------
+
+## For videos and tests of the last fight: everything before it is done.
+func skip_to_boss() -> void: pass
+## For `skip_to_boss`: this machine or climbing wall is solved.
+func solve_now(id: String) -> void:
+	var m: Machine = parts[id]
+	var last: Logic = m.rounds[-1]
+	var s: Array = last.start()
+	for q: int in last.solve(s):
+		s = last.step(s, q)
+	set_state(id, {"round": m.rounds.size(), "won": m.rounds.size(), "s": s})
+
+
+## The puzzle of a stage, without a boss behind it, and both together.
+## The longer hint for this moment. When there is nothing left to think about, it is just the task.
+func tip(who: String) -> String:
+	var g: Part = parts.get("gate_%d" % stage, parts.get("gate_" + "abc"[clampi(stage, 0, 2)]))
+	if g and g.state.get("open", false) or stage == 2 and not fighting() and parts.has("pack_boss") and puzzle_done(2):
+		return objective(who)
+	return hint(who)
+
+
+func puzzle_done(_s: int) -> bool: return false
+func solved(s: int) -> bool: return puzzle_done(s)
+
 
 ## Id of a platform with walls that holds everybody who is inside it, or "".
 func basket_at(_p: Vector3) -> String: return ""
@@ -593,18 +907,46 @@ func camera_for(p: Player, x: Vector3) -> Array:
 		var yaw := cam_yaw * 0.7
 		return [x + Vector3(sin(yaw) * 5.6, 1.5, cos(yaw) * 5.6), x + Vector3(0, 1.75, 0)]
 	var k := pack()
-	if k: # in a fight: you, and the animals around you
-		var mid := Vector3.ZERO
-		var n := 0.0
-		for c: Creature in k.foes():
-			if c.fighting():
-				mid += (c.spot - x).limit_length(9.0) * Vector3(1, 0.55 if c is StormEagle else 1.0, 1)
-				n += 1.0
-		mid = x + (mid / maxf(n, 1.0)) * 0.42
-		var yaw := cam_yaw
-		var far := 9.6 if k.foes().any(func(c): return c is StormEagle) else 7.4
-		return [mid + Vector3(sin(yaw) * far, far * 0.72, cos(yaw) * far), mid + Vector3(0, 0.7, 0)]
-	return []
+	if k and k.foes()[0] is Boss: # it has a camera of its own; on a narrow screen that stands further back
+		var v: Array = (k.foes()[0] as Boss).view(p, x)
+		var s := get_viewport().get_visible_rect().size
+		return [(v[1] as Vector3) + ((v[0] as Vector3) - (v[1] as Vector3)) * clampf(1.72 / (s.x / maxf(s.y, 1.0)), 1.0, 1.5), v[1]]
+	return _fight_view(k.foes().filter(func(c): return c.fighting()), x) if k else []
+
+
+const SIDE := 0.66 ## how much the camera sees to each side at one metre, with some room to spare
+
+
+## In a fight you and every animal stay in the picture, and your friend too if there is
+## room: the further apart they are, the further back the camera goes.
+func _fight_view(foes: Array, x: Vector3) -> Array:
+	var big := foes.any(func(c): return c is StormEagle)
+	var back := Vector3(sin(cam_yaw), 0, cos(cam_yaw))
+	var v := Vector2(3.4, 3.4 if big else 2.4) / SIDE # room round yourself, right and left: there are the buttons and the stick
+	var far := 12.5 if big else 7.4
+	var deep := 0.0
+	for c: Creature in foes:
+		var d := c.spot - x
+		v = _take_in(v, d, 3.8 if big else 2.6, 18.0 if big else 13.0)
+		deep += d.dot(back) * 0.5 / foes.size()
+		if big: # tall, and high up in the air
+			far = maxf(far, d.dot(back) + 10.0)
+	v = _take_in(v, friend().global_position - x, 2.2, 14.5 if big else 9.5)
+	far = maxf(far, (v.x + v.y) * 0.5)
+	var mid := x + Vector3(cos(cam_yaw), 0, -sin(cam_yaw)) * SIDE * (v.x - v.y) * 0.5
+	if big:
+		return [mid + back * far + Vector3(0, 6.3, 0), mid + back * deep + Vector3(0, 3.7, 0)]
+	return [mid + back * far + Vector3(0, 0.75 * far, 0), mid + back * clampf(deep, -3.0, 1.0) + Vector3(0, 0.7, 0)]
+
+
+## Widens the picture so that something `d` away is in it, up to `most` metres back.
+func _take_in(v: Vector2, d: Vector3, room: float, most: float) -> Vector2:
+	var near := d.dot(Vector3(sin(cam_yaw), 0, cos(cam_yaw)))
+	var side := d.dot(Vector3(cos(cam_yaw), 0, -sin(cam_yaw)))
+	var left := maxf(most * 2.0 - v.x - v.y, 0.0)
+	var a := clampf(near + (room + side) / SIDE - v.x, 0.0, left)
+	var b := clampf(near + (room - side) / SIDE - v.y, 0.0, left - a)
+	return v + Vector2(a, b)
 
 
 # --- Aiming freely ------------------------------------------------------------------
@@ -630,7 +972,11 @@ func _free_gear(down: bool) -> void:
 			return
 		_aim_since = clock
 		_aim_drag = 0.0
+		var look := _first_look(p)
 		_raise.rpc(active, true, false)
+		if look != Vector3.ZERO:
+			p.aim_yaw = atan2(look.x, look.z)
+			p.aim_pitch = clampf(asin(look.y), -0.6, 0.8)
 		return
 	if not p.aim_on:
 		return
@@ -644,6 +990,35 @@ func _free_gear(down: bool) -> void:
 	else:
 		_raise.rpc(active, false, true)
 		_loose.rpc(active, locked_at, locked)
+
+
+## Where the look starts when a tool is raised: at the animal you fight, or at the closest
+## thing to hit if you stand with your back to it. The aiming itself stays with the player.
+func _first_look(p: Player) -> Vector3:
+	var eye := p.global_position + Vector3(0, 1.62, 0)
+	var to := Vector3.INF
+	var k := pack()
+	if k:
+		for c: Creature in k.foes():
+			if c.fighting() and eye.distance_to(c.heart()) < eye.distance_to(to):
+				to = c.heart()
+		if k.foes()[0] is Boss:
+			var l: Vector3 = (k.foes()[0] as Boss).look_first(p.who)
+			to = l if l != Vector3.INF else to
+	else:
+		var f := Vector3(sin(p.facing), 0, cos(p.facing))
+		for t: Array in targets(p.who):
+			var d: Vector3 = t[1] - eye
+			if d.length() < 26.0 and Vector3(d.x, 0, d.z).normalized().dot(f) > 0.7:
+				return Vector3.ZERO
+			if d.length() < minf(26.0, eye.distance_to(to)):
+				to = t[1]
+	if to == Vector3.INF:
+		return Vector3.ZERO
+	var look := (to - eye).normalized()
+	for i in 2: # the camera is over the right shoulder
+		look = (to - eye - Vector3(-look.z, 0, look.x).normalized() * 1.16).normalized()
+	return look
 
 
 func aim_by(d: Vector2) -> void:
@@ -677,10 +1052,16 @@ func _loose(who: String, to: Vector3, id: String) -> void:
 		Fx.sparkle(self, to, Gear.color(p.gear), 14)
 		if id != "" and is_host():
 			struck(id, who, p.gear)
-	if p.gear == "hammer":
-		Gear.hurl(self, from, to, who, land)
-	else:
-		Gear.arrow(self, from, to, land)
+	var b := boss()
+	if b and b.shoot(who, from, to, land):
+		return
+	match p.gear:
+		"hammer":
+			Gear.hurl(self, from, to, who, land)
+		"staff":
+			Gear.frost(self, from, to, land)
+		_:
+			Gear.arrow(self, from, to, land)
 
 
 ## Host: something was hit.
@@ -694,11 +1075,13 @@ func _closest(p: Player) -> Array:
 	var f := Vector3(sin(p.facing), 0, cos(p.facing))
 	var head := p.global_position + Vector3(0, 1.2, 0)
 	var best := ["", head + f * 14.0]
-	var most := 0.55
+	var most := -1.0
+	var b := boss()
 	for t: Array in targets(p.who):
 		var d: Vector3 = t[1] - head
 		var k := d.normalized().dot(f) - d.length() * 0.008
-		if d.length() < 26.0 and k > most:
+		var ahead := (Vector3(d.x, 0, d.z).normalized().dot(f) if b else k) # a boss is tall: what hangs high above you is still in front of you
+		if d.length() < 26.0 and ahead > 0.55 and k > most:
 			most = k
 			best = [t[0], t[1]]
 	return best
@@ -761,6 +1144,8 @@ func _ask_move(id: String, m: int, from: int) -> void:
 
 func usable(who: String) -> Part:
 	var p: Player = players[who]
+	if p.down: # who sits on the floor can't use anything
+		return null
 	if p.holding != "":
 		return parts[p.holding]
 	if p.carrying != "":
@@ -772,13 +1157,17 @@ func usable(who: String) -> Part:
 	var best: Part = null
 	var best_d := 99.0
 	for part: Part in parts.values():
+		if part.has_meta("gone"): # it has sunk into the floor
+			continue
 		var d := part.global_position - p.global_position
 		var flat := Vector2(d.x, d.z).length()
 		if part is Crag:
 			flat = part.near(p.global_position)
-		if flat > part.reach or absf(d.y) > 1.1 and not part is Crag or flat > best_d:
+		if flat > part.reach or absf(d.y) > 1.1 and not part is Crag or flat > best_d and not part is GoldGrip:
 			continue
 		if part.prompt(who) != "":
+			if part is GoldGrip: # the golden thing of a boss goes before whatever lies beside it
+				return part
 			best = part
 			best_d = flat
 	return best
@@ -793,19 +1182,29 @@ func use_label(who: String) -> String:
 	var u := usable(who)
 	if p.cling and u == null:
 		return "LET GO"
-	return u.prompt(who) if u else ""
+	return u.prompt(who) if u else ("READ" if sign_near != "" and who == active else "")
+
+
+var _asked := "" ## what the button was pressed for; the answer of the host may still be on its way
 
 
 func press_use(down: bool) -> void:
 	var p := me()
-	var part: Part = parts.get(p.holding) if not down else usable(active)
+	var part: Part = usable(active) if down else parts.get(p.holding if p.holding != "" else _asked)
+	_asked = part.id if down and part else ""
 	if part == null:
 		if down and p.cling:
 			p.drop()
+		elif down and sign_near != "":
+			read_sign.emit(sign_near)
 		return
+	if down and part is TurnPost:
+		(part as TurnPost).pushed = absf((part as TurnPost).push_of(p.move)) > 0.34
 	if is_host():
 		_use(active, part.id, down, p.global_position)
 	else:
+		if not down and part is TurnPost: # the host has to know where the hand has left it
+			turned(part.id, (part as TurnPost).left_at())
 		_ask_use.rpc_id(1, part.id, down, p.global_position)
 
 
@@ -819,7 +1218,7 @@ func _ask_use(id: String, down: bool, at: Vector3) -> void:
 ## host's own copy can be behind during a Wi-Fi hiccup, and then the action would
 ## not match the label the player saw. Nobody competes here, so nobody cheats.
 func _use(who: String, id: String, down: bool, at: Vector3) -> void:
-	if who == "" or not parts.has(id) or done:
+	if who == "" or not parts.has(id) or done or down and players[who].down:
 		return
 	var part: Part = parts[id]
 	use_at = at
@@ -827,7 +1226,7 @@ func _use(who: String, id: String, down: bool, at: Vector3) -> void:
 	if near or not down or players[who].carrying == id:
 		var before := part.state.duplicate()
 		part.host_use(who, down)
-		if OS.is_debug_build() and down and part.state == before:
+		if OS.is_debug_build() and down and part.state == before and not part is GoldGrip: # that one changes the boss instead
 			print("USE ignored: ", who, " ", id, " carrying=", players[who].carrying, " state=", before)
 	elif OS.is_debug_build():
 		print("USE too far: ", who, " ", id, " at=", at, " part=", part.global_position)
@@ -852,21 +1251,27 @@ func _sync_part(id: String, patch: Dictionary) -> void:
 func _loaded() -> void:
 	if not is_host():
 		return
-	_friend_loaded = true
 	var states := {}
 	for id: String in parts:
 		var s: Dictionary = parts[id].state.duplicate(true)
 		if parts[id] is Mover:
 			s.at = parts[id].goal
+		if parts[id] is Boss: # where it is right now, not where it began
+			s["_at"] = [parts[id].spot, parts[id]._to_yaw]
 		states[id] = s
 	var spots := {}
 	for who: String in players:
 		spots[who] = players[who].global_position if players[who].local else players[who].safe_point
 	_begin.rpc(states, spots, stage, clock)
 	for who: String in players: # who hangs on a cliff, and how everybody is
-		_up.rpc(who, hearts[who])
+		_up.rpc(who, hearts[who] if hearts[who] > 0 else HEARTS)
 		if players[who].cling:
 			_hold_wall.rpc(who, players[who].cling.id, players[who].grip)
+		if players[who].tool_on:
+			_keep.rpc(who, true)
+			_keep_dir.rpc(who, players[who].tool_dir)
+	if done: # all is won already, so the friend sees the result as well
+		_finish.rpc_id(multiplayer.get_remote_sender_id(), clock)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -880,7 +1285,6 @@ func _begin(states: Dictionary, spots: Dictionary, at_stage: int, at_clock: floa
 			parts[id].state = states[id]
 			parts[id].apply({}, true)
 	started = true
-	stage_changed.emit(stage)
 	objective_changed.emit()
 
 
@@ -936,10 +1340,13 @@ func _finish(seconds: float) -> void:
 	create_tween().tween_property(self, "cam_yaw", end_yaw, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for p: Player in players.values():
 		p.frozen = true
+		p.keep_tool(false)
+		if p.aim_on:
+			p.end_aim(false)
 		p.facing = end_yaw - 0.22 + (0.2 if p.who == "orange" else -0.2)
 		p.do_emote("cheer", 9.0)
 	# stand side by side for the victory picture
-	var mid := (me().global_position + friend().global_position) * 0.5
+	var mid := victory_spot((me().global_position + friend().global_position) * 0.5)
 	var right := Vector3(cos(end_yaw - 0.22), 0, -sin(end_yaw - 0.22))
 	for p: Player in players.values():
 		if p.local:
@@ -970,10 +1377,24 @@ func _ask_restart() -> void:
 func _restart() -> void:
 	if companion:
 		companion.reset()
+	var k := pack()
+	if k and (k.foes()[0] is Boss or k.foes()[0] is StormEagle): # in the middle of a boss only the fight starts again, not the puzzle before it
+		for p: Player in players.values():
+			p.holding = ""
+			p.carrying = ""
+			p.keep_tool(false)
+		if is_host():
+			heal_all()
+			k.again()
+			_back_to_start.rpc(k.id)
+		return
 	for p: Player in players.values():
 		p.holding = ""
 		p.carrying = ""
 		p.down = false
+		p.keep_tool(false)
+		if p.aim_on:
+			p.end_aim(false)
 		hearts[p.who] = HEARTS
 	for id: String in stage_parts(stage):
 		parts[id].state = parts[id].get_meta("first").duplicate(true)
@@ -1032,6 +1453,8 @@ func ping_at(screen: Vector2) -> void:
 	for part: Part in parts.values():
 		if part is Machine or part is Gate or part is Bridge or part is Mover:
 			continue
+		if part is Rescue or part is Pack or part is Fence or part is Creature or part is Swooper or part is Balloon or part.has_meta("gone") or part.get_parent().has_meta("gone"): # nothing to see there
+			continue
 		if part is Machines.TilePad and part.global_position.y < me().global_position.y - 4.0:
 			continue
 		var at := part.global_position + Vector3(0, 0.1 if part is Machines.TilePad else 0.6, 0)
@@ -1082,6 +1505,9 @@ func _physics_process(delta: float) -> void:
 	if not started or done:
 		return
 	clock += delta
+	if is_host() and fmod(clock, 0.5) < delta and linked():
+		_time_is.rpc(clock)
+	_keep_on(delta)
 	if is_host():
 		for id: String in parts:
 			if parts[id] is Machine and parts[id].get_meta("stage") == stage:
@@ -1098,6 +1524,20 @@ func _physics_process(delta: float) -> void:
 		if h != _hint:
 			_hint = h
 			objective_changed.emit()
+
+
+var _early := 0 ## how often in a row the host's time was before mine
+
+
+## The guest's clock follows that of the host, because a phone loses time when it stutters or is put
+## away for a moment. News that comes late can only show a time that is too early, so a later time
+## counts at once, and an earlier one only when it comes again and again.
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _time_is(t: float) -> void:
+	_early = _early + 1 if t < clock - 0.15 else 0
+	if t > clock or _early > 2:
+		clock = t
+		_early = 0
 
 
 ## The climbing view looks straight at the wall and keeps both explorers in it.
@@ -1128,19 +1568,31 @@ func _place_camera(k: float) -> void:
 	var back := camera_back(p.global_position)
 	_focus.y += _lift(p.global_position) * k
 	var m := machine_near() if started and not done else null
-	_zoom = lerpf(_zoom, 1.0 if m else 0.0, minf(k * 0.6, 1.0))
-	if m: # step back so the whole machine is in view
-		_wide = m.view_at
-		_wide_scale = m.view_scale
-		_wide_pull = m.view_pull
+	var fresh := _zoom < 0.02 # there is no view of another machine to glide over from
+	if k >= 1.0:
+		_zoom = 1.0 if m else 0.0
+		_zoom_v = 0.0
+	else: # like on a spring, so it starts, ends and turns back softly
+		var dt := -log(1.0 - k) / 6.5
+		_zoom_v += (((1.0 if m else 0.0) - _zoom) * 27.0 - _zoom_v * 10.4) * dt
+		_zoom = clampf(_zoom + _zoom_v * dt, 0.0, 1.0)
+	if m: # step back so the whole machine is in view, and glide over from the last one
+		_over = 0.0 if m != _last_machine else move_toward(_over, 1.0, k * 0.4)
+		_last_machine = m
+		var over := 1.0 if fresh else minf(k * 0.8, 1.0) * _over
+		_wide = _wide.lerp(m.view_at, over)
+		_wide_scale = lerpf(_wide_scale, m.view_scale, over)
+		_wide_pull = lerpf(_wide_pull, m.view_pull, over)
 	back *= lerpf(1.0, _wide_scale, _zoom)
 	var aim := _focus.lerp(_focus.lerp(_wide + Vector3(0, 0.5, 0), _wide_pull), _zoom)
-	var j := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.5
+	var w := Time.get_ticks_msec() * 0.001 # a swinging shake is softer to the eye than pure chance
+	var j := Vector3(sin(w * 61.0) + sin(w * 37.0 + 1.0), sin(w * 53.0 + 2.0) + sin(w * 43.0), 0) * _shake * 0.32
 	var yaw := cam_yaw - lerpf(0.22, 0.0, _zoom)
 	var eye := aim + back.rotated(Vector3.UP, yaw)
+	fresh = _climb < 0.05
 	_climb = lerpf(_climb, 1.0 if p.mount and not done else 0.0, minf(k * 0.55, 1.0))
 	if p.mount:
-		_wall_at = _wall_view(p.mount, x) if _climb < 0.05 or _wall_at.is_empty() else [(_wall_at[0] as Vector3).lerp(_wall_view(p.mount, x)[0], k * 0.7), (_wall_at[1] as Vector3).lerp(_wall_view(p.mount, x)[1], k * 0.5)]
+		_wall_at = _wall_view(p.mount, x) if fresh or _wall_at.is_empty() else [(_wall_at[0] as Vector3).lerp(_wall_view(p.mount, x)[0], k * 0.7), (_wall_at[1] as Vector3).lerp(_wall_view(p.mount, x)[1], k * 0.5)]
 	if _climb > 0.002 and not _wall_at.is_empty():
 		eye = eye.lerp(_wall_at[0] + _wall_at[1], _climb)
 		aim = aim.lerp(_wall_at[0], _climb)
@@ -1161,27 +1613,131 @@ func _place_camera(k: float) -> void:
 		eye = eye.lerp(close, soft)
 		aim = aim.lerp(close + look * 9.0, soft)
 	cam.fov = lerpf(45.0, 52.0, _aim)
-	var free := _clear_view(x + Vector3(0, 1.1, 0), eye)
+	var beasts := pack() if started and not done else null
+	if beasts:
+		for c: Creature in beasts.foes():
+			if c.fighting(): # round an animal, never through it
+				var room := 3.3 if c is StormEagle else (2.4 if c is Boss else 1.1)
+				var out := eye - c.heart()
+				if out.length() < room:
+					eye = c.heart() + (out.normalized() if out.length() > 0.01 else Vector3.UP) * room
+	if _aim < 0.01:
+		eye = _over_walls(eye)
+	var free := _clear_view(x + Vector3(0, 1.1, 0), eye) if _aim > 0.01 or _spot < 0.98 or beasts == null or not beasts.foes()[0] is Boss else 1.0 # the camera of a boss stands where nothing is in its way
 	_near = free if free < _near else lerpf(_near, free, minf(k * 0.5, 1.0)) # in at once, back out slowly
 	eye = (x + Vector3(0, 1.1, 0)).lerp(eye, _near)
 	cam.global_position = eye + j
 	cam.look_at(aim + j * 0.5)
+	_peep = move_toward(_peep, 1.0 if _hole and _spot < 0.9 else 0.0, get_process_delta_time() * 7.0)
+	terrain.peep(x, cam.global_position, _peep)
 	if p.aim_on:
 		_look_along()
 
 
 ## Which part of the way from the explorer to the camera is free, 0.3 to 1. So the
-## camera never ends up inside a wall or a rock.
+## camera never ends up inside a wall or a rock. The wall of a gate does not count: it is thin, you only
+## walk through it, and it gets a hole meanwhile.
 func _clear_view(from: Vector3, to: Vector3) -> float:
+	_hole = false
+	var f := _free_way(from, to)
+	if f >= 1.0:
+		return 1.0
+	if _aim < 0.01:
+		for w: Array in _gate_walls():
+			var out := _leaves(w, from, to, f)
+			if out < 1.0:
+				_hole = true
+				return clampf(out + (1.0 - out) * _free_way(from.lerp(to, out), to), 0.3, 1.0)
+	return clampf(f, 0.3, 1.0)
+
+
+var _hole := false ## the wall of a gate is between the camera and you
+var _peep := 0.0
+var _over := 0.0 ## how fast the camera glides to the next machine; it starts softly
+var _last_machine: Machine
+var _zoom_v := 0.0
+var _round := {} ## high walls the camera is near: [does it go round their end, or else: is it behind them already]
+var _gates: Array = [] ## of all gates: [x, floor, [top behind, top in front], from z, to z]
+
+
+func _gate_walls() -> Array:
+	if _gates.is_empty():
+		for g: Part in parts.values():
+			if not g is Gate:
+				continue
+			var at := g.global_position
+			var w := [at.x, at.y, [at.y + 4.0, at.y + 4.0], at.z - 2.1, at.z + 2.1]
+			for side: int in [-1, 1]:
+				for i in range(2, 24):
+					var h := terrain.height(at.x, at.z + side * (i + 0.5))
+					if h < at.y + 1.5: # its end
+						break
+					w[2][0 if side < 0 else 1] = maxf(w[2][0 if side < 0 else 1], h)
+					w[3 if side < 0 else 4] = at.z + side * (i + 1.0)
+			_gates.append(w)
+	return _gates
+
+
+## The way from an explorer to the camera is blocked at `f`. If that is this wall: where the way comes out
+## of it again, else 2.
+func _leaves(w: Array, from: Vector3, to: Vector3, f: float) -> float:
+	var at := from.lerp(to, f)
+	var top: float = w[2][1 if to.z > from.z else 0]
+	if absf(at.x - w[0]) > 1.0 or at.y < w[1] - 0.5 or at.y > top + 0.5 or at.z < w[3] - 0.5 or at.z > w[4] + 0.5:
+		return 2.0
+	var d := to - from
+	var out := 2.0
+	for e: Array in [[d.x, w[0] + signf(d.x) * 0.85 - from.x], [d.y, top + 0.35 - from.y], [d.z, (w[4] + 0.35 if d.z > 0.0 else w[3] - 0.35) - from.z]]:
+		if absf(e[0]) > 0.01 and e[1] / e[0] > f - 0.001:
+			out = minf(out, e[1] / e[0])
+	return out
+
+
+## The camera passes a little above the wall of a gate, never through it. Round the end of a high one, and
+## where that is too far away it changes the side at once, when you are through.
+func _over_walls(eye: Vector3) -> Vector3:
+	var you := me().global_position.x
+	for w: Array in _gate_walls():
+		var k: float = smoothstep(2.6, 1.0, absf(eye.x - w[0]))
+		var beyond := maxf(w[3] - eye.z, eye.z - w[4])
+		if k <= 0.0 or beyond > 1.8 or eye.y < w[1]:
+			_round.erase(w[0])
+			continue
+		var up: float = w[2][1 if eye.z > (w[3] + w[4]) * 0.5 else 0] + 0.8 - eye.y
+		if up < 3.0:
+			eye.y += maxf(up, 0.0) * k * smoothstep(1.8, 0.5, beyond)
+			continue
+		if not _round.has(w[0]): # as long as it is near this wall, it stays with one of the two ways
+			_round[w[0]] = [w[4] + 0.7 - eye.z < 2.6, you > w[0] + 1.0]
+		var way: Array = _round[w[0]]
+		if way[0]:
+			eye.z += maxf(w[4] + 0.7 - eye.z, 0.0) * k
+			continue
+		if you > w[0] + 1.3 or you < w[0] + 0.5:
+			way[1] = you > w[0] + 1.3
+		eye.x = lerpf(eye.x, maxf(eye.x, w[0] + 0.95) if way[1] else minf(eye.x, w[0] - 0.95), smoothstep(1.8, 0.5, beyond))
+	return eye
+
+
+## The camera needs room where it stands and a free line to the explorer. What the line only passes does not count.
+func _free_way(from: Vector3, to: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var seen := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, SOLID))
 	var ball := SphereShape3D.new()
 	ball.radius = 0.28
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = ball
+	q.collision_mask = SOLID
+	q.transform.origin = to
+	if seen.is_empty() and space.intersect_shape(q, 1).is_empty():
+		return 1.0
 	q.transform.origin = from
 	q.motion = to - from
 	q.collision_mask = SOLID
-	var hit := get_world_3d().direct_space_state.cast_motion(q)
-	return clampf(hit[0], 0.3, 1.0) if hit.size() > 0 else 1.0
+	var hit := space.cast_motion(q)
+	if hit.size() > 0 and hit[0] < 0.02: # the explorer leans against something
+		return 1.0 if seen.is_empty() else clampf((from.distance_to(seen.position) - 0.35) / from.distance_to(to), 0.0, 1.0)
+	return hit[0] if hit.size() > 0 else 1.0
 
 
 ## Where the camera stands behind an explorer.
@@ -1197,5 +1753,6 @@ func steer(v: Vector2) -> Vector2:
 	if me().mount or me().cling:
 		return v
 	if _spot > 0.5:
-		return v.rotated(-cam_yaw)
+		var k := pack()
+		return v if k and k.foes()[0] is Boss else v.rotated(-cam_yaw)
 	return v.rotated(-(cam_yaw - lerpf(0.22, 0.0, _zoom)))

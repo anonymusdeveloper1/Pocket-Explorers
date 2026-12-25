@@ -15,6 +15,7 @@ var _plan_from: Array = []
 var _args := OS.get_cmdline_user_args()
 var _dice := RandomNumberGenerator.new() ## for --clumsy
 var _waits := 0
+var _ease := 0.15 if OS.get_cmdline_user_args().has("--at-boss") else 0.25 ## how fast it turns to a target; in a video like a person
 
 
 func say(t: String) -> void:
@@ -31,12 +32,25 @@ func _ready() -> void:
 	await _play()
 
 
+## With --orders the companion never does anything by itself, also not at the beginning of a stage,
+## where it usually goes on by itself again.
+func _physics_process(_delta: float) -> void:
+	var c := level.companion
+	if c and c._stage != level.stage and _args.has("--orders"):
+		c._stage = level.stage
+		c._stay = false
+		c._pause = true
+		c._fresh()
+
+
 func tick() -> void:
 	await get_tree().physics_frame
 
 
 func until(test: Callable, what: String, limit := 60.0) -> void:
 	var t := 0.0
+	if _args.has("--patient"): # when a second window has to start in between, on a busy PC
+		limit *= 6.0
 	while not test.call():
 		await tick()
 		t += get_physics_process_delta_time()
@@ -62,7 +76,7 @@ func go(x: float, z: float, close := 0.25) -> void:
 		if d.length() < close:
 			break
 		var step := get_physics_process_delta_time()
-		idle = 0.0 if d.length() < best - 0.05 else idle + step
+		idle = 0.0 if d.length() < best - 0.05 or dodge > 0.0 else idle + step # while it goes round something the time stands still, or it circles round its goal for ever
 		best = minf(best, d.length())
 		if idle > 0.6 and dodge <= 0.0: # something is in the way: walk around it
 			dodge = 0.55
@@ -306,6 +320,8 @@ func ai() -> bool: return level.ai != ""
 ## The companion plays its part unasked, so the bot gives no orders. With --orders
 ## it points at everything the companion should do, with --ideas it asks for ideas.
 func auto() -> bool: return ai() and not _args.has("--orders") and not _args.has("--ideas")
+## Does it carry crates and weights by itself? There are no ideas to ask for.
+func shares() -> bool: return ai() and not _args.has("--orders")
 
 
 ## With --clumsy the bot sometimes makes a random move of its own, like a person who tries things.
@@ -326,6 +342,9 @@ func pass_gate(k: int, z := 0.0) -> void:
 
 
 func finale(z := 0.0) -> void:
+	if level.parts.get("boss") is Boss and not level.parts.pack_boss.state.done:
+		await boss()
+		await nap(0.6)
 	var g: Vector3 = pos("gate_2")
 	await go(g.x - 5.0, z + side())
 	await until(func(): return not level.parts.h1.state.locked, "handles unlocked")
@@ -337,6 +356,54 @@ func finale(z := 0.0) -> void:
 	await go(g.x + 3.4, z + side(), 0.4)
 	await until(func(): return level.done, "finish")
 	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+## The boss behind the last puzzle: through its door if it has one, and then step by step.
+func boss() -> void:
+	var k: Pack = level.parts.pack_boss
+	if not k.state.on and not level.parts.has("gate_boss"): # it comes to where the puzzle was
+		var at: Vector3 = k.start_at[0 if who == "orange" else 1]
+		if not k.area.has_point(Vector2(me().global_position.x, me().global_position.z)):
+			await go(at.x, at.z, 0.5)
+	elif not k.state.on: # whoever comes back in the middle is already inside
+		var g := pos("gate_boss")
+		await until(func(): return level.parts.gate_boss.state.open, "the door to the boss")
+		await go(g.x - 1.8, g.z + side(), 0.4)
+		await go(g.x + 3.2, g.z + side(), 0.4)
+	await until(func(): return k.state.on, "the boss wakes up", 40.0)
+	say("the boss wakes up")
+	_shot_in(1.6, "boss_enter")
+	var b: Boss = level.parts.boss
+	var play := BossPlay.new(b, who, _boss_button)
+	play.lead = ai() or who == "orange"
+	var key := []
+	var still := 0.0
+	var seen := {}
+	while not k.state.done:
+		play.step(get_physics_process_delta_time())
+		await tick()
+		var now := [b.state.mode, b.state.hp, b.state.get("k", 0), b.state.get("fails", 0)]
+		if now[0] != "" and (key.is_empty() or key[0] != now[0]):
+			if OS.is_debug_build() and who == "orange":
+				say("boss %s, %d left" % [now[0], now[1]])
+			if not seen.has("%s%d" % [now[0], now[1]]):
+				seen["%s%d" % [now[0], now[1]]] = true
+				_shot_in(0.9, "boss_%s_%d" % [now[0], now[1]])
+		still = 0.0 if now != key else still + get_physics_process_delta_time()
+		key = now
+		if still > 60.0:
+			say("STUCK in the boss fight: %s at %s holding '%s'" % [now, me().global_position.snappedf(0.1), me().holding])
+			get_tree().quit(3)
+			return
+	play.stop()
+	say("the boss is beaten, hearts %s" % level.hearts)
+
+
+func _boss_button(id: String, down: bool) -> void:
+	if not down:
+		level.press_use(false)
+	elif level.usable(who) != null and level.usable(who).id == id:
+		level.press_use(true)
 
 
 func _free_handle() -> String:
@@ -383,6 +450,17 @@ func _idle_test() -> void:
 func _play() -> void:
 	if _args.has("--idle"):
 		await _idle_test()
+	elif _args.has("--at-boss"):
+		if level.linked() and not level.fighting(): # each phone puts its own explorer there
+			level.skip_to_boss()
+		if level is Cliff:
+			await _boss_only()
+		else:
+			await nap(1.2)
+			if level is Creek:
+				await _creek_end()
+			else:
+				await finale(pos("gate_2").z)
 	elif level is Creek: await _creek()
 	elif level is Switchworks: await _switchworks()
 	elif level is Lighthouse: await _lighthouse()
@@ -418,6 +496,27 @@ func _free_cliff() -> void:
 	await _fight("pack_boss")
 	await go(70.0, -25.6, 0.6)
 	await finale(-26.0)
+
+
+## Only the last fight and the way through the gate, with --at-boss.
+func _boss_only() -> void:
+	await until(func(): return level.stage == 2 and me().gear != "", "the summit", 10.0)
+	await nap(1.2)
+	if who == "coral":
+		await go(66.5, -22.4, 0.4)
+	await go(62.0 + side() * 2.0, -25.6, 0.6)
+	await _fight("pack_boss")
+	await nap(0.8)
+	await go(70.0, -25.6, 0.6)
+	await finale(-26.0)
+
+
+## --trace: writes down in every picture where the boss is drawn, to compare two phones.
+func _process(_delta: float) -> void:
+	if not _args.has("--trace") or not level.started or not level is Cliff or not level.parts.storm.visible:
+		return
+	var e: StormEagle = level.parts.storm
+	print("TRACE %.4f %s %.3f %.3f %.3f %.3f" % [Time.get_ticks_usec() / 1e6, e.state.mode, e.rig.position.x, e.rig.position.y, e.rig.position.z, e.rig._now.yaw])
 
 
 ## Fights until the pack has run away, and helps the friend up.
@@ -458,8 +557,15 @@ func _fight(id := "pack") -> void:
 				me().move = Vector2(out.x, out.z)
 				await nap(0.6)
 				me().move = Vector2.ZERO
+			elif c.beside(me()) and c.state.mode != "leap" and me().global_position.distance_to(c.stand_for(me())) > 0.7:
+				var to: Vector3 = c.stand_for(me()) - me().global_position # not from right below it
+				me().move = Vector2(to.x, to.z).normalized()
+				await nap(0.16)
 			elif not spots.is_empty():
+				me().move = Vector2.ZERO
 				await aim_at(spots[0][0])
+			else:
+				me().move = Vector2.ZERO
 		elif c.state.mode == "warn" and c.state.get("at", "") == who:
 			await nap(0.4)
 			var d := (me().global_position - c.spot) * Vector3(1, 0, 1)
@@ -483,9 +589,12 @@ func _sections(k: int) -> void:
 	while level.stage == k and c.section() != null:
 		var w := c.section()
 		if who == w.climber():
-			if me().platform_id == b.id:
+			if b.near(who):
 				await until(func(): return b.docked(), "balloon at the ledge", 25.0)
-				await go(b.platform().global_position.x, b.platform().global_position.z - 2.3, 0.4)
+				var to := b.platform().global_position
+				if b.aboard(who):
+					await go(to.x + 0.5, to.z - 2.0, 0.4)
+				await go(to.x + 2.7, to.z - 2.4, 0.5) # aside, so the friend can get in
 			await until(func(): return b.aboard(level.other(who)) and b.state.stop % 2 == 1, "helper in the balloon, who is at %s on '%s'" % [mate().global_position.snappedf(0.01), mate().platform_id], 40.0)
 			_shot_in(4.0, "climb%d" % w.part_no)
 			while not w.solved():
@@ -496,7 +605,8 @@ func _sections(k: int) -> void:
 				var at := b.platform().global_position
 				if me().global_position.z > at.z - 1.6:
 					await go(at.x - 2.6, at.z - 2.3, 0.4)
-				await go(at.x, at.z - 2.3, 0.4)
+				await until(func(): return not b.aboard(w.climber()), "climber out of the basket", 60.0)
+				await go(at.x - 0.4, at.z - 2.3, 0.4)
 				await go(at.x, at.z + 0.2, 0.3)
 			await until(func(): return b.state.stop % 2 == 1 or w.solved(), "balloon to leave", 15.0)
 			_shot_in(4.0, "balloon%d" % w.part_no)
@@ -588,7 +698,7 @@ func aim_at(id: String) -> void:
 		var f := -level.cam.global_basis.z
 		var yaw := angle_difference(atan2(f.x, f.z), atan2(d.x, d.z))
 		var pitch := asin(clampf(d.y, -1, 1)) - asin(clampf(f.y, -1, 1))
-		level.aim_by(Vector2(-yaw / 0.0042, -pitch / 0.0036) * 0.25)
+		level.aim_by(Vector2(-yaw / 0.0042, -pitch / 0.0036) * _ease)
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	if level.locked != id and t >= 6.0:
@@ -758,8 +868,6 @@ func _grove() -> void:
 	await go(74.0, 5.4, 0.5)
 	_shot_in(7.0, "machine2")
 	await machine("rings", func(m): return "rings_%d" % m)
-	await go(88.0, 6.0, 0.6)
-	await go(90.4, 1.4, 0.6)
 	await finale()
 
 
@@ -797,7 +905,6 @@ func _observatory() -> void:
 	await go(64.4, 0.4, 0.5)
 	_shot_in(16.0, "machine2")
 	await machine("grid", func(m): return "grid_t%d" % m)
-	await go(80.4, 0.4, 0.5)
 	await finale()
 
 
@@ -819,11 +926,11 @@ func _place(id: String, at: Vector3) -> void:
 
 func _switchworks() -> void:
 	var l := level as Switchworks
-	if auto():
+	if shares():
 		await _loads(func(_id): await go(13.0, 3.0, 0.4) if me().carrying == "" else await go(13.0, -1.2, 0.4))
 		await go(13.0, -1.2, 0.4)
 		await go(13.0, 3.0, 0.4)
-	for i in (0 if auto() else 5):
+	for i in (0 if shares() else 5):
 		if ai() and not mine(i):
 			var c: String = "c%d" % l.clues.cfg.answer[i]
 			await ask(c, func(): return mate().carrying == c, "pick")
@@ -916,7 +1023,7 @@ func _floodworks() -> void:
 	var calm := 0.0
 	var moves := 0
 	while true:
-		if mate().global_position.x > 66.0 and _node(me()) in [3, 7]:
+		if mate().global_position.x > 66.0 and (_node(me()) in [3, 7] or me().global_position.x > 65.0):
 			break
 		var a := _node(level.players.orange)
 		var b := _node(level.players.coral)
@@ -944,7 +1051,7 @@ func _floodworks() -> void:
 				var ed: Array = l.canals.cfg.edges[e]
 				await _walk_edge(at, ed[1] if ed[0] == at else ed[0])
 			await nap(1.0)
-		elif auto():
+		elif shares():
 			var was: Array = s
 			await until(func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was, "the companion's step on the canals", 40.0)
 		elif ai():
@@ -967,7 +1074,7 @@ func _floodworks() -> void:
 	say("solved canals in %d steps" % moves)
 	await go(67.6, me().global_position.z, 0.4)
 	await pass_gate(1)
-	if auto():
+	if shares():
 		await _loads(func(_id): pass)
 		var need := func() -> int: return l.balance.cfg.targets[0] - ((level.parts.pan0 as Machines.Scale).sum() - level.parts.shift.state.s[0])
 		var t := 0.0
@@ -977,7 +1084,7 @@ func _floodworks() -> void:
 				await push("shift_0" if who == "orange" else "shift_1")
 			await nap(0.4)
 			t += 0.4
-	for i in (0 if auto() else 6):
+	for i in (0 if shares() else 6):
 		if ai() and not mine(i):
 			var pan := "pan%d" % l.balance.cfg.side[i]
 			await ask("w%d" % i, func(): return mate().carrying == "w%d" % i, "pick")
@@ -987,7 +1094,7 @@ func _floodworks() -> void:
 			await _place("w%d" % i, pos("pan%d" % l.balance.cfg.side[i]))
 	shot.emit("machine2")
 	var shift: Machine = level.parts.shift
-	while not auto() and shift.state.s[0] != l.balance.cfg.w:
+	while not shares() and shift.state.s[0] != l.balance.cfg.w:
 		var left: bool = shift.state.s[0] < l.balance.cfg.w
 		var was: int = shift.state.s[0]
 		if left == (who == "orange"):
@@ -996,7 +1103,7 @@ func _floodworks() -> void:
 			await ask("shift_0" if left else "shift_1", func(): return shift.state.s[0] != was)
 		await until(func(): return shift.state.s[0] != was, "water to shift", 30.0)
 		await nap(0.4)
-	await until(func(): return level.solved(2), "balance", 40.0)
+	await until(func(): return level.puzzle_done(2), "balance", 40.0) # behind it waits the boss, see `finale`
 	await go(94.4, 1.0, 0.5)
 	await finale()
 
@@ -1030,7 +1137,7 @@ func _skyrail() -> void:
 	await go(b.x, b.z, 0.3)
 	await go(b.x, -6.4, 0.3)
 	await go(94.0, -6.4, 0.4)
-	await finale(-3.0)
+	await finale(pos("gate_2").z)
 
 
 # --- Creek Crossing ----------------------------------------------------------------------------
@@ -1073,7 +1180,7 @@ func _creek() -> void:
 		await use("w_latch")
 		await until(func(): return pt.latch.state.filled == "w_latch", "latch filled", 6.0)
 		say("bridge latched")
-	if auto():
+	if shares():
 		await until(func(): return mate().holding == "", "companion to let go", 10.0)
 		await _loads(func(id: String):
 			var near_bank: bool = pos(id).x < 10.0
@@ -1089,7 +1196,7 @@ func _creek() -> void:
 				var pan := "scale_%d" % l.scales.cfg.side[i]
 				await ask("p%d" % i, func(): return mate().carrying == "p%d" % i, "pick")
 				await ask(pan, func(): return level.parts["p%d" % i].state.at == "scale", "place")
-	for i in (0 if auto() else 6): # the near bank holds weights 0 to 2, the far bank 3 to 5
+	for i in (0 if shares() else 6): # the near bank holds weights 0 to 2, the far bank 3 to 5
 		if (i < 3) != lead or l.scales.cfg.side[i] == 2:
 			continue
 		if i < 3 and me().global_position.x > 10:
@@ -1137,13 +1244,21 @@ func _creek() -> void:
 	var b := r.to_global(r.cell_pos([l.maze.cfg.to.x, l.maze.cfg.to.y]))
 	await go(b.x, b.z, 0.4)
 	await go(84.4, b.z, 0.3)
-	await go(86.0, 0.3 * side(), 0.5)
+	await _creek_end()
+
+
+func _creek_end() -> void:
+	var pt := level.parts
+	await boss()
+	await until(func(): return (pt.boss as Mossback).crossing(), "the stones in the creek")
+	await go(96.8, 2.9 + side() * 0.4, 0.4)
+	await go(104.2, 2.9 + side() * 0.4, 0.4)
 	await hold(await _free_handle())
 	await until(func(): return pt.gate_c.state.open, "final gate")
 	shot.emit("final")
 	await let_go()
-	await go(89.6, side())
-	await go(94.4, side())
+	await go(105.6, side(), 0.4)
+	await go(110.4, side(), 0.4)
 	await until(func(): return level.done, "finish")
 	say("FINISHED in %.1fs of game time" % level.clock)
 

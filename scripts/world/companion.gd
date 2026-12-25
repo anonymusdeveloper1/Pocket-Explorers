@@ -37,6 +37,7 @@ var _way_in: Logic ## ...of this puzzle
 var _placed := {} ## crates and weights it has put in place
 var _blocked := 0.0
 var _tried := [] ## state in which it has already looked for another way
+var _probe: PhysicsShapeQueryParameters3D
 
 
 func me() -> Player: return level.players[who]
@@ -66,6 +67,10 @@ func _ready() -> void:
 	await tick()
 	if not is_inside_tree():
 		return
+	while not level.settled: # bushes may still disappear
+		await tick()
+		if not is_inside_tree():
+			return
 	await _map()
 	_ready_to_walk = true
 	_live()
@@ -106,39 +111,63 @@ func _map() -> void:
 	nav.offset = Vector2(0.25, 0.25)
 	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	nav.update()
-	var space := level.get_world_3d().direct_space_state
-	var q := PhysicsShapeQueryParameters3D.new()
+	_probe = PhysicsShapeQueryParameters3D.new()
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.40
 	shape.height = 1.0
-	q.shape = shape
-	q.collision_mask = Level.BUMP
+	_probe.shape = shape
+	_probe.collision_mask = Level.BUMP
 	var n := 0
 	for cx in range(nav.region.position.x, nav.region.end.x):
 		for cz in range(nav.region.position.y, nav.region.end.y):
-			var c := Vector2i(cx, cz)
-			var p := nav.get_point_position(c)
-			var y := level.walk_height(p.x, p.y)
-			var bad := is_nan(y)
-			if not bad and not _doorway(p):
-				q.transform = Transform3D(Basis(), Vector3(p.x, y + 0.75, p.y))
-				bad = not space.intersect_shape(q, 1).is_empty()
+			if _measure(Vector2i(cx, cz)):
 				n += 1
 				if n % 700 == 0: # spread the work so a phone does not stutter
 					await tick()
 					if not is_inside_tree():
 						return
-					space = level.get_world_3d().direct_space_state
-			nav.set_point_solid(c, bad)
-			if not bad:
-				for d: Vector2 in [Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]:
-					if level.terrain.height(p.x + d.x, p.y + d.y) < y:
-						nav.set_point_weight_scale(c, 5.0) # keep off the edges
-						break
 	if level is Creek:
 		for cx in range(15, 29):
 			for cz in range(-2, 2):
 				nav.set_point_solid(Vector2i(cx, cz), false)
+
+
+## Finds out whether an explorer fits into this cell. True when it had to look closely.
+func _measure(c: Vector2i) -> bool:
+	var p := nav.get_point_position(c)
+	var y := level.walk_height(p.x, p.y)
+	var bad := is_nan(y)
+	var looked := not bad and not _doorway(p)
+	if looked:
+		_probe.transform = Transform3D(Basis(), Vector3(p.x, y + 0.75, p.y))
+		bad = not level.get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
+	nav.set_point_solid(c, bad)
+	if not bad:
+		for d: Vector2 in [Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]:
+			if level.terrain.height(p.x + d.x, p.y + d.y) < y:
+				nav.set_point_weight_scale(c, 5.0) # keep off the edges
+				break
+	return looked
+
+
+## Something solid has come or gone here: measures this part of the floor again.
+func remap(area: Rect2) -> void:
+	for i in 3: # until the physics know about it
+		await tick()
+		if not is_inside_tree():
+			return
+	if not _ready_to_walk: # the first map is still being made, it will see it
+		return
+	var n := 0
+	for cx in range(floori(area.position.x * 2.0), ceili(area.end.x * 2.0)):
+		for cz in range(floori(area.position.y * 2.0), ceili(area.end.y * 2.0)):
+			if nav.is_in_bounds(cx, cz):
+				_measure(Vector2i(cx, cz))
+				n += 1
+				if n % 400 == 0: # a bit at a time, so a phone does not stutter
+					await tick()
+					if not is_inside_tree():
+						return
 
 
 func _doorway(p: Vector2) -> bool:
@@ -301,7 +330,9 @@ func hold(id: String) -> bool:
 	return me().holding == id
 
 
-func press(id: String) -> bool:
+## Goes to a button and presses it. still: is it still the right one? You may have made a move while it
+## was on its way, and then the same button could spoil everything.
+func press(id: String, still := Callable()) -> bool:
 	var k: Part = level.parts[id]
 	var p := pos(id)
 	if k is Knob and k.small: # on a raft or cart every button is within reach
@@ -321,6 +352,8 @@ func press(id: String) -> bool:
 		return false
 	me().facing = atan2(p.x - me().global_position.x, p.z - me().global_position.z)
 	await nap(0.12)
+	if still.is_valid() and not still.call():
+		return false
 	_use(id)
 	return true
 
@@ -348,6 +381,10 @@ func put(at: Vector3) -> bool:
 # --- Orders -----------------------------------------------------------------------------
 
 func take(job: Callable) -> void:
+	if level.boss(): # here it knows what to do by itself, and whatever it lets go of spoils the try
+		if job.get_method() == &"_idea":
+			job.call()
+		return
 	_token += 1
 	_job = job
 	_rest = level.clock + REST
@@ -507,6 +544,8 @@ func options() -> Array:
 	var out := []
 	if not _ready_to_walk:
 		return [["One moment...", _wait_here]]
+	if level.boss():
+		return [["Do you have an idea?", _idea, "gold"]]
 	if me().mount:
 		return _wall_options()
 	var m := _machine()
@@ -571,12 +610,19 @@ func _machine() -> Machine:
 
 ## One good move, or a pointer to yours. Thinks on another thread.
 func _idea() -> void:
+	var beast := level.boss()
+	if beast:
+		say(beast.task(level.other(who)) if beast is Shroomshell and not (beast as Shroomshell).turning() else level.tip(level.other(who)))
+		return
+	if level.fighting():
+		say(level.tip(level.other(who)))
+		return
 	if me().mount:
 		await _wall_idea()
 		return
 	var m := _machine()
 	if m == null or m is Floodworks.ShiftTank:
-		say(level.hint(level.other(who)))
+		say(level.tip(level.other(who)))
 		return
 	if m is Machines2.StoneField:
 		_stone_tip()
@@ -618,11 +664,13 @@ func _idea() -> void:
 			say("You could turn your wheel" if next < 0 else "The way next to you is open. Go!")
 		return
 	var button := _button(m, mv)
-	if turn == who or turn == "" and button and button.only != level.other(who):
+	if button == null: # walls and planks have none
+		say(level.tip(level.other(who)))
+	elif turn == who: # a move without an owner is a start button, and those are yours
 		say("How about this?")
 		_stay = true
-		await press(button.id)
-	elif button:
+		await press(button.id, func() -> bool: return m.state.s == s)
+	else:
 		say("It is your turn: try " + (m.say_cell(mv) if button is Machines.TilePad else _knob_name(button).to_lower()))
 
 
@@ -666,7 +714,28 @@ func _duty() -> bool:
 	var k := level.stage
 	if level.basket_at(me().global_position) != "" and not level.fighting(): # nothing else while in the balloon
 		return await _cliff()
+	if me().down:
+		me().move = Vector2.ZERO
+		return true
+	if you().down and not level.fighting():
+		say("Hold on, I help you up!", "rescue%d" % int(level.clock / 20.0))
+		if await walk(you().global_position.x, you().global_position.z + 0.8, 0.9) or flat(me().global_position, you().global_position) < 1.6:
+			_use("rescue_" + level.other(who))
+			await nap(0.4)
+		return true
+	if level.fighting():
+		await _fight()
+		return true
+	var den: Pack = level.parts.get("pack_boss")
+	if den and k == 2 and level.puzzle_done(2) and not den.state.on and not den.state.done and not level.parts.has("gate_boss"): # the fight begins when both are there
+		var to: Vector3 = den.start_at[0 if who == "orange" else 1]
+		if not den._inside(me()):
+			await walk(to.x, to.z, 0.6)
+		return true
 	var gate: Part = level.parts.get(["gate_a", "gate_b", "gate_c"][k] if level is Creek else "gate_%d" % k)
+	var door: Part = level.parts.get("gate_boss")
+	if door and k == 2 and door.state.open:
+		gate = door
 	if gate and gate.state.open:
 		if me().holding != "":
 			release()
@@ -680,7 +749,7 @@ func _duty() -> bool:
 			await walk(gx - 1.6, gate.global_position.z, 0.6)
 			await go(gx + 3.4, gate.global_position.z + (0.8 if who == "orange" else -0.8), 0.4)
 			return true
-		return false
+		return you().global_position.x > gx - 3.0 and you().global_position.x < gx + 1.6 # and there it waits, instead of coming back for you
 	if level.parts.has("h1") and k == 2 and await _handles():
 		return true
 	if level is Creek:
@@ -691,18 +760,6 @@ func _duty() -> bool:
 		return await _canals()
 	if level is Skyrail and k == 2:
 		return await _carts()
-	if me().down:
-		me().move = Vector2.ZERO
-		return true
-	if you().down:
-		say("Hold on, I help you up!", "rescue%d" % int(level.clock / 20.0))
-		if await walk(you().global_position.x, you().global_position.z + 0.8, 0.9) or flat(me().global_position, you().global_position) < 1.6:
-			_use("rescue_" + level.other(who))
-			await nap(0.4)
-		return true
-	if level.fighting():
-		await _fight()
-		return true
 	if level is Ascent:
 		if me().gear == "":
 			await _fetch_gear()
@@ -877,14 +934,16 @@ func _my_move(m: Machine) -> bool:
 	var mv: int = await _next(m.logic(), s, way)
 	if t != _token or key != [m.state.round] + m.state.s:
 		return true
+	var same := func() -> bool: return t == _token and key == [m.state.round] + m.state.s
 	var button := _button(m, mv) if mv >= 0 else null
 	if mv >= 0 and button == null and level.free_aim():
-		if not await _aim_at("%s@%d" % [m.id, mv]):
-			return false
+		if not await _aim_at("%s@%d" % [m.id, mv], same):
+			return not same.call()
 	elif button == null or button.ask_word(who) == "":
 		return false
-	elif not await press(button.id):
-		_rest = level.clock + 2.0
+	elif not await press(button.id, same):
+		if same.call():
+			_rest = level.clock + 2.0
 		return true
 	await wait_for(func(): return key != [m.state.round] + m.state.s, 1.5)
 	var now: Array = [m.state.round] + m.state.s
@@ -1043,7 +1102,7 @@ func _handles() -> bool:
 	var h2: Part = level.parts.h2
 	if h1.state.get("locked", false):
 		return false
-	if level is Creek and minf(me().global_position.x, you().global_position.x) < Creek.EXIT_X:
+	if level is Creek and minf(me().global_position.x, you().global_position.x) < Creek.EXIT_X + 1.0:
 		return false
 	if me().holding in ["h1", "h2"]:
 		return true
@@ -1063,6 +1122,15 @@ func _handles() -> bool:
 ## Keeps its distance, steps aside when an animal is about to jump at it, and hits
 ## what its tool can hit. It leaves pauses, so you fight too.
 func _fight() -> void:
+	if level.pack().foes()[0] is Boss:
+		await _boss(level.pack().foes()[0])
+		return
+	if you().down:
+		say("Hold on, I help you up!", "rescue%d" % int(level.clock / 20.0))
+		if await walk(you().global_position.x, you().global_position.z + 0.8, 0.9) or flat(me().global_position, you().global_position) < 1.6:
+			_use("rescue_" + level.other(who))
+			await nap(0.4)
+		return
 	var near: Creature = null
 	for c: Creature in level.pack().foes():
 		if c.fighting() and c.state.mode != "flee" and (near == null or c.spot.distance_to(me().global_position) < near.spot.distance_to(me().global_position)):
@@ -1097,7 +1165,23 @@ func _fight() -> void:
 		await nap(1.1)
 
 
-## The boss: out of the red ring first, then what my tool can do.
+## A boss at the end of a third stage: the boss says what comes next, step by step.
+func _boss(b: Boss) -> void:
+	var play := BossPlay.new(b, who, func(id: String, down: bool): _use(id, down))
+	play.slow = 0.35
+	var t := _token
+	while level.fighting() and t == _token and not level.done:
+		play.step(get_physics_process_delta_time())
+		var w := b.words(who)
+		if not w.is_empty():
+			say(w[0], w[1])
+		await tick()
+		if not is_inside_tree():
+			return
+	play.stop()
+
+
+## The storm eagle: out of the red ring first, then what my tool can do.
 func _storm(e: StormEagle) -> void:
 	if e.state.mode in ["warn", "leap"]:
 		var d := (me().global_position - (e.state.to as Vector3)) * Vector3(1, 0, 1)
@@ -1108,9 +1192,17 @@ func _storm(e: StormEagle) -> void:
 				if k.area.grow(-0.6).has_point(Vector2(to.x, to.z)) and level.creature_fits(e, to):
 					await go(to.x, to.z, 0.4, 1.0)
 					return
+	if e.beside(me()) and e.state.mode != "leap": # too close to aim well
+		var at := e.stand_for(me())
+		if flat(me().global_position, at) > 0.6:
+			await go(at.x, at.z, 0.5, 0.5)
+			return
 	var spots := e.aim_spots(who)
 	if spots.is_empty():
-		say("Tie its legs, then I hit the crown!" if me().gear == "hammer" else "Now the crown, quick!", "storm%d%s" % [e.state.hp, me().gear])
+		if me().gear == "hammer":
+			say("Tie its legs, then I hit the crown!", "storm%d" % e.state.hp)
+		elif e.state.mode in ["fall", "stun"]:
+			say("Now the crown, quick!", "crown%d" % e.state.hp)
 		await nap(0.1)
 		return
 	if await _aim_at(spots[0][0]):
@@ -1125,9 +1217,12 @@ func _cliff() -> bool:
 	var w := c.section()
 	var b := c.balloon()
 	if w == null or who == w.climber():
-		if me().platform_id == b.id: # out of the basket, onto the ledge
+		if b.near(who): # out of the basket, and aside, so the friend can get in
 			if b.docked():
-				await go(b.platform().global_position.x, b.platform().global_position.z - 2.3, 0.4, 3.0)
+				var to := b.platform().global_position
+				if b.aboard(who):
+					await go(to.x + 0.5, to.z - 2.0, 0.4, 2.0)
+				await go(to.x + 2.7, to.z - 2.4, 0.5, 3.0)
 			return true
 		if w == null:
 			return false
@@ -1140,6 +1235,9 @@ func _cliff() -> bool:
 	if not b.aboard(who):
 		if b.state.stop % 2 == 0 and b.docked():
 			var at := b.platform().global_position
+			if b.aboard(w.climber()):
+				say("This part is your climb. Hop out!", "out%d" % w.part_no)
+				return true
 			say("I help you from the balloon", "fly%d" % w.part_no)
 			if me().global_position.y < at.y + 1.0 and flat(me().global_position, at) > 4.0 and w.part_no in [1, 3]:
 				await walk(at.x, at.z - 2.4, 0.5)
@@ -1206,7 +1304,7 @@ func _my_help(w: FreeWall) -> void:
 
 
 ## Raises the tool, turns to the target and lets go, like a person.
-func _aim_at(id: String) -> bool:
+func _aim_at(id: String, still := Callable()) -> bool:
 	var where := func() -> Vector3: # it may be running
 		for t: Array in level.targets(who):
 			if t[0] == id:
@@ -1225,7 +1323,7 @@ func _aim_at(id: String) -> bool:
 		me().aim_pitch = lerpf(me().aim_pitch, atan2(d.y, Vector2(d.x, d.z).length()), 0.14)
 		return me().draw >= 1.0 and absf(angle_difference(me().aim_yaw, yaw)) < 0.05, 2.5)
 	var at: Vector3 = where.call()
-	ok = ok and at != Vector3.INF and me().aim_on
+	ok = ok and at != Vector3.INF and me().aim_on and (not still.is_valid() or still.call())
 	if me().aim_on:
 		level._raise.rpc(who, false, ok)
 	if ok:
@@ -1625,7 +1723,8 @@ func _creek_water() -> bool:
 			var l := r.logic()
 			var b := r.to_global(r.cell_pos([l.cfg.to.x, l.cfg.to.y]))
 			await go(b.x, b.z, 0.4)
-			await go(Creek.EXIT_X + 1.6, b.z, 0.4)
+			await go(Creek.EXIT_X + 0.7, b.z, 0.3)
+			await walk(Creek.EXIT_X + 2.2, b.z, 0.5) # round whatever stands there
 			return true
 		return false
 	if r.aboard(who):
@@ -1747,8 +1846,10 @@ func _my_crossing() -> void:
 	var e: int = mv % (Puzzles.Canals.EDGES.size() + 1)
 	if e == Puzzles.Canals.EDGES.size():
 		say("I turn the wheel", "wheel")
-		if not await press("canal_v%d" % at):
-			_rest = level.clock + 2.0
+		var same := func() -> bool: return key == [_island(level.players.orange.global_position), _island(level.players.coral.global_position)] + m.state.s
+		if not await press("canal_v%d" % at, same): # never while you are on the way across
+			if same.call():
+				_rest = level.clock + 2.0
 			return
 		await wait_for(func(): return key.slice(2) != m.state.s, 1.5)
 	else:

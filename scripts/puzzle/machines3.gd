@@ -468,7 +468,7 @@ class NutTrunks extends GearField:
 		add_child(_scene)
 		for m in 10:
 			_plate(m, Vector3(0, -60, 0), "", "orange")
-		body(Vector3(14, 5, 1.8), Vector3(0, 2.5, -3.4))
+		body(Vector3(14, 5, 1.8), Vector3(0, 2.5, -3.4)).collision_layer = Level.THIN
 
 	func can(who: String, m: int) -> bool:
 		return super(who, m) and (m < 0 or m < logic().moves() and not logic().step(state.s, m).is_empty())
@@ -611,8 +611,8 @@ class TotemPole extends GearField:
 		for m in 4:
 			_plate(m, Vector3([-4.2, -1.9, 1.9, 4.2][m], 0, 1.2), names[m], logic().who(m))
 		add_child(Vox.node([[Vector3(0, 0.10, -3.4), Vector3(3.2, 0.20, 3.0), Props.GREY_D], [Vector3(5.6, 0.45, -3.6), Vector3(1.7, 0.9, 1.7), Props.CREAM.darkened(0.1)], [Vector3(5.6, 0.95, -3.6), Vector3(1.9, 0.14, 1.9), Props.GOLD]], 0.05))
-		body(Vector3(2.2, 8, 2.2), Vector3(0, 4, -3.4))
-		body(Vector3(1.8, 4, 1.8), Vector3(5.6, 2, -3.6))
+		body(Vector3(2.2, 8, 2.2), Vector3(0, 4, -3.4)).collision_layer = Level.THIN
+		body(Vector3(1.8, 4, 1.8), Vector3(5.6, 2, -3.6)).collision_layer = Level.THIN
 		var l := Glyphs.label("GOAL", 0.5, Props.GOLD)
 		l.position = Vector3(5.6, 0.45, -2.6)
 		add_child(l)

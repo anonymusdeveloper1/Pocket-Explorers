@@ -14,6 +14,8 @@ var kind := "wolf"
 var spot := Vector3.ZERO ## now, on every phone
 var yaw := 0.0
 var _goal := Vector3.ZERO
+var _goal_v := Vector3.ZERO ## guest: how fast it was going when the host last told
+var _quiet := 0.0 ## guest: seconds since then
 var _to_yaw := 0.0
 var _time := 0.0 ## host: seconds in this mode
 var _dir := Vector3.ZERO
@@ -21,6 +23,7 @@ var _side := 1.0
 var _bit := false
 var _send := 0.0
 var _body: Node3D
+var _bulk: AnimatableBody3D ## what explorers bump into, so nobody walks through an animal
 var _legs: Array[Node3D] = []
 var _head: Node3D
 var _mark: Node3D
@@ -32,6 +35,7 @@ var _slump := 0.0
 
 func fact(k: String) -> float: return KINDS[kind][k]
 func fighting() -> bool: return state.mode != "away" and state.mode != "gone"
+func over() -> bool: return state.mode == "gone" ## beaten, the fight can end
 func heart() -> Vector3: return spot + Vector3(0, 0.62, 0)
 
 
@@ -43,12 +47,45 @@ func _ready() -> void:
 	position = Vector3.ZERO
 	_side = 1.0 if hash(id) % 2 else -1.0
 	_body = Node3D.new()
+	_body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # it glides by itself, twice would stutter
 	add_child(_body)
 	call("_build_" + kind)
+	_bulk = AnimatableBody3D.new()
+	_bulk.sync_to_physics = false
+	_bulk.collision_layer = Level.BEAST
+	_bulk.collision_mask = 0
+	_bulk.position = spot # from the first moment where it belongs: a body that jumps takes along whoever touches it
+	add_child(_bulk)
+	_build_bulk()
 	_mark = Vox.node([[Vector3(0, 0.30, 0), Vector3(0.15, 0.42, 0.15), Color(1.0, 0.25, 0.18), true], [Vector3(0, -0.06, 0), Vector3(0.15, 0.15, 0.15), Color(1.0, 0.25, 0.18), true]], 0.0)
 	_mark.visible = false
 	add_child(_mark)
 	visible = false
+
+
+## Taller than it looks, so nobody hops onto its back.
+func _build_bulk() -> void:
+	var c := CapsuleShape3D.new()
+	c.radius = fact("size") * 0.72
+	c.height = maxf(2.6, c.radius * 2.2)
+	_bump(c, Vector3(0, c.height * 0.5, 0))
+
+
+func _bump(s: Shape3D, at: Vector3) -> CollisionShape3D:
+	var n := CollisionShape3D.new()
+	n.shape = s
+	n.position = at
+	n.disabled = true
+	_bulk.add_child(n)
+	return n
+
+
+## In a leap it is stopped by its own steps, and must not push anybody ahead of it.
+func _physics_process(_delta: float) -> void:
+	var on: bool = visible and fighting() and not state.mode in ["leap", "flee"]
+	_bulk.global_transform = Transform3D(Basis(Vector3.UP, yaw), spot)
+	for n: CollisionShape3D in _bulk.get_children():
+		n.disabled = not on or n.has_meta("only") and not state.mode in n.get_meta("only")
 
 
 # --- What the tools do --------------------------------------------------------------------
@@ -128,7 +165,7 @@ func host_step(delta: float) -> void:
 		"leap":
 			_move(_dir * fact("leap"), delta)
 			for p: Player in level.players.values():
-				if not _bit and p.global_position.distance_to(spot) < fact("size") + 0.45:
+				if not _bit and level.place_of(p.who).distance_to(spot) < fact("size") + 0.45:
 					_bit = true
 					level.hurt(p.who, spot)
 					_dir = (spot - p.global_position) * Vector3(1, 0, 1) # bounces off, never through
@@ -179,9 +216,11 @@ func _move(v: Vector3, delta: float, out := false) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _stream(p: Vector3, y: float) -> void:
+func _stream(p: Vector3, y: float, v := Vector3.ZERO) -> void:
 	_goal = p
+	_goal_v = v
 	_to_yaw = y
+	_quiet = 0.0
 
 
 # --- Looks -----------------------------------------------------------------------------------

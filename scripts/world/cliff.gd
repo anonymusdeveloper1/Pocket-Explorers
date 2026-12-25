@@ -24,10 +24,10 @@ func free_aim() -> bool: return true
 const SECTIONS := [
 	["swap1", "orange", 14.5, 1, -5], ["swap2", "coral", 14.5, 7, -7],
 	["swap3", "orange", 66.5, 16, -17], ["swap4", "coral", 66.5, 25, -19], ["swap5", "orange", 66.5, 34, -21]]
-## Stops of the two balloons: dock, view, dock, view ...
+## Stops of the two balloons: dock, view, dock, view ... and away when it is no longer needed.
 const STOPS := [
-	[Vector3(9.4, 1.1, 2.6), Vector3(14.5, 3.4, 6.6), Vector3(14.5, 7.03, -3.7), Vector3(14.5, 10.6, 5.6), Vector3(14.5, 16.03, -5.7)],
-	[Vector3(60.0, 16.1, -8.4), Vector3(66.5, 19.8, -5.4), Vector3(66.5, 25.03, -15.7), Vector3(66.5, 28.8, -6.6), Vector3(66.5, 34.03, -17.7), Vector3(66.5, 39.2, -8.0), Vector3(66.5, 46.03, -19.7)]]
+	[Vector3(9.4, 1.1, 2.6), Vector3(14.5, 3.4, 6.6), Vector3(14.5, 7.03, -3.7), Vector3(14.5, 10.6, 5.6), Vector3(14.5, 16.03, -5.7), Vector3(14.5, 3.4, 6.6)],
+	[Vector3(60.0, 16.1, -8.4), Vector3(66.5, 19.8, -5.4), Vector3(66.5, 25.03, -15.7), Vector3(66.5, 28.8, -6.6), Vector3(66.5, 34.03, -17.7), Vector3(66.5, 39.2, -8.0), Vector3(66.5, 46.03, -19.7), Vector3(66.5, 28.0, -9.0)]]
 
 var cliffs: Array[FreeWall] = []
 
@@ -47,7 +47,7 @@ func _cliffs(room: int) -> void:
 	b.sections = mine
 	b.stops.assign(STOPS[0 if room == 0 else 1])
 	var e := Swooper.new()
-	add_part(e, "eagle_a" if room == 0 else "eagle_b", Vector3(14.5 if room == 0 else 66.5, 24 if room == 0 else 40, 4), {"mode": "away", "to": Vector3.ZERO})
+	add_part(e, "eagle_a" if room == 0 else "eagle_b", Vector3(14.5 if room == 0 else 66.5, 24 if room == 0 else 40, 4), {"mode": "away", "to": Vector3.ZERO, "hit": false})
 	if room == 2:
 		_boss()
 	add_part(b, "balloon_a" if room == 0 else "balloon_b", Vector3.ZERO, {"stop": 0})
@@ -68,6 +68,7 @@ func _boss() -> void:
 	p.area = Rect2(53.6, -30.2, 20.0, 8.4)
 	p.waves = [["storm"]]
 	p.call_ = "The storm eagle! Coral, tie its legs"
+	p.won_ = "The storm eagle gives up. You did it!"
 	add_part(p, "pack_boss", Vector3(64, 46, -26), {"on": false, "wave": 0, "done": false})
 
 
@@ -100,6 +101,27 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("leap", 0.8, 0.0, p.global_position)
 
 
+## For videos and tests of the last fight: all below the summit is done.
+func skip_to_boss() -> void:
+	for who: String in players:
+		set_state("tool_" + who, {"taken": true})
+	for i in cliffs.size():
+		set_state("wall_%d" % (i + 1), {"won": 1, "round": 1})
+	set_state("puzzle", {"round": 3, "won": 3})
+	parts.pack.state.done = true
+	for k in 2:
+		set_state("gate_%d" % k, {"open": true})
+	parts.balloon_b.state = {"stop": 6}
+	parts.balloon_b.apply({}, true)
+	stage = 2
+	notes.clear()
+	players.orange.teleport(Vector3(63.0, 46.05, -22.8))
+	players.coral.teleport(Vector3(66.5, 46.08, -19.6)) # still in the basket
+	_eagle.global_position = Vector3(66, 74, -36)
+	stage_changed.emit(0)
+	objective_changed.emit()
+
+
 ## Sections open one after the other.
 func section_open(w: FreeWall) -> bool:
 	var i := cliffs.find(w)
@@ -118,6 +140,9 @@ func free_walls() -> Array:
 	return [w] if w and players.orange.gear != "" and players.coral.gear != "" else []
 
 
+func puzzle_done(_s: int) -> bool: return false # its boss is no part of this
+
+
 func solved(s: int) -> bool:
 	if s == 1:
 		return parts.puzzle.solved()
@@ -125,6 +150,10 @@ func solved(s: int) -> bool:
 
 
 func task(s: int, who: String) -> String:
+	if fighting() and players[who].down:
+		return "Your friend has to help you up"
+	if fighting() and players[other(who)].down:
+		return "Help your friend up!"
 	if s == 0 and players[who].gear == "":
 		return "Take your tool from the stand"
 	if s == 0 and players[other(who)].gear == "":
@@ -135,18 +164,28 @@ func task(s: int, who: String) -> String:
 			return puzzle_task()
 		return "Drive the wolves away" if k.state.wave == 0 else ("Hit its head with the hammer when it runs" if who == "orange" else "Hit the crystal while it is dizzy")
 	var w := section()
+	if balloon().left_behind(who) and balloon().near(who):
+		return "All the way in, it takes you up"
 	if w == null and s == 2:
 		if not fighting():
 			return "Get out of the balloon, both of you"
+		if parts.storm.state.mode == "enter":
+			return "Something is coming out of the storm!"
+		if parts.storm.state.mode in ["flee", "gone"]:
+			return "You did it! The storm eagle gives up"
 		if parts.storm.state.mode in ["stun", "fall"]:
 			return "Hit the golden crown with the hammer" if who == "orange" else "Orange has to hit the crown now"
 		return "Step out of the red ring, Coral needs time" if who == "orange" else "Shoot both of its legs"
 	if w == null:
 		return "Get out of the balloon"
 	if who == w.climber():
-		return "Climb! Your friend opens the way" if players[who].platform_id != balloon().id else "This is your climb. Get out of the balloon"
+		if balloon().aboard(who):
+			return "This is your climb. Get out of the balloon"
+		return "Climb! Your friend opens the way" if not balloon().near(who) else "This is your climb. Step away from the balloon"
 	if not balloon().aboard(who):
 		return "Get into the balloon to help"
+	if balloon().state.stop % 2 == 0 and balloon().near(w.climber()):
+		return "Your friend has to step away from the balloon"
 	return "Hold %s to aim, then let go" % Gear.KINDS[players[who].gear].word
 
 
@@ -202,9 +241,18 @@ func puzzle_task() -> String: return "Roll every snowball into its basket"
 
 
 func hint(_who: String) -> String:
+	if fighting() and stage == 1:
+		return "A wolf crouches with a red mark before it jumps: hit it then, or step aside." if pack().state.wave == 0 else "The front of the ram is too hard for arrows. Orange hits its head with the hammer when it runs. Then it is dizzy, and Coral hits the crystal."
+	if fighting():
+		return "In the air only arrows reach it. Coral ties a rope to each of its legs, and two ropes pull it down. Then Orange hits the golden crown with the hammer. Step out of the red ring, that is where it comes down."
 	return ["The helper sees more than the climber. Say where the next patch of rough rock is, and wait there before the rope or the planks move.",
 		"Play the first ball in your head and turn the planks it touches. Then follow the second ball. Maybe the first one already sets the way for it.",
 		"Find the lever first: it opens what you need further up. Then plan back from the top. Which rope or plank is the last one?"][mini(stage, 2)]
+
+
+## When everything is climbed there is nothing left to think about.
+func tip(who: String) -> String:
+	return objective(who) if stage == 2 and not fighting() and section() == null else super(who)
 
 
 func _scenery() -> void:
@@ -247,6 +295,7 @@ func _after_ground() -> void:
 	add_child(_eagle)
 	for x: float in [40.0, 66.0]:
 		var s := Fx.emitter({"size": 0.10, "once": false, "amount": 70, "life": 7.0, "speed": 0.8, "spread": 25.0, "dir": Vector3(0.6, -1, 0), "gravity": -0.2, "box": Vector3(15, 0.5, 9), "colors": [Color.WHITE], "shape": [Vector2(0, 1), Vector2(0.9, 1), Vector2(1, 0)]})
+		Fx.shy(s)
 		s.preprocess = 7.0
 		s.position = Vector3(x, 27 if x < 50 else 56, -13 if x < 50 else -20)
 		add_child(s)
@@ -301,6 +350,7 @@ func _process(delta: float) -> void:
 	if _eagle == null:
 		return
 	var c := me().global_position + Vector3(0, 10.5, -7.0) # above the climbers, never in front of them
+	c.y += 24.0 * parts.storm.sky.power # from the big one it flees
 	if done:
 		c = Vector3(84, 50, -27)
 	var a := _air * 0.42

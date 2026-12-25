@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.6.1.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.6.2.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -17,6 +17,7 @@ The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 | `scripts/logic` | puzzle rules without visuals, the solver, and the bank of checked layouts |
 | `scripts/puzzle` | things you touch: levers, weights, signs, buttons, and the puzzle machines |
 | `scripts/world` | terrain, props, camp, the level framework, one file per challenge, companion, test bot |
+| `scripts/bosses` | the animals at the end of each challenge, their bodies and what belongs to them |
 | `scripts/player` | movement and network smoothing (`player.gd`), looks and animation (`avatar.gd`), the six tools (`gear.gd`) |
 | `scripts/ui`, `scripts/fx` | screens, HUD, touch controls, note cards; particles and sound |
 | `shaders` | terrain blocks, pixel water, waterfall, swaying leaves, light rays |
@@ -141,16 +142,91 @@ climbing worlds are to follow.
 |---|---|
 | `Cling` (`scripts/logic/cling.gd`) | rules of one section: rough and smooth cells, ropes, planks, levers and shutters. Moves: hit a mark (helper), pull a lever, climb to a patch and wait there, go over the top (climber). The generator uses this same class, so the rules exist once |
 | `FreeWall` | the visible section. `Player.cling` and `Player.grip` (metres on the wall) say where the climber is; `now()` gives the rules the real position |
-| `Balloon` | the helper's platform with stops dock, view, dock, view... It leaves when the helper stands in it and comes when the climber is on the ledge |
+| `Balloon` | the helper's platform with stops dock, view, dock, view... It leaves when the helper stands in it and the climber is well away (`near`), comes when the climber is on the ledge, and turns back if the wrong one is on board. Its upper part fades while it hangs in front of the camera |
 | `RockWalk` | climbs to a cell with the normal stick and jump button; used by the companion and the test bot |
 | `Creature`, `Pack` | animals the host moves (prowl, warn, leap, rest, stun, flee), and a fight in waves |
 | `Swooper`, `Rescue` | the diving eagle; helping a friend up |
-| `StormEagle` | the boss, a `Creature` with its own steps (circle, ring, fall, rest) and a weak spot for each tool. It is built of voxels in `_build_storm`, so a model could take its place |
+| `StormEagle` | the boss, a `Creature` with its own steps (arrive, circle, ring, dive, rest, fall, dizzy, flee), where it flies, and when it flashes and thunders |
+| `EagleRig` | moves its body. The model comes from Meshy; `tools/build_boss.py` (Blender) gives it 20 bones. There are no recorded animations: `POSES` says how it holds itself, and every joint is a spring that runs after the pose, light parts later than heavy ones |
+| `StormFx`, `StormTrail`, `StormSky`, `Tether` | lightning, shock wave, cracks and feathers; ribbons of air; the weather of the fight; the rope with its peg |
 
 - **Aiming:** `press_gear` raises the tool, `_look_along` finds the target under the middle of the screen,
   `_loose` shows the flight on both phones and the host calls `struck_by` on what was hit. Anything with
-  `aim_spots` can be a target. `HeadTurn` bends the body, `Avatar.pull` draws the string.
+  `aim_spots` can be a target. `HeadTurn` bends the body, `Avatar.pull` draws the string. `_first_look` lets the
+  look start at the animal you fight, or at the closest target if you stand with your back to it.
+- **Camera in a fight:** `_fight_view` keeps you, the animals and, if there is room, your friend in the picture,
+  away from the corners with the stick and the buttons. It goes round animals, never through them.
+- **Smooth on both phones:** the host moves the boss with the physics and draws it in between. The guest works out the
+  known ways (arrival, dive, fall) by itself and is told place and speed for the rest. Anything that is placed anew in
+  every picture needs `PHYSICS_INTERPOLATION_MODE_OFF`, or Godot smooths it a second time and it stutters.
+- **Animals have a body** on the layer `BEAST`. It stops explorers and nothing else, so it can't disturb the search for ways.
+- **Look at the boss alone:** `res://tools/eagle_view.tscn` with a list of poses, best with `--write-movie`. Two phones
+  with `--at-boss --trace` write down where each of them draws it.
 - **Layouts:** `tools/make_cliffs.gd` searches, `node tools/store_cliffs.js <logs>` stores them in `clings.gd`.
+
+## Boss fights (since 0.6.2)
+
+A boss stands at the end of every challenge, between the last puzzle and the last gate. The eagle of Eagle Cliff came
+first and is described above; the other twelve share a base in `scripts/bosses`.
+
+| Class | Task |
+|---|---|
+| `Boss` | the base, a `Creature`: modes with a clock (`_enter(mode)`, `_t`), three rounds, light on the golden thing, sleep. The head of the file lists what a boss fills in |
+| `Pack` | begins the fight when both explorers are in its `area`, puts everything back when both are down (`again`), and says when it is done |
+| `BossRig`, with `BipedRig`, `WalkerRig`, `CrawlerRig` | moves the body. No recorded animations: `POSES` says how it holds itself, every joint is a spring that runs after the pose |
+| `BossPlay` | plays one explorer for the companion **and** for the test bot. The boss only says the next small step (`plan`) and what is about to hit (`danger`) |
+| `GoldGrip`, `TurnPost`, `Fence` | the golden thing with its button; a post that is turned; a rail that keeps explorers away from him |
+| `Warn`, `Links`, `FloorWave`, `Stare` | the only red thing on the floor; a chain; a wave through the floor; a look that sticks |
+
+| Challenge | Boss | Files besides `<boss>.gd` and `<boss>_rig.gd` |
+|---|---|---|
+| Creek Crossing | Mossback | its own place at the end of `creek.gd` |
+| Switchworks | Switchclaw | |
+| Lighthouse Cove | Lanterna | `light_post.gd` (mirror, crank and bucket), `light_beam.gd`, `tide_pool.gd`, `dusk.gd`, `ink_screen.gd` |
+| Floodworks | Valvejaw | `valve_lock.gd`, `shaders/canal.gdshader`, `shaders/surge.gdshader` |
+| Skyrail | Captain Puff | `mail_rail.gd`, `parcel.gd` |
+| Glow Grove | Shroomshell | `puff_rings.gd`, rules `logic/puffs.gd` |
+| Crystal Mine | Digmore | `dig_site.gd` |
+| Star Observatory | Ursa | `star_picture.gd`, rules `logic/two_lines.gd` |
+| Eagle Cliff | Storm eagle | see above |
+| Frozen Falls | Tundro | |
+| Clockwork Tower | Ticktock | rules `logic/lanes.gd` |
+| Elder Tree | King Nutkin | |
+| Sleeping Giant | Grum | rules `logic/stairs.gd` |
+
+**Where it stands.** `Trail.boss_hall` builds a new hall behind the third room, `Trail.boss_room` lets it come to that
+room and sinks the puzzle into the floor, `Ascent.boss_summit` uses the summit. A world renames `solved` to
+`puzzle_done`, because the frame adds the boss, and has `skip_to_boss` for the tools.
+
+**Rules that keep two phones the same**
+
+- The host decides in `steps`. Everything the phones need stands in `state`, and **every key is in the first state**,
+  because `set_state` only merges. What you see is worked out from `state` and `_t` on each phone. Never read on the guest
+  what only `steps` writes, like `_time`.
+- Somebody can join in every mode: `changed(old, true)` has to build the picture from `state` alone.
+- Ask `place_of(who)` where somebody stands. The host's copy of the guest is 0.1 seconds old. `strikes` does this already.
+- `Level._time_is` keeps the guest's clock on the host's, so "at 41.5 seconds" means the same moment on both.
+- Chance that matters is drawn by the host and put into `state`, or comes from `level.rng` while building.
+
+**What makes a fight good:** round one teaches the trick, two adds one thing, three combines. A wrong try shows its
+reason (`state.why` in `task`) and costs no heart. Red comes before every blow. `ease_()` makes it kinder with every failed try.
+Never may one explorer win while the friend only stands or holds something: list all such places in `parking()`, the test
+tries them.
+
+**Tools.** `tools/boss_lab.sh` does everything; its head lists the commands. `tools/boss_rules/<world>.gd` holds the moments for
+pictures (`SCENES`, `PHOTO`) and the rules to prove.
+
+```bash
+tools/boss_lab.sh all grove                    # rules, both together, solid body, clumsy players, and a friend who only stands there
+tools/boss_lab.sh reach grove                  # everything can be reached, nothing can be skipped
+tools/boss_lab.sh games grove                  # whole games: the AI as either one, two phones, a friend who comes back
+tools/boss_lab.sh look grove 2                 # pictures of every moment, texts and buttons included
+tools/boss_lab.sh film grove orange 21 fight   # the whole fight as a film with sound
+tools/clock_test.sh 55000 1500 guest           # one phone stops for 1.5 seconds: do both clocks agree again?
+```
+
+The raw models come from Meshy (`tools/source_models/bosses`), `tools/build_bosses.py` (Blender) gives them bones, and
+`tools/boss_audio.py` makes their voices and noises.
 
 ## Nothing goes through anything
 
@@ -158,10 +234,30 @@ climbing worlds are to follow.
 shape of its own. Layers: `SOLID` stops explorers and the camera, `UNSEEN` are invisible walls and `THIN` posts,
 which only stop explorers. `_clear_view` pulls the camera in when something is in the way.
 
+**Trap:** a wall that is higher than what you see of it belongs on `THIN`. Until 0.6.2 the unseen railing of the raft in
+Creek Crossing, the walls of the canals and seven more pushed the camera so close that the puzzle could not be seen. Bots
+don't notice such things. `tools/camera_test.tscn` finds them.
+
+`Props.scatter` knows two special kinds. Grass and flowers are `soft`: you walk through them. Bushes and stones are
+`optional`: `_settle_plants` keeps each one only where it blocks no way and stands clear of gates, levers, buttons
+and starting places. A world can refuse them for a stretch with `plant_fits`.
+
+**Trap:** without a window Godot forgets the places inside a `MultiMesh`. `scatter` therefore also writes them to the
+meta `places`. Until 0.6.1 that was missing, and all tests without a window ran in a world without solid plants.
+
 ## The challenge menu
 
-`scripts/ui/challenge_book.gd`. Its pictures are `assets/ui/photos/<world>_1` to `_3.webp`; a fourth one, for a
-boss, shows up by itself. Take them again with `tools/photos.sh [world ...]` after changing how a stage looks.
+`scripts/ui/challenge_book.gd`. Its pictures are `assets/ui/photos/<world>_1` to `_3.webp`, one for each stage, and `_4`
+for the boss. Take them again with `tools/photos.sh [world ...]` after changing how a stage looks. `PHOTO` in
+`tools/boss_rules/<world>.gd` says from where the boss is seen.
+
+## What is written on the screen
+
+`scripts/ui/hud.gd` holds the task card, messages, speech bubbles, signs and the notebook. `zones()` says in every moment
+what a finger can close or open, and `touch_controls.gd` asks it first. Only a short tap closes; a drag that starts on a
+message still steers or looks around. Anything new that shows text gets an entry there and a `UI.cross`, and a line in
+`tools/close_test.tscn`, which closes and reopens everything with a finger. What the player chose is kept in `Settings`;
+tests set `Settings.keep = false`, so they don't change it.
 
 ## Touch controls
 
@@ -205,8 +301,9 @@ and for hanging on a wall. New poses are written as directions of the limbs (`re
 ## Sound
 
 `tools/make_audio.py` creates nearly every sound with NumPy. Steps on stone, sand and snow, animals and some hits are
-free recordings (CC0), fitted by `tools/pack_audio.py` and listed in `assets/audio/CREDITS.txt`. **Run that tool again
-after `make_audio.py`**, or it puts the old sounds back. There are 251 files for 129 sounds
+free recordings (CC0), fitted by `tools/pack_audio.py` and listed in `assets/audio/CREDITS.txt`. The sounds of the storm eagle
+come from `tools/storm_audio.py`. **Run both tools again after `make_audio.py`**, or it puts the old sounds back and
+the eagle falls silent. Both need the unpacked recordings from the pages in that list. There are 283 files for 146 sounds
 (ffmpeg packs the long ones). `x_1`, `x_2` are variations of `x`; `Sfx.play` picks one, never the same twice in a
 row. `Sfx.place(world)` sets ambience, music and echo. `Sfx.jingle` lowers the music for a moment. Debug
 builds print `NO SOUND name` when a sound is missing.
@@ -219,7 +316,9 @@ builds print `NO SOUND name` when a sound is missing.
 ## Tests
 
 Run them in Git Bash from the project folder. Set `BASE=<port>` to run several at once; Windows blocks
-some ports, 50000 to 61000 worked well.
+some ports, 50000 to 61000 worked well. Long runs belong in a copy of the project without `build` and `.git`: every
+game reads the scripts when it starts, so an edit in between spoils the run. When many run at once, a game needs so long
+to start that the test gives up; then fewer at a time tell the truth.
 
 | Command | What it proves |
 |---|---|
@@ -228,6 +327,9 @@ some ports, 50000 to 61000 worked well.
 | `tools/rejoin_test.sh` | a friend drops out mid-game and comes back with the same code |
 | `tools/takeover_test.sh` | a friend replaces the AI during a game, leaves, and the AI steps in |
 | `tools/camp_test.sh [world]` | back to camp and into another game |
+| `tools/replay_test.sh [world] [port] [times]` | PLAY AGAIN many times in a row: everybody starts at the beginning |
+| `tools/late_friend_test.sh [port]` | a friend who joins when the result is already shown sees it too, and both have their buttons |
+| `tools/rejoin_boss_test.sh grove` | a friend drops out in the middle of a boss fight, comes back, and both win it |
 | `tools/rejoin_wall_test.sh falls` | a friend drops out while both hang on a wall and finds the same wall again |
 | `tools/takeover_wall_test.sh giant 54100` | the same with the AI: a friend takes over on the wall, leaves, and the AI finishes the game. Give each one its own port |
 
@@ -242,6 +344,12 @@ some ports, 50000 to 61000 worked well.
 
 `skip_test`, the rejoin and the takeover test know both ways of climbing.
 
+A video of the last fight, with sound. `--at-boss` starts on the summit:
+
+```bash
+"$G" --path . --write-movie fight.avi --fixed-fps 60 --resolution 1280x720 -- --world cliff --ai-game orange --ai-test --at-boss
+```
+
 These open a tool scene or script. `G` is the console version of Godot:
 
 ```bash
@@ -250,8 +358,19 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --fixed-fps 60 --path . res://tools/reach_test.tscn -- mine 16   # everything can be walked to, on 16 layouts
 "$G" --headless --path . -s tools/solve_test.gd -- all                           # every wall and tool puzzle, in the game's own rules
 "$G" --headless --path . res://tools/touch_test.tscn                             # taps and drags with one and two fingers
+"$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
+"$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
+"$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first
 "$G" --headless --fixed-fps 60 --path . res://tools/rock_test.tscn -- swap4 0/2    # climbs every stored section for real, here the first half; with --alone it looks for ways up without help
 "$G" --headless --fixed-fps 60 --path . res://tools/fight_test.tscn              # hearts, helping up, starting over, ram and eagle
+"$G" --headless --fixed-fps 60 --path . res://tools/balloon_test.tscn            # the balloon takes the right one along
+"$G" --headless --fixed-fps 60 --path . res://tools/mate_test.tscn               # the AI waits at gates, gives ideas, and Pause fires no arrow
+"$G" --headless --path . res://tools/cost_test.tscn -- grove giant --why         # how long the scripts take in a fight, and which ones
+"$G" --headless --fixed-fps 60 --path . res://tools/gate_test.tscn               # the camera at every gate: nothing in the way, no jumps
+"$G" --headless --path . res://tools/camera_test.tscn -- creek                   # the camera on every place: only what you see may pull it in
+"$G" --headless --fixed-fps 60 --path . res://tools/ride_test.tscn               # raft and carts: nobody is left behind, a hop does no harm, no maze is a trap
+"$G" --headless --path . res://tools/victory_view.tscn -- <folder>               # both explorers can be seen in the final picture; with a window it saves the pictures
+"$G" --headless --fixed-fps 60 --path . res://tools/room_test.tscn               # the third puzzle makes room for its boss, and is back after a restart
 "$G" --headless --path . res://tools/through_test.tscn -- cliff --list           # what explorers or the camera could go through
 "$G" --headless --path . res://tools/think_test.tscn                             # how long the companion thinks after odd moves
 "$G" --headless --path . res://tools/hum_test.tscn -- creek cliff                # moving parts sound while they move, and only then
@@ -276,4 +395,7 @@ After adding a script with a new `class_name`, run `"$G" --headless --path . --i
 - **iOS:** preset "iOS" writes an Xcode project to `build/ios`. Put the Apple Team ID in the preset
   (`XXXXXXXXXX` is a placeholder), then sign and install it on a Mac with Xcode. The text for the local
   network question is already in the preset.
+- **Download:** the Android app is offered under Releases on GitHub, only when the owner asks for it:
+  `gh release create v0.6.2 build/PocketExplorers.apk build/LICENSES.txt --target dev`. The link in the README always leads to
+  the newest release, so the file has to keep its name. `tools/licences.gd` writes the licence texts that belong to it.
 - Raise `config/version` in `project.godot`, both version fields of each preset, and `Net.VERSION` if needed.

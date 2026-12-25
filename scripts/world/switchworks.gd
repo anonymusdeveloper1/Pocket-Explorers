@@ -1,7 +1,8 @@
 class_name Switchworks
 extends Trail
 ## Challenge 2, a workshop. Sort crates from split clues, shunt a train of
-## crates through two sidings, then line up six linked dials.
+## crates through two sidings, then line up six linked dials. In the hall behind
+## them sleeps Switchclaw, the copper crab.
 
 var clues: Clues
 var stacks: Puzzles.Stacks
@@ -13,7 +14,7 @@ func title() -> String: return "Switchworks"
 
 
 func _build() -> void:
-	rooms = [[0, 26, 0], [27, 58, 0], [59, 90, 0]]
+	rooms = [[0, 26, 0], [27, 58, 0], [59, 110, 0]]
 	wall_kind = "wood"
 	terrain.water_y = -7.0
 	clues = Clues.create(5, fresh("clues5"))
@@ -27,6 +28,7 @@ func _build() -> void:
 	_first_room()
 	_second_room()
 	_third_room()
+	_crab()
 	_hall()
 
 
@@ -65,7 +67,7 @@ func _third_room() -> void:
 	_building = 2
 	var m := Machines.Dials.new()
 	m.begin([gears])
-	m.view_area = rect(2)
+	m.view_area = Rect2(58.5, -9, 31, 18)
 	m.view_scale = 1.75
 	m.view_pull = 0.7
 	add_part(m, "dials", Vector3(73.5, 1, -1.6))
@@ -78,7 +80,43 @@ func _third_room() -> void:
 	add_board("b2c", Vector3(78.0, 1, 3.4), "Links of Orange's dials", "coral", Machines.Dials.lines(gears, "coral"))
 
 
-func solved(s: int) -> bool:
+## The boss: three levers in front, its lane behind a rail, and a board for the chain.
+func _crab() -> void:
+	var b := Switchclaw.new()
+	b.chains = Switchclaw.draw_chains(rng)
+	var first := Switchclaw.first()
+	first.chain = b.chains[0]
+	var k := boss_hall(b, 90, 0, -8, 7, Switchclaw.HOME, first)
+	for i in 3:
+		var l := Switchclaw.Breaker.new()
+		l.boss = b
+		l.index = i
+		add_part(l, "sc%d" % i, Vector3(Switchclaw.X[i], 1, Switchclaw.Z), {"by": ""})
+	var g := GoldGrip.new()
+	g.boss = b
+	add_part(g, "boss_gold", Switchclaw.HOME + Vector3(0, 0, 3.6))
+	var f := Fence.new()
+	f.from = Vector3(91.2, 1, Switchclaw.FENCE)
+	f.to = Vector3(109.8, 1, Switchclaw.FENCE)
+	add_part(f, "boss_fence", f.from, {"up": true})
+	k.props = ["sc0", "sc1", "sc2", "boss_fence"]
+	k.call_ = "The copper crab wakes up!"
+	k.won_ = "It falls asleep, and the lights go on. Well done!"
+	add_board("b3", Vector3(88.0, 1, 3.2), "The copper crab", "", [["The lamps on the wall show the way of the current."], ["Hold a lever until your friend holds the next one."], ["Too early: it dies. Too long: the red spark hits you."], ["The last link is the golden switch on its back."]])
+
+
+func skip_to_boss() -> void:
+	solve_now("dials")
+	for k in 2:
+		set_state("gate_%d" % k, {"open": true})
+	stage = 2
+	notes.clear()
+	for who: String in players:
+		players[who].teleport(Vector3(87.0, 1.05, 0.9 if who == "orange" else -0.9))
+	objective_changed.emit()
+
+
+func puzzle_done(s: int) -> bool:
 	if s == 0:
 		var all := true
 		var right := true
@@ -97,16 +135,18 @@ func task(s: int, _who: String) -> String:
 	return ["Sort the crates onto plates 1 to 5", "Send the crates out in the right order", "Turn every hand to its green mark"][s]
 
 
-func hint(_who: String) -> String:
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["Begin with the clue that leaves the fewest places. Say each clue out loud, then place the crate you are sure about.", "Look for the crate that must leave first. Everything before it in the queue needs a siding. Put crates that leave late at the bottom.", "Turning a dial four times changes nothing. Work out how many turns each hand still needs, then choose dials that fix two at once."][mini(stage, 2)]
 
 
 func _hall() -> void:
 	var t := terrain
 	finish_ground(-8, 7, "grass")
-	for x in range(-3, 91): # north wall with windows
+	for x in range(-3, 111): # north wall with windows
 		for z in range(-11, -8):
-			t.put(x, z, 6 + (1 if x % 6 == 0 else 0), "wood")
+			t.put(x, z, (6 if x < 90 else 7) + (1 if x % 6 == 0 else 0), "wood")
 	for z in range(-8, 8):
 		t.put(-3, z, 5, "wood")
 		t.put(-2, z, 1, "stone")
@@ -118,7 +158,7 @@ func _hall() -> void:
 		b.append([Vector3(x, 4.6, -7.88), Vector3(1.9, 1.9, 0.2), Color(0.50, 0.84, 1.0), true])
 		b.append([Vector3(x, 4.6, -7.76), Vector3(0.14, 1.9, 0.1), Props.WOOD_D])
 		b.append([Vector3(x, 4.6, -7.76), Vector3(1.9, 0.14, 0.1), Props.WOOD_D])
-	for x in range(-2, 91, 2): # rail along the open side
+	for x in range(-2, 111, 2): # rail along the open side
 		b.append([Vector3(x, 1.35, 6.85), Vector3(0.26, 0.8, 0.26), Props.WOOD_D])
 		b.append([Vector3(x + 1, 1.55, 6.85), Vector3(1.8, 0.16, 0.14), Props.WOOD])
 	add_child(Vox.node(b, 0.03))
@@ -126,9 +166,9 @@ func _hall() -> void:
 	rail.collision_layer = Level.UNSEEN # far higher than the rail you see
 	var rc := CollisionShape3D.new()
 	var rs := BoxShape3D.new()
-	rs.size = Vector3(94, 5, 0.3)
+	rs.size = Vector3(114, 5, 0.3)
 	rc.shape = rs
-	rc.position = Vector3(44, 3, 7.0)
+	rc.position = Vector3(54, 3, 7.0)
 	rail.add_child(rc)
 	add_child(rail)
 	for g: Array in [[7.5, 5.2, 2.0, Props.GOLD, 0.35], [10.4, 4.0, 1.2, Color(0.70, 0.40, 0.96), -0.58], [38.0, 5.0, 1.9, Props.TEAL, 0.35], [40.8, 4.0, 1.2, Props.GOLD, -0.55], [68.0, 5.4, 1.6, Color(0.70, 0.40, 0.96), 0.4], [79.0, 5.2, 2.0, Props.GOLD, -0.32]]:
@@ -138,8 +178,8 @@ func _hall() -> void:
 		var n := Props.crate(c[2])
 		n.position = Vector3(c[0], 1, c[1])
 		add_child(n)
-	trees([[94, -5], [98, 4.6], [100, -3]])
-	for x: float in [12.0, 42.0, 74.0]:
+	trees([[114, -5], [117.4, -5.4], [120.4, -3]])
+	for x: float in [12.0, 42.0, 74.0, 100.0]:
 		var m := Fx.motes(Vector3(13, 2.4, 6), 30)
 		m.position = Vector3(x, 3.4, 0)
 		add_child(m)

@@ -1,7 +1,8 @@
 class_name Floodworks
 extends Trail
 ## Challenge 4, a reservoir. Pour between tanks, cross canals whose basins rise
-## and fall together, then balance a lift with weights and shared water.
+## and fall together, then balance a lift with weights and shared water. In the lock
+## behind it lives Valvejaw, the crocodile with the valve wheel on his back.
 
 var tanks: Array = []
 var canals: Puzzles.Canals
@@ -52,7 +53,7 @@ func title() -> String: return "Floodworks"
 
 
 func _build() -> void:
-	rooms = [[0, 26, 0], [27, 72, 0], [73, 101, 0]]
+	rooms = [[0, 26, 0], [27, 72, 0], [73, 138, 0]]
 	terrain.min_safe = 0.9
 	tanks = [Puzzles.Jugs.new().make(fresh("jugs")), Puzzles.Jugs.new().make(fresh("jugs"))]
 	canals = Puzzles.Canals.new().make(fresh("canals"))
@@ -60,7 +61,7 @@ func _build() -> void:
 	balance.water = 4
 	balance.make(fresh("balance"))
 	Atmosphere.add(self, Vector3(-52, -34, 0))
-	Atmosphere.clouds(self, Vector3(50, 0, 0), 70.0, 9)
+	Atmosphere.clouds(self, Vector3(68, 0, 0), 88.0, 11)
 	floor_room(0, -8, 7)
 	floor_room(2, -8, 7)
 	terrain.fill(27, -8, 32, 7, 1, "path") # joins the first two islands
@@ -71,6 +72,7 @@ func _build() -> void:
 	_first_room()
 	_second_room()
 	_third_room()
+	_lock()
 	_valley()
 
 
@@ -102,7 +104,7 @@ func _third_room() -> void:
 	_building = 2
 	var m := ShiftTank.new()
 	m.begin([Shift.from(balance)])
-	m.view_area = rect(2)
+	m.view_area = Rect2(72.5, -9, 28, 18)
 	m.view_at = Vector3(86, 1, -2.0)
 	m.view_scale = 1.8
 	m.view_pull = 0.65
@@ -118,12 +120,75 @@ func _third_room() -> void:
 	add_board("b2", Vector3(76.2, 1, -3.4), "Balance", "", [["Both platforms need exactly the same total."], ["Use ALL six weights."], ["The water in each tank counts too, one per unit."], ["Water moved to one side leaves the other."]])
 
 
+## The boss: a canal behind the last puzzle, with a lever at each door of the lock.
+func _lock() -> void:
+	ValveLock.dig(terrain)
+	var b := Valvejaw.new()
+	var k := boss_hall(b, 101, 0, -8, 7, Valvejaw.HOME, Valvejaw.first())
+	for i in 2:
+		var l := Valvejaw.Pull.new()
+		l.boss = b
+		l.index = i
+		add_part(l, "vj%d" % i, Vector3(Valvejaw.LEVERS[i], 1, Valvejaw.LEVER_Z), {"by": "", "only": ["orange", "coral"][i]})
+	for i in 2:
+		var g := Valvejaw.Turn.new()
+		g.boss = b
+		g.index = i
+		add_part(g, "vw%d" % i, Vector3(ValveLock.MID + (i * 2 - 1) * Valvejaw.GRIP, 1, Valvejaw.GRIP_Z), {"by": "", "only": ["orange", "coral"][i]})
+	var f := Fence.new() # nobody runs out of the picture; it sinks when he sleeps
+	f.from = Vector3(131.4, 1, ValveLock.EDGE + 0.6)
+	f.to = Vector3(131.4, 1, 6.95)
+	f.col = Props.GREY
+	add_part(f, "boss_fence", f.from, {"up": true})
+	k.props = ["vj0", "vj1", "vw0", "vw1", "boss_fence"]
+	k.call_ = "Those pipes in the water are alive!"
+	k.won_ = "He falls asleep, and the falls stand still. Well done!"
+	add_board("b3", Vector3(97.6, 1, 3.4), "The crocodile in the lock", "", [["Arches of light: now he is wholly in the lock."], ["Then pull both levers at the same time."], ["The levers become pumps: pump in turns."], ["White lines show how far he can bite."]])
+	barrier(ValveLock.WEST - 0.2, ValveLock.EDGE + 0.28, ValveLock.EAST + 0.2, ValveLock.EDGE + 0.42) # nobody falls into the canal
+	barrier(ValveLock.WEST - 0.42, ValveLock.LOCK_Z, ValveLock.WEST - 0.28, ValveLock.EDGE + 0.42)
+	barrier(ValveLock.EAST + 0.28, ValveLock.LOCK_Z, ValveLock.EAST + 0.42, ValveLock.EDGE + 0.42)
+	barrier(101, 6.25, 138, 6.45) # nor into the river
+	var b_ := []
+	for x: int in range(102, 138).filter(func(q): return q != 131): # a kerb along the river, open where the rail ends
+		b_.append([Vector3(x + 0.5, 1.13, 6.62), Vector3(0.97, 0.26, 0.52), Props.CREAM.darkened(0.06 + 0.05 * (x * 7 % 3))])
+	add_child(Vox.node(b_, 0.03))
+	for c: Array in [[102.9, 5.4, 1.0], [103.8, 5.7, 0.7], [132.5, 5.6, 1.0], [133.4, 5.8, 0.7], [133.6, -6.9, 1.0], [136.6, -6.8, 0.8]]:
+		var n := Props.crate(c[2])
+		n.position = Vector3(c[0], 1, c[1])
+		add_child(n)
+
+
+## The islands of the canals are small enough as they are, and the hall of the boss stays empty.
+func plant_fits(x: float, _z: float) -> bool: return x < 27.0 or x > 72.0 and x < 101.0 or x > 139.0
+
+
 func fall_y(p: Vector3) -> float:
-	var c: Variant = (parts.canal as Machines.Canal).fall_line(p)
+	var c: Variant = ValveLock.fall_line(p)
+	if c == null:
+		c = (parts.canal as Machines.Canal).fall_line(p)
 	return super(p) if c == null else float(c)
 
 
-func solved(s: int) -> bool:
+## Everything before the boss is done: all weights lie where they belong, and the water is shared.
+func skip_to_boss() -> void:
+	for i in 6:
+		set_state("w%d" % i, {"at": "scale", "on": "pan%d" % balance.cfg.side[i], "by": ""})
+	set_state("shift", {"s": [balance.cfg.w]})
+	for k in 2:
+		set_state("gate_%d" % k, {"open": true})
+	stage = 2
+	notes.clear()
+	for who: String in players:
+		players[who].teleport(Vector3(98.0, 1.05, 0.9 if who == "orange" else -0.9))
+	objective_changed.emit()
+
+
+## In the fight a finger that stays on the button does nothing more: let go, then pull again.
+func use_label(who: String) -> String:
+	return "LET GO" if fighting() and players[who].holding != "" else super(who)
+
+
+func puzzle_done(s: int) -> bool:
 	match s:
 		0: return parts.tanks.solved()
 		1: return players.orange.global_position.x > 66.0 and players.coral.global_position.x > 66.0
@@ -139,7 +204,9 @@ func task(s: int, who: String) -> String:
 	return ["Fill each tank to its green line", "", "Balance both platforms with all weights"][s]
 
 
-func hint(_who: String) -> String:
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["Which amounts can you make? Filling the small tank and pouring it on twice measures something new.", "Do not move both at once. One waits at a wheel, the other walks. Say which basins your next step needs.", "Add up all the dots and the four units of water. Half of that is what each platform must show."][mini(stage, 2)]
 
 
@@ -148,19 +215,24 @@ func _valley() -> void:
 	finish_ground(-8, 7)
 	var r := RandomNumberGenerator.new()
 	r.seed = 27
-	for x in range(-10, 113):
+	for x in range(-10, 150):
 		for z in range(-15, -8):
 			var h := 4 + int((-8 - z) * 0.9) + r.randi_range(0, 1)
-			var fall := x % 24 >= 9 and x % 24 < 13
-			t.put(x, z, 6 if fall else h, "dark" if fall else ("grass" if r.randf() > 0.15 else "stone"))
+			var fall := x % 24 >= 9 and x % 24 < 13 and x < ValveLock.WEST
+			var grass := fall or r.randf() > 0.15
+			if x >= ValveLock.WEST and x < ValveLock.EAST: # the canal is cut into the hill
+				if z >= ValveLock.POOL_Z:
+					continue
+				fall = ValveLock.FALLS.any(func(q): return absf(x + 0.5 - q) < 2.1)
+			t.put(x, z, 6 if fall else h, "dark" if fall else ("grass" if grass else "stone"))
 	for x in range(-8, 0):
 		for z in range(-8, 8):
 			t.put(x, z, 1 if x >= -1 else 2 + mini(-2 - x, 3) + r.randi_range(0, 1), "path" if x >= -1 else "grass")
 	for i in 40:
 		t.put(r.randi_range(-6, 110), r.randi_range(9, 16), r.randi_range(0, 1), "stone")
 	t.build()
-	t.add_water(Rect2(-40, -30, 200, 70), Vector3(0.7, 0, 0.1))
-	for k in range(0, 5):
+	ValveLock.river(t, Rect2(-40, -30, 220, 70), Vector3(0.7, 0, 0.1))
+	for k in range(0, 4): # two more fall into the canal
 		var w := Props.waterfall(3.9, 6.5)
 		w.position = Vector3(k * 24 + 11, 2.9, -7.94)
 		if terrain.height(w.position.x, -7.5) < 0.5:
@@ -172,10 +244,10 @@ func _valley() -> void:
 			w.scale.y = 0.62
 			w.position.y = 4.1
 			add_child(w)
-	lanterns([Vector3(1.2, 1, -6.8), Vector3(24.4, 1, 5.6), Vector3(24.4, 1, -6.6), Vector3(28.4, 1, 5.8), Vector3(70.4, 1, -6.6), Vector3(70.4, 1, 5.6), Vector3(74.6, 1, -6.8), Vector3(99.6, 1, -6.8)])
-	trees([[5.0, -9.8], [18.4, -10.2, 1.1], [31.0, -9.8], [45.0, -10.2, 1.2], [56.0, -10.0], [66.0, -9.8], [80.0, -10.0], [93.0, -10.2], [107.0, -4.6], [110.0, 4.0]])
-	Camp.decorate(self, t, Rect2(-8, -14, 122, 21), 0.3, 52, busy)
-	for x: float in [12.0, 48.0, 86.0]:
+	lanterns([Vector3(1.2, 1, -6.8), Vector3(24.4, 1, 5.6), Vector3(24.4, 1, -6.6), Vector3(28.4, 1, 5.8), Vector3(70.4, 1, -6.6), Vector3(70.4, 1, 5.6), Vector3(74.6, 1, -6.8), Vector3(99.6, 1, -6.8), Vector3(102.7, 1, 2.9), Vector3(136.8, 1, 5.4)])
+	trees([[5.0, -9.8], [18.4, -10.2, 1.1], [31.0, -9.8], [45.0, -10.2, 1.2], [56.0, -10.0], [66.0, -9.8], [80.0, -10.0], [93.0, -10.2], [142.0, -4.6], [146.4, -4.8]]) # none in front of the last picture
+	Camp.decorate(self, t, Rect2(-8, -14, 156, 21), 0.3, 52, busy)
+	for x: float in [12.0, 48.0, 86.0, 118.0]:
 		var m := Fx.motes(Vector3(15, 2.4, 6), 26)
 		m.position = Vector3(x, 3.4, 0)
 		add_child(m)

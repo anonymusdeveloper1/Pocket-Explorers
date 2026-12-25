@@ -6,6 +6,7 @@ extends Node
 
 var lv: Cliff
 var bad := 0
+var said := "" ## the last message
 
 
 func _ready() -> void:
@@ -13,6 +14,8 @@ func _ready() -> void:
 	lv.world_seed = 5
 	lv.offline = true
 	add_child(lv)
+	lv.toast.connect(func(t: String): said = t)
+	await sounds()
 	await wait(0.5)
 	for who: String in ["orange", "coral"]:
 		lv.set_state("tool_" + who, {"taken": true})
@@ -65,6 +68,7 @@ func _ready() -> void:
 	check("an arrow alone does nothing to the ram", r.state.hp == 3 and r.state.mode != "stun")
 	r.struck_by("orange", "hammer", 0)
 	check("the hammer makes it dizzy", r.state.mode == "stun" and r.state.hp == 3)
+	await walk_into(o, r, "the ram", 0.9)
 	r.struck_by("orange", "hammer", 0)
 	check("the hammer alone never beats it", r.state.hp == 3)
 	r.struck_by("coral", "bow", 0)
@@ -123,13 +127,39 @@ func _ready() -> void:
 	var b: Pack = lv.parts.pack_boss
 	var s: StormEagle = lv.parts.storm
 	await until(func(): return b.state.on, 3.0)
-	check("the storm eagle comes on the summit", b.state.on and s.state.mode == "prowl")
+	check("the storm eagle comes on the summit", b.state.on and s.state.mode == "enter")
+	check("nobody can hit it while it arrives", s.aim_spots("coral").is_empty())
+	await until(func(): return s.state.mode == "prowl", 4.0)
 	check("in the air only arrows can aim at it", s.aim_spots("orange").is_empty() and s.aim_spots("coral").size() == 2)
 	s.struck_by("orange", "hammer", 0)
 	check("the hammer does nothing up there", s.state.hp == 3 and s.state.mode == "prowl")
 	await until(func(): return lv.hearts.orange < 3 or lv.hearts.coral < 3, 20.0)
 	check("whoever stays in the red ring loses a heart", lv.hearts.orange < 3 or lv.hearts.coral < 3, str(lv.hearts))
+	var hit_: Player = o if lv.hearts.orange < 3 else c
+	var high := 0.0
+	for i in 40: # it stood exactly where the eagle came down
+		await get_tree().physics_frame
+		high = maxf(high, hit_.global_position.y)
+	check("who is hit is knocked aside, not up onto its back", high < 47.3 and Vector2(hit_.global_position.x - s.spot.x, hit_.global_position.z - s.spot.z).length() > 1.0, "up to %.1f, %.1f m away" % [high, Vector2(hit_.global_position.x - s.spot.x, hit_.global_position.z - s.spot.z).length()])
 	lv.heal_all()
+	await until(func(): return s.state.mode == "warn", 12.0)
+	hit_ = lv.players[s.state.at]
+	hit_.hurt_left = 0.0
+	while s.state.mode in ["warn", "leap"]: # not a hair beside the middle of the ring
+		hit_.global_position = Vector3(s.state.to.x, hit_.global_position.y, s.state.to.z)
+		await get_tree().physics_frame
+	high = 0.0
+	for i in 40:
+		await get_tree().physics_frame
+		high = maxf(high, hit_.global_position.y)
+	check("the same right under its middle", lv.hearts[hit_.who] == 2 and high < 47.3 and Vector2(hit_.global_position.x - s.spot.x, hit_.global_position.z - s.spot.z).length() > 1.0, "up to %.1f, %.1f m away" % [high, Vector2(hit_.global_position.x - s.spot.x, hit_.global_position.z - s.spot.z).length()])
+	lv.heal_all()
+	o.teleport(Vector3(70, 46.05, -22.0))
+	lv._restart()
+	await wait(0.3)
+	check("starting the stage again in the fight: the cliffs stay climbed, both stand on the summit", ["wall_3", "wall_4", "wall_5"].all(func(q): return lv.parts[q].solved()) and o.global_position.y > 45.5 and c.global_position.y > 45.5, "%s %s" % [o.global_position.snappedf(0.1), c.global_position.snappedf(0.1)])
+	await until(func(): return b.state.on and s.state.mode == "prowl", 9.0)
+	check("and the eagle comes again with all its strength", b.state.on and s.state.hp == 3, str(s.state.hp))
 	for turn in 3:
 		await until(func(): return s.air(), 12.0)
 		s.struck_by("coral", "bow", 0)
@@ -137,14 +167,86 @@ func _ready() -> void:
 		s.struck_by("coral", "bow", 1)
 		await until(func(): return s.state.mode == "stun", 3.0)
 		var hp: int = s.state.hp
+		if turn == 0:
+			await wait(0.3)
+			await walk_into(o, s, "the storm eagle", 1.2)
 		s.struck_by("coral", "bow", 0)
 		check("round %d: down, and arrows alone do nothing" % (turn + 1), s.state.mode == "stun" and s.state.hp == hp)
 		s.struck_by("orange", "hammer", 0)
 		check("round %d: the hammer hits the crown" % (turn + 1), s.state.hp == hp - 1)
-	await until(func(): return b.state.done, 8.0)
+		said = ""
+		s.struck_by("orange", "hammer", 0) # a second one was already in the air
+		check("round %d: a late hammer gets no wrong advice" % (turn + 1), said == "" and s.state.hp == hp - 1, said)
+	await until(func(): return b.state.done, 9.0)
 	check("after three rounds it gives up and the gate can open", b.state.done and lv.solved(2))
+	check("its crown lies on the gate", crowns() == 1, str(crowns()))
+	s.apply({}, true)
+	await wait(0.1)
+	check("whoever joins now sees it there too", crowns() == 1, str(crowns()))
+	s._from = Vector3.ZERO
+	s.state = {"mode": "leap", "hp": 2, "ropes": 0, "pegs": [null, null], "to": Vector3(64, 46, -26), "last": 1.0, "hits": 1, "turn": 1}
+	s.apply({}, true)
+	check("whoever joins in the middle of a dive sees it start above the ring", s._from.distance_to(Vector3(64, 46, -26)) < 6.0, str(s._from))
+	await dropped_out(o, c)
 	print("FIGHT-TEST ", "ok" if bad == 0 else "%d BAD" % bad)
 	get_tree().quit(1 if bad else 0)
+
+
+## A phone that is suddenly gone: its explorer must be able to go on, with the AI or later.
+func dropped_out(o: Player, c: Player) -> void:
+	lv._raise("coral", true, false)
+	check("the friend aims", c.aim_on)
+	lv.friend_gone()
+	check("the friend is gone: the pose is over", not c.aim_on)
+	c.down = true
+	lv.hearts.coral = 0
+	lv.friend_gone()
+	check("nobody goes on with no hearts", not c.down and lv.hearts.coral == 3, str(lv.hearts))
+	lv._raise("orange", true, false)
+	lv._restart()
+	await wait(0.1)
+	check("starting the stage again ends the aiming", not o.aim_on)
+	check("and takes the crown off the gate", crowns() == 0, str(crowns()))
+	for who: String in ["orange", "coral"]:
+		lv.set_state("tool_" + who, {"taken": true})
+	lv._raise("orange", true, false)
+	lv._finish(10.0)
+	check("nobody aims in the victory picture", not o.aim_on)
+
+
+func crowns() -> int:
+	var at: Vector3 = (lv.parts.gate_2 as Node3D).global_position + Vector3(0, 4.02, 0)
+	return lv.get_children().filter(func(n): return n is MeshInstance3D and not n.is_queued_for_deletion() and n.global_position.distance_to(at) < 0.4).size()
+
+
+## Steps and other short sounds may not cut off the long ones.
+func sounds() -> void:
+	Sfx.play("eagle_scream", 1.0, 0.0, Vector3.ZERO)
+	var p: AudioStreamPlayer3D = Sfx._world[Sfx._next_world - 1] # the one that has just begun; others may still be playing
+	var long := p.stream
+	for i in 24:
+		Sfx.play("step", 1.0, 0.0, Vector3.ZERO)
+		await wait(0.045)
+	check("a long sound isn't cut off by many short ones", p.playing and p.stream == long)
+
+
+## Runs straight at an animal: first as a ghost, to see that the test can fail, then for real.
+func walk_into(p: Player, c: Creature, name_: String, room: float) -> void:
+	for ghost: bool in [true, false]:
+		p.collision_mask = Level.BUMP if ghost else Level.BUMP | Level.BEAST
+		p.hurt_left = 0.0
+		p.teleport(c.spot + Vector3(0, 0.05, 2.7))
+		await wait(0.1)
+		var least := 9.0
+		for i in 50:
+			p.move = Vector2(c.spot.x - p.global_position.x, -1.0)
+			await get_tree().physics_frame
+			least = minf(least, Vector2(p.global_position.x - c.spot.x, p.global_position.z - c.spot.z).length())
+		p.move = Vector2.ZERO
+		if ghost:
+			check("without a body one could walk through %s" % name_, least < 0.5, "%.2f m" % least)
+		else:
+			check("nobody walks through %s" % name_, least > room, "%.2f m" % least)
 
 
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout

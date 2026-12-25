@@ -1,7 +1,8 @@
 class_name Giant
 extends Ascent
 ## Challenge 13, Sleeping Giant. A stone giant has slept here for ages. Orange's
-## sun blade bends the light that wakes his old stones, Coral's hook pulls.
+## sun blade bends the light that wakes his old stones, Coral's hook pulls. On his
+## shoulder a smaller giant sleeps, Grum, who does not like to be woken.
 
 const FACE := Vector3(81.5, 46, -37)
 
@@ -14,6 +15,7 @@ var _zs: Array = []
 
 func _init() -> void:
 	rule = "giant"
+	back = int(Grum.BACK)
 	tools = {"orange": "blade", "coral": "hook"}
 	look = {"floor": ["mossy", "ruin", "ruin"], "cliff": "ruin", "hill": "mossy", "ledge": "mossy", "top": "mossy", "edge": "ruin"}
 
@@ -49,7 +51,9 @@ func climb_task(who: String) -> String:
 func puzzle_task() -> String: return "Stack the totem like the small one"
 
 
-func hint(_who: String) -> String:
+func hint(who: String) -> String:
+	if fighting():
+		return parts.boss.hint(who)
 	return ["The light only works where Orange hangs. So Coral goes first over the stones, finds real rock, and then brings Orange up.",
 		"The hook never changes who sits next to whom, except at the ends. The blade swaps neighbours. Fix one pair at a time and turn it out of the way.",
 		"Look for the row with sunlight and a crystal straight above or below. Where must Orange hang for each colour?"][mini(stage, 2)]
@@ -63,7 +67,11 @@ func _scenery() -> void:
 	t.paint(52, -8, 78, -4, "mossy")
 	for x in range(68, 96): # the shoulder line behind the summit stays low, so his face shows
 		for z in range(-38, -31):
-			t.put(x, z, 47, "mossy")
+			if x >= 74 or z < back:
+				t.put(x, z, 47, "mossy")
+	for x in range(57, 68): # behind Grum there is only the evening sky
+		for z in range(-38, back):
+			t.put(x, z, 47 if (x * 7 + z * 3) % 5 else 48, "mossy")
 	for x in range(25, 52): # an arm lies along the back of the totem place
 		for z in range(-30, -20):
 			var h := 24 - absi(z + 25) / 2
@@ -107,10 +115,33 @@ func _after_ground() -> void:
 		var m := Fx.motes(Vector3(12, 4, 6), 40)
 		m.position = q
 		add_child(m)
+	_summit()
 	for i in 3: # sleepy letters
 		var l := Glyphs.label("Z", 1.2 + i * 0.4, Color(1.0, 0.95, 0.80))
 		add_child(l)
 		_zs.append([l, i / 3.0])
+
+
+## Grum, and the two columns with the crystals.
+func _summit() -> void:
+	var b := []
+	for q: Vector3 in Grum.CRYSTAL:
+		var s := Color(0.80, 0.78, 0.66)
+		b.append([Vector3(q.x, 46.2, q.z), Vector3(1.0, 0.4, 1.0), s.darkened(0.12)])
+		b.append([Vector3(q.x, 47.4, q.z), Vector3(0.52, 2.0, 0.52), s]) # slim, so nobody is hidden behind it
+		b.append([Vector3(q.x, 48.5, q.z), Vector3(0.94, 0.3, 0.94), s.darkened(0.10)])
+	add_child(Vox.node(b, 0.06))
+	var g := Grum.new()
+	g.sets = Grum.draw_sets(rng)
+	var state_ := Grum.first()
+	state_.merge(Grum.fresh(g.sets[0]), true)
+	boss_summit(g, Grum.HOME, state_, [Vector3(63.0, 46.05, -23.1), Vector3(65.4, 46.05, -22.4)])
+	parts.pack_boss.call_ = "The heap of stones wakes up!"
+	parts.pack_boss.won_ = "He sleeps again. Sweet dreams!"
+
+
+## Where the sun disc ends up: on the forehead of the big one.
+func brow() -> Vector3: return FACE + Vector3(0, 10.2, 5.2)
 
 
 ## His head behind the summit, his hands left and right of the big wall.

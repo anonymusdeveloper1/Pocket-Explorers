@@ -26,7 +26,7 @@ func _ready() -> void:
 				await _boss(lv)
 			else:
 				await _pose(lv, w, k)
-			await wait(1.8)
+			await wait(1.8 if k < 3 else 0.02)
 			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [a[0], w, k + 1])
 			print("PHOTO %s %d" % [w, k + 1])
 		remove_child(lv)
@@ -89,18 +89,38 @@ func _pose(lv: Level, w: String, k: int) -> void:
 		lv.players[who].facing = atan2(to.x, to.z) + (0.5 if i == 0 else -0.5)
 
 
+## Low behind the two explorers, looking up at the boss with its wings spread.
 func _boss(lv: Cliff) -> void:
-	lv.cam_yaw = -0.25
 	for j in 5:
 		lv.set_state("wall_%d" % (j + 1), {"won": 1, "round": 1})
 	for who: String in ["orange", "coral"]:
 		lv.hold_wall(who, null, Vector2.ZERO)
-		lv.players[who].teleport(Vector3(60.6 if who == "orange" else 63.4, 46.05, -24.4 if who == "orange" else -23.6))
-	lv.active = "orange"
+		lv.players[who].teleport(Vector3(60.7 if who == "orange" else 64.3, 46.05, -22.9 if who == "orange" else -23.3))
 	await wait(1.0)
-	lv.parts.storm.struck_by("coral", "bow", 0)
-	lv.parts.storm.struck_by("coral", "bow", 1)
-	await wait(0.4)
+	lv.started = false # nothing moves by itself now, and the picture has its own camera
+	lv.set_process(false)
+	var e: StormEagle = lv.parts.storm
+	e.state.mode = "enter" # wings wide open, screaming, with lightning on both sides
+	e.state.ropes = 0
+	e.spot = Vector3(62.6, 47.0, -27.4)
+	e._was = e.spot
+	e._to_yaw = -0.12
+	e._t = 1.5
+	e._done.clear()
+	e.sky.want = 1.0
+	e.sky.power = 1.0
+	e.rig.place(e.spot, -0.12, "roar")
+	for who: String in ["orange", "coral"]:
+		var p: Player = lv.players[who]
+		p.start_aim()
+		var d: Vector3 = e.spot + Vector3(0, 1.6, 0) - p.global_position - Vector3(0, 1.4, 0)
+		p.aim_yaw = atan2(d.x, d.z)
+		p.aim_pitch = 0.18
+	lv.cam.fov = 48.0
+	lv.cam.global_position = Vector3(61.4, 47.75, -17.4)
+	lv.cam.look_at(Vector3(62.5, 48.35, -27.0))
+	while e._t < 1.62:
+		await get_tree().process_frame
 
 
 ## One hangs on the rock, the other helps from the balloon; seen from the basket.

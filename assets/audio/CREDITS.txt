@@ -7,3 +7,34 @@ growl                            Dog Snarl Grunt Grumble                     ope
 yelp                             80 CC0 creature SFX                         opengameart.org/content/80-cc0-creature-sfx
 roar, arrow_hit, plank, peg,
 chain, stone_hit                 80 CC0 RPG SFX                              opengameart.org/content/80-cc0-rpg-sfx
+
+The storm eagle (tools/storm_audio.py) lays free recordings under made tones, all CC0:
+
+eagle_scream, eagle_cry, eagle_hurt,
+eagle_down, eagle_flee           80 CC0 creature SFX                         opengameart.org/content/80-cc0-creature-sfx
+eagle_scream, eagle_hurt,
+eagle_down, eagle_slam           80 CC0 RPG SFX                              opengameart.org/content/80-cc0-rpg-sfx
+eagle_scream                     Wolf Monster Sound                          opengameart.org/content/wolf-monster-sound
+
+The other bosses (tools/boss_audio.py), made tones over free recordings, all CC0:
+
+snort, king_ha, king_yelp,
+king_oh, buzz, mole_roar,
+belly_flop, bear_roar,
+moss_grumble, moss_ouch,
+moss_gargle, grum_grumble,
+grum_strain, grum_oh,
+octo_gurgle, octo_roar,
+octo_squeal, ink_spit,
+puff_bwoop, puff_oh,
+puff_spit, croc_growl,
+croc_yelp, snore                 80 CC0 creature SFX                          opengameart.org/content/80-cc0-creature-sfx
+trumpet, ram, mole_squeal,
+snail_oof, slime_grab,
+slime_tear, squelch,
+moss_roar, octo_squeal,
+ink_splat, tentacle,
+croc_roar, croc_yelp             80 CC0 RPG SFX                               opengameart.org/content/80-cc0-rpg-sfx
+mole_grump, mole_roar,
+croc_growl, croc_roar            Dog Snarl Grunt Grumble                      opengameart.org/content/dog-snarl-grunt-grumble
+bear_roar, bear_growl            Animal or Beast Sounds                       opengameart.org/content/animal-or-beast-sounds

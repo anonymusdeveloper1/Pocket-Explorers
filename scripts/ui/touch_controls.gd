@@ -9,6 +9,7 @@ extends Control
 signal pause_pressed
 signal book_pressed ## compass card tapped
 signal ask_pressed ## companion button
+signal close_pressed ## key X: closes whatever is open
 
 const DEAD := 0.12
 const TAP_TIME := 450 ## ms; longer touches are not a tap
@@ -43,6 +44,8 @@ var _jump_tex: Texture2D = preload("res://assets/ui/btn_jump.png")
 var _pause_tex: Texture2D = preload("res://assets/ui/btn_pause.png")
 var _ping_tex: Texture2D = preload("res://assets/ui/btn_ping.png")
 var _m := Vector4.ZERO
+var zones := Callable() ## what can be closed or opened: [place, what to do, at once or only on a short tap]
+var _taps := {} ## finger -> what a short tap with it closes or opens
 
 
 func _ready() -> void:
@@ -59,6 +62,12 @@ func _stick_center() -> Vector2: return Vector2(_side(_m.x + 142.0), size.y - 13
 func _use_center() -> Vector2: return Vector2(_side(size.x - _m.z - 118.0), size.y - 158.0)
 func _jump_center() -> Vector2: return Vector2(_side(size.x - _m.z - 270.0), size.y - 104.0)
 func _gear_center() -> Vector2: return Vector2(_side(size.x - _m.z - 268.0), size.y - 256.0)
+## Where the thumbs are: nothing to read may be drawn there. [center, radius]
+func busy() -> Array:
+	var out := [[_stick_center(), 98.0], [_use_center(), 82.0], [_jump_center(), 60.0]]
+	return out + [[_gear_center(), 60.0]] if level.me().gear != "" else out
+
+
 func _pause_center() -> Vector2: return Vector2(size.x - _m.z - 74.0, 76.0)
 func _ping_center() -> Vector2: return Vector2(size.x - _m.z - 74.0, 188.0)
 
@@ -71,7 +80,11 @@ func _input(e: InputEvent) -> void:
 			_press(e.index, e.position)
 		else:
 			if e.index == _look_id and _is_tap(_look_from, e.position, _look_time) or e.index == _maybe_id and _is_tap(_maybe_from, e.position, _maybe_time):
-				level.ping_at(e.position) # a short tap points at things
+				if _taps.has(e.index):
+					_taps[e.index].call() # something to close was under the finger
+				else:
+					level.ping_at(e.position) # a short tap points at things
+			_taps.erase(e.index)
 			_release(e.index)
 	elif e is InputEventScreenDrag:
 		if e.index == _maybe_id and e.position.distance_to(_maybe_from) > TAP_MOVE and _stick_id < 0:
@@ -103,6 +116,9 @@ func _input(e: InputEvent) -> void:
 			KEY_N:
 				if e.pressed:
 					book_pressed.emit()
+			KEY_X:
+				if e.pressed:
+					close_pressed.emit()
 			KEY_Q:
 				if e.pressed:
 					level.ping()
@@ -122,14 +138,20 @@ func _ask_center() -> Vector2: return Vector2(size.x - _m.z - 74.0, 300.0)
 
 
 func _press(i: int, p: Vector2) -> void:
+	_taps.erase(i)
+	var under: Array = zones.call().filter(func(z): return (z[0] as Rect2).has_point(p)) if zones.is_valid() else []
+	for z: Array in under:
+		if z[2]:
+			z[1].call()
+			return
 	if blocked.has_point(p):
 		return
+	if not under.is_empty(): # a drag that starts here still steers or looks; only a tap closes
+		_taps[i] = under[0][1]
 	if level.ai != "" and p.distance_to(_ask_center()) < 52.0:
 		ask_pressed.emit()
 		return
-	if Rect2(_m.x + 30, 24, 520, 100).has_point(p):
-		book_pressed.emit()
-	elif p.distance_to(_pause_center()) < 52.0:
+	if p.distance_to(_pause_center()) < 52.0:
 		pause_pressed.emit()
 	elif p.distance_to(_ping_center()) < 52.0:
 		level.ping()
@@ -175,10 +197,23 @@ func _release(i: int) -> void:
 		_look_id = -1
 
 
+## All fingers and keys are let go, but no tool is used by that: somebody has only pressed Pause.
 func release_all() -> void:
+	_taps.clear()
+	var p := level.me()
+	p.aiming = false
+	if p.aim_on:
+		level._raise.rpc(level.active, false, false)
 	for i in [_stick_id, _maybe_id, _jump_id, _use_id, _gear_id, _look_id]:
 		if i >= 0:
 			_release(i)
+	if _keys_use:
+		_keys_use = false
+		level.press_use(false)
+	if _keys_gear:
+		_keys_gear = false
+		level.press_gear(false)
+	_jump(false)
 
 
 func _jump(down: bool) -> void:
@@ -236,10 +271,17 @@ func _draw() -> void:
 	draw_circle(c, 92, Color(0.05, 0.14, 0.18, 0.42))
 	draw_arc(c, 92, 0, TAU, 64, cream, 3.5, true)
 	draw_arc(c, 70, 0, TAU, 56, Color(cream, 0.55), 1.8, true)
+	var b: Boss = level.boss() if level.me().tool_on else null
+	var post := level.parts.get(level.me().holding) as TurnPost # the stick turns something now
+	var sideways: bool = b and b.tool_sides(level.active) or post != null
 	for i in 4:
-		var d := Vector2.RIGHT.rotated(i * PI / 2)
+		var d := Vector2.RIGHT.rotated(i * PI / 2 + (post.stick(1.0).angle() if post else 0.0))
 		var o := Vector2(-d.y, d.x)
-		draw_colored_polygon(PackedVector2Array([c + d * 85, c + d * 77 + o * 7, c + d * 77 - o * 7]), cream)
+		if sideways and i % 2 == 0:
+			var far := 104.0 + 5.0 * sin(Time.get_ticks_msec() * 0.008)
+			draw_colored_polygon(PackedVector2Array([c + d * (far + 16.0), c + d * (far - 6.0) + o * 17, c + d * (far - 6.0) - o * 17]), UI.GOLD)
+		elif not sideways:
+			draw_colored_polygon(PackedVector2Array([c + d * 85, c + d * 77 + o * 7, c + d * 77 - o * 7]), cream)
 	draw_circle(c + _knob * 48.0 + Vector2(0, 4), 42, Color(0.03, 0.10, 0.12, 0.5))
 	draw_circle(c + _knob * 48.0, 42, Color(0.70, 0.79, 0.78, 0.92))
 	draw_arc(c + _knob * 48.0, 42, 0, TAU, 48, cream, 3.5, true)
