@@ -532,6 +532,8 @@ func _settings(back := Callable()) -> void:
 # --- Playing ------------------------------------------------------------------------------
 
 func _on_launch(world: String, seed_value: int) -> void:
+	Net.be_patient(true) # both phones are silent now until their level stands
+	print("LOADS ", world)
 	_last_seed = seed_value
 	Sfx.play("whoosh")
 	_close_overlay()
@@ -873,8 +875,9 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 		if shots != "":
 			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [shots, tag, n])
 	var nap := func(s: float): await get_tree().create_timer(s, true, false, true).timeout
+	var over := {}
 	var give_up := func(_x = null):
-		if level and not level.done:
+		if over.is_empty() and not (level and level.done): # in the lobby as well
 			print("RESULT ", tag, " FAILED: the other side left")
 			get_tree().quit(4)
 	if not OS.get_cmdline_user_args().has("--stay"):
@@ -925,6 +928,7 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 	bot.who = Net.my_character()
 	bot.shot.connect(func(n: String): snap.call(n))
 	level.finished.connect(func(_s: float):
+		over.won = true
 		await nap.call(0.7)
 		snap.call("results")
 		print("RESULT ", tag, " ok stage=", level.stage, " clock=", snappedf(level.clock, 0.1))
@@ -948,7 +952,7 @@ func _replays(host: bool, tag: String, nap: Callable) -> void:
 				wrong += 1
 				print("REPLAY %s, start %d: %s stands at %s" % [tag, i, who, at.snappedf(0.1)])
 		var now := level.get_instance_id()
-		await nap.call(0.5)
+		await nap.call(6.0 if a.has("--calm") else 0.5) # or long enough for the quick limit, see Net.be_patient
 		level.me().teleport(level.spawn(2, level.active))
 		level.me().move = Vector2(1, 0) if i % 2 else Vector2(-1, 0)
 		await nap.call(0.5 + 0.013 * i)

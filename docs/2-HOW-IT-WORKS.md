@@ -38,8 +38,13 @@ Instead the six-digit code contains the last byte of the host's address (`script
 3. The host answers `PXR|code|status|port`. The status is `OK`, `FULL` or `VERSION`.
 4. The guest connects with ENet (UDP 47719, or the next free port if another room runs on the same device).
 
-`Net.VERSION` must be raised whenever two versions could no longer play together. A lost phone is
-noticed within about 3 seconds. The room is kept for 45 seconds for a rejoin.
+`Net.VERSION` must be raised whenever two versions could no longer play together. The room is kept for
+45 seconds for a rejoin.
+
+**A slow phone is not a lost phone** (`Net.be_patient`). A phone says nothing while it builds a challenge. So in the
+lobby and while loading, a phone may be silent for 20 seconds before the other one gives it up. Once both have played
+smoothly for 3 seconds, a lost friend is noticed after about 3 to 7 seconds. A friend whose game was closed and who
+joins again from the same address gets in at once, also while the host still waits for the old line (`Net._is_back`).
 
 ## Playing together
 
@@ -326,6 +331,7 @@ to start that the test gives up; then fewer at a time tell the truth.
 | `tools/playtest.sh creek:1 mine:4` | for each world and seed, two real game processes join by code and finish it |
 | `tools/ai_test.sh grove:orange:7` | a bot plays you and does only its own part; the companion must do the rest unasked |
 | `tools/rejoin_test.sh` | a friend drops out mid-game and comes back with the same code |
+| `py tools/freeze_test.py` | one phone freezes or dies, in the lobby, while loading and in play: who stays linked? |
 | `tools/takeover_test.sh` | a friend replaces the AI during a game, leaves, and the AI steps in |
 | `tools/camp_test.sh [world]` | back to camp and into another game |
 | `tools/replay_test.sh [world] [port] [times]` | PLAY AGAIN many times in a row: everybody starts at the beginning |

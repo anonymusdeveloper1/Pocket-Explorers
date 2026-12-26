@@ -20,6 +20,9 @@ const REJOIN_GRACE := 45.0
 const VERSION := 10 ## raise when the two phones could no longer play together
 
 const AI := -7 ## "peer" of the companion
+const PATIENCE := 20000 ## milliseconds a phone may say nothing in the lobby and while it builds a challenge
+const QUICK := 3500 ## and while both play, so a lost friend is noticed soon
+const CALM := 3000 ## both must have played smoothly for so long before the quick limit counts
 
 enum Mode { NONE, HOST, GUEST }
 
@@ -33,6 +36,12 @@ var online := true ## false when this device has no Wi-Fi or hotspot
 ## Lobby state, owned by the host and mirrored to the guest.
 ## claims: "orange"/"coral" -> peer id. ready: peer id -> bool.
 var lobby := {"claims": {}, "ready": {}, "world": "", "peers": 1}
+var _friend := 0 ## host: the peer that has shown the right code
+var _linked_at := 0
+var _patient := true
+var _heard := 0 ## when the friend's explorer last said where it is
+var _last_frame := 0
+var _calm_since := 0
 
 var _probe: PacketPeerUDP
 var _search_left := 0.0
@@ -145,6 +154,8 @@ func leave() -> void:
 	in_game = false
 	_connecting = false
 	_grace_left = 0.0
+	_friend = 0
+	_patient = true
 	lobby = {"claims": {}, "ready": {}, "world": "", "peers": 1}
 
 
@@ -158,6 +169,7 @@ func _process(delta: float) -> void:
 				friend_lost.emit(false)
 	elif mode == Mode.GUEST and _probe and not _connecting:
 		_search(delta)
+	_watch_line()
 
 
 func _answer_probes() -> void:
@@ -170,7 +182,7 @@ func _answer_probes() -> void:
 		var status := "OK"
 		if parts[2].to_int() != VERSION:
 			status = "VERSION"
-		elif multiplayer.get_peers().size() >= 1:
+		elif multiplayer.get_peers().size() >= 1 and not _is_back(ip):
 			status = "FULL"
 		_probe.set_dest_address(ip, port)
 		_probe.put_packet(("PXR|%s|%s|%d" % [code, status, open_port]).to_utf8_buffer())
@@ -292,18 +304,17 @@ func _on_server_gone() -> void:
 
 
 func _on_peer_connected(id: int) -> void:
-	# Notice a lost phone within about three seconds instead of ENet's default.
-	var link := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
-	if link:
-		link.set_timeout(0, 2000, 3500)
+	_linked_at = Time.get_ticks_msec()
+	be_patient(true)
 	# The room admits one friend; the hello below checks the code.
 	if is_host() and multiplayer.get_peers().size() > 1:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 
 
 func _on_peer_disconnected(id: int) -> void:
-	if not is_host():
+	if not is_host() or id != _friend: # a stranger, or the dead line of a friend who is back already
 		return
+	_friend = 0
 	lobby.peers = 1
 	lobby.ready = {}
 	if in_game:
@@ -329,6 +340,7 @@ func _hello(their_code: String) -> void:
 	if their_code != code:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 		return
+	_friend = id
 	lobby.peers = 2
 	if has_ai(): # a real friend takes over from the companion
 		lobby.ai = false
@@ -354,6 +366,51 @@ func _hello(their_code: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _welcome() -> void:
 	joined.emit()
+
+
+# --- A slow phone is not a lost phone ---------------------------------------------
+
+## A phone says nothing while it builds a challenge. So the line may stay silent for long in the lobby and
+## while loading, and only for a moment once both really play. Each side decides this for itself.
+func be_patient(on: bool) -> void:
+	_patient = on
+	_calm_since = Time.get_ticks_msec()
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null or mode == Mode.NONE:
+		return
+	for id in multiplayer.get_peers():
+		if is_host() or id == 1:
+			enet.get_peer(id).set_timeout(0, PATIENCE if on else 2000, PATIENCE if on else QUICK)
+	if on and enet.host: # what was just said goes out before this phone falls silent itself
+		enet.host.flush()
+
+
+## The friend's explorer is in the same game and moves.
+func hear_friend() -> void:
+	_heard = Time.get_ticks_msec()
+
+
+## Real time on purpose: the game's own clock can run faster or slower.
+func _watch_line() -> void:
+	var now := Time.get_ticks_msec()
+	if not in_game or now - _heard > 500 or now - _last_frame > 500:
+		_calm_since = now
+	elif _patient and now - _calm_since > CALM:
+		be_patient(false)
+	_last_frame = now
+
+
+## Host: the friend's game ended without a goodbye and asks for the room again. The old line is dead, even if
+## this phone would still wait for it.
+func _is_back(ip: String) -> bool:
+	if not _friend in multiplayer.get_peers() or Time.get_ticks_msec() - _linked_at < 3000:
+		return false
+	if (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(_friend).get_remote_address() != ip:
+		return false
+	var old := _friend
+	(multiplayer as SceneMultiplayer).disconnect_peer(old)
+	_on_peer_disconnected(old)
+	return true
 
 
 # --- Lobby ----------------------------------------------------------------------
@@ -456,6 +513,7 @@ func _launch(world: String, seed_value: int) -> void:
 
 func end_game() -> void:
 	in_game = false
+	be_patient(true)
 	_grace_left = 0.0
 	if is_host():
 		for who: String in lobby.claims.keys():

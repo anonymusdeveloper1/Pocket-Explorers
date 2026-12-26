@@ -514,6 +514,7 @@ func _simulate(delta: float) -> void:
 func _state(p: Vector3, v: Vector3, yaw: float, plat: String, on_floor: bool) -> void:
 	if local or not level.started or multiplayer.get_remote_sender_id() != level.peer_of(who): # what is still on its way from the last game does not count
 		return
+	Net.hear_friend()
 	_net_pos = p
 	_net_vel = v
 	facing = yaw
