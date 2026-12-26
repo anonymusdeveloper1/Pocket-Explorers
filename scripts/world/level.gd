@@ -30,32 +30,23 @@ var clock := 0.0
 var started := false
 var done := false
 var cam: Camera3D
-var cam_yaw := 0.0
+var eye: Eye ## the same camera, for everything that wants to know what it shows
+var cam_yaw := 0.0 ## how far the finger has turned it to the side...
+var cam_tilt := 0.0 ## ...and up or down
 var active := "orange"
 var rng := RandomNumberGenerator.new()
 var use_at := Vector3.ZERO ## where the explorer stood when pressing the button
 var notes := {} ## boards this explorer has read, by stage
 var _building := 0 ## stage that new parts belong to
 var _shake := 0.0
-var _focus := Vector3.ZERO
 var _tick := 0.0
 var _hint := ""
-var _zoom := 0.0
 var _walls: StaticBody3D
-var _wide := Vector3.ZERO
-var _wide_scale := 1.5
-var _wide_pull := 0.55
 var end_yaw := 0.85 ## direction of the camera for the victory picture
-var _wall_at: Array = []
-var _climb := 0.0 ## how far the camera has moved to its climbing view
-var _spot := 0.0 ## how far the camera has moved to a place of its own
-var _spot_at: Array = []
-var _aim := 0.0 ## how far the camera has moved to the aiming view
 var _aim_since := 0.0
 var _aim_drag := 0.0
 var locked := "" ## target under the aiming point
 var locked_at := Vector3.ZERO
-var _near := 1.0 ## how much of its distance the camera may keep, 1 is all of it
 
 
 func _ready() -> void:
@@ -65,6 +56,7 @@ func _ready() -> void:
 	terrain = Terrain.new()
 	add_child(terrain)
 	_build()
+	_fence_in()
 	_building = -1
 	for w: String in ["orange", "coral"]:
 		var h := Rescue.new()
@@ -83,14 +75,12 @@ func _ready() -> void:
 		players[who] = p
 		add_child(p)
 		p.fell.connect(_on_fell)
-	cam = Camera3D.new()
-	cam.fov = 45
-	cam.far = 160.0
-	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	eye = Eye.new(self)
+	cam = eye
 	add_child(cam)
 	cam.make_current()
-	_focus = me().global_position
-	_place_camera(1.0)
+	eye.snap()
+	add_child(Pace.new())
 	if offline or ai != "":
 		started = true
 		if ai != "":
@@ -128,7 +118,7 @@ func stage_parts(s: int) -> Array:
 	return parts.keys().filter(func(id): return parts[id].get_meta("stage", -1) == s)
 
 
-## A more direct nudge, shown in the notebook.
+## A more direct nudge, shown behind the compass.
 func hint(who: String) -> String:
 	return objective(who)
 
@@ -308,17 +298,238 @@ func friend_gone() -> void:
 
 ## Invisible wall, so no puzzle can be skipped by climbing or jumping around.
 func barrier(x0: float, z0: float, x1: float, z1: float, y0 := -3.0) -> void:
+	_unseen(Vector3(x0, y0, z0), Vector3(x1, y0 + 24.0, z1))
+
+
+func _unseen(from: Vector3, to: Vector3) -> void:
 	if _walls == null:
 		_walls = StaticBody3D.new()
 		_walls.name = "Barriers"
 		_walls.collision_layer = UNSEEN
 		add_child(_walls)
 	var b := BoxShape3D.new()
-	b.size = Vector3(x1 - x0, 24.0, z1 - z0)
+	b.size = to - from
 	var c := CollisionShape3D.new()
 	c.shape = b
-	c.position = Vector3((x0 + x1) * 0.5, y0 + 12.0, (z0 + z1) * 0.5)
+	c.position = (from + to) * 0.5
 	_walls.add_child(c)
+
+
+# --- The edge of the map ---------------------------------------------------------------------
+
+const SHORE := 3 ## so many metres beyond the way a low stone in the water may be stood on
+const BEYOND := 9 ## and so far all other ground there is shut
+
+var _extra: Array[Rect2i] = []
+var _way := {} ## every square metre that belongs to the way
+var _lost := {} ## who -> seconds spent somewhere else
+var _gap := {} ## who -> where they got stuck between two things
+var _brought := -99.0 ## when this phone's explorer last asked to be brought back
+
+
+## Ground that belongs to the way although `walk_height` does not know it: ledges, terraces, stone paths.
+func way(x0: int, z0: int, x1: int, z1: int) -> void:
+	_extra.append(Rect2i(x0, z0, x1 - x0, z1 - z0))
+
+
+func on_way(at: Vector3) -> bool: return _way.has(Vector2i(floori(at.x), floori(at.z)))
+
+
+## Is the way less than `far` metres from here?
+func near_way(at: Vector3, far := SHORE) -> bool:
+	var c := Vector2i(floori(at.x), floori(at.z))
+	for dx in range(-far, far + 1):
+		for dz in range(-far, far + 1):
+			if _way.has(c + Vector2i(dx, dz)):
+				return true
+	return false
+
+
+## The ground on which the challenge happens: everything flat that hangs together with a starting place or
+## with something to use.
+func _find_way() -> void:
+	var may := {}
+	for c: Vector2i in terrain.cols:
+		if not is_nan(walk_height(c.x + 0.5, c.y + 0.5)) or _extra.any(func(r: Rect2i): return r.has_point(c)):
+			may[c] = true
+	var queue: Array[Vector2i] = []
+	for k in STAGES:
+		for who: String in ["orange", "coral"]:
+			var s := spawn(k, who)
+			queue.append(Vector2i(floori(s.x), floori(s.z)))
+	for p: Part in parts.values():
+		if not p is Machine and not p is Creature:
+			queue.append(Vector2i(floori(p.global_position.x), floori(p.global_position.z)))
+	for r in _extra:
+		queue.append(r.position)
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		if _way.has(c) or not may.has(c):
+			continue
+		_way[c] = true
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				queue.append(c + Vector2i(dx, dz))
+
+
+## Nobody leaves the map: the air over all ground beside the way is shut by unseen walls. Water stays open, who
+## falls in comes back.
+func _fence_in() -> void:
+	_find_way()
+	var far := {} # metres from the way
+	var queue := _way.keys()
+	var top := 0.0
+	for c: Vector2i in queue:
+		far[c] = 0
+		top = maxf(top, terrain.height(c.x + 0.5, c.y + 0.5))
+	var i := 0
+	while i < queue.size():
+		var c: Vector2i = queue[i]
+		i += 1
+		if far[c] < BEYOND:
+			for dx in range(-1, 2):
+				for dz in range(-1, 2):
+					var d := c + Vector2i(dx, dz)
+					if not far.has(d):
+						far[d] = far[c] + 1
+						queue.append(d)
+	var shut := {}
+	for c: Vector2i in far:
+		if far[c] == 0 or not terrain.cols.has(c):
+			continue
+		var h: float = terrain.cols[c][0]
+		if h > terrain.water_y and not (h <= 1.0 and far[c] < SHORE and top < 2.0) and not stays_open(c):
+			shut[c] = true
+	var keys := shut.keys()
+	keys.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for c: Vector2i in keys: # as few and as large walls as possible
+		if not shut.has(c):
+			continue
+		var w := 1
+		while shut.has(c + Vector2i(w, 0)):
+			w += 1
+		var d := 1
+		while range(w).all(func(k): return shut.has(c + Vector2i(k, d))):
+			d += 1
+		for a in w:
+			for b in d:
+				shut.erase(c + Vector2i(a, b))
+		_unseen(Vector3(c.x, -4.0, c.y), Vector3(c.x + w, top + 26.0, c.y + d))
+
+
+## Ground beside the way over which something else has to pass, like a boss.
+func stays_open(_c: Vector2i) -> bool: return false
+
+
+## Every step: whoever got somewhere else after all is brought back, and so is who is stuck between two things.
+func _stray(delta: float) -> void:
+	for p: Player in players.values():
+		if not p.local or p.mount or p.cling or p.platform_id != "" or p.frozen:
+			_lost[p.who] = 0.0
+			continue
+		if fmod(clock, 0.25) >= delta:
+			continue
+		var off := p.is_on_floor() and not (near_way(p.global_position) or _on_part(p))
+		if p.wedged():
+			off = true
+			if not _gap.has(p.who):
+				_gap[p.who] = p.global_position
+		elif p.global_position.distance_to(_gap.get(p.who, Vector3.INF)) < 0.8: # what holds them may move a little, like a sleeping snail
+			continue
+		else:
+			_gap.erase(p.who)
+		_lost[p.who] = float(_lost.get(p.who, 0.0)) + 0.25 if off else 0.0
+		if _lost[p.who] > 1.4:
+			_lost[p.who] = 0.0
+			_gap.erase(p.who)
+			if OS.is_debug_build():
+				print("STRAY %s at %s, back to %s" % [p.who, p.global_position.snappedf(0.1), p.safe_point.snappedf(0.1)])
+			_put_back(p.who, p.safe_point)
+
+
+## Does this explorer stand on something of a puzzle, like a stone in a pond?
+func _on_part(p: Player) -> bool:
+	for i in p.get_slide_collision_count():
+		var hit := p.get_slide_collision(i)
+		for j in hit.get_collision_count():
+			var n := hit.get_collider(j) as Node
+			while n and n != self and hit.get_normal(j).y > 0.7:
+				if n is Part:
+					return true
+				n = n.get_parent()
+	return false
+
+
+## You are stuck: back to the last safe place, and if that did not help to where this stage begins.
+func bring_back() -> void:
+	var p := me()
+	if done or p.down:
+		return
+	var at := p.safe_point
+	if clock - _brought < 25.0 or at.distance_to(p.global_position) < 2.0:
+		at = _begin_at(active)
+	_brought = clock
+	if p.aim_on:
+		_raise.rpc(active, false, false)
+	if p.tool_on:
+		keep_tool(active, false)
+	if p.mount: # both hang on it, so they begin this part of the wall again
+		_wall_again.rpc(p.mount.id)
+		return
+	if p.cling:
+		hold_wall(active, null, Vector2.ZERO)
+	_put_back(active, at)
+
+
+## Where an explorer can begin again now: where the fight or the stage begins. What both have crossed already, a wall, a
+## raft or the door of a boss, takes nobody over a second time, so from then on it is where the friend is.
+func _begin_at(who: String) -> Vector3:
+	var k := pack()
+	var i := 0 if who == "orange" else 1
+	if k:
+		return k.start_at[i] if not k.start_at.is_empty() else Vector3(k.area.position.x + 1.6, k.global_position.y + 0.05, k.area.get_center().y + 0.9 - 1.8 * i)
+	var g: Part = parts.get("gate_%d" % stage, parts.get("gate_" + "abc"[clampi(stage, 0, 2)]))
+	if g and g.state.get("open", false) or stage == 2 and (puzzle_done(2) or solved(2)):
+		return players[other(who)].safe_point
+	return spawn(stage, who)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _wall_again(id: String) -> void:
+	if is_host() and parts.get(id) is Crag:
+		(parts[id] as Crag).again()
+
+
+func _put_back(who: String, at: Vector3) -> void:
+	var p: Player = players[who]
+	var was := p.global_position
+	p.teleport(at + Vector3(0, 0.7, 0), false)
+	_back.rpc(who, was, at)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _back(who: String, was: Vector3, at: Vector3) -> void:
+	Fx.sparkle(self, was + Vector3(0, 0.9, 0), Props.who_color(who), 20)
+	Fx.sparkle(self, at + Vector3(0, 0.9, 0), Props.who_color(who), 26)
+	Fx.ring(self, at + Vector3(0, 0.06, 0), Props.who_color(who), 2.2)
+	Sfx.play("chime", 1.1, -3.0, at)
+	_empty_hands(who)
+
+
+## Host: what somebody carried goes back to its place, and a lever they held springs back.
+func _empty_hands(who: String) -> void:
+	var p: Player = players[who]
+	if not p.local:
+		p._net_seen = false
+	if is_host():
+		if p.carrying != "":
+			set_state(p.carrying, {"at": "pad", "by": ""})
+		if p.holding != "":
+			set_state(p.holding, {"by": ""})
+		for id: String in ["raft", "carts"]: # a ride that somebody has left goes back to where it is boarded
+			var m := parts.get(id) as Machine
+			if m and m.state.get("won", 0) <= m.state.round and not m.solved() and m.state.s != m.logic().start():
+				set_state(id, {"s": m.logic().start()})
 
 
 ## Makes every decoration solid that stands where explorers walk, from the boxes
@@ -1356,7 +1567,7 @@ func _finish(seconds: float) -> void:
 	for i in 3:
 		get_tree().create_timer(i * 0.8).timeout.connect(func():
 			if is_inside_tree():
-				Fx.confetti(self, _focus + Vector3(0, 0.5, 0)))
+				Fx.confetti(self, (me().global_position + friend().global_position) * 0.5 + Vector3(0, 1.4, 0)))
 	get_tree().create_timer(3.4).timeout.connect(func(): finished.emit(seconds))
 
 
@@ -1419,14 +1630,7 @@ func _on_fell(who: String) -> void:
 func _fell(who: String, at: Vector3) -> void:
 	Fx.splash(self, Vector3(at.x, terrain.water_y, at.z))
 	Sfx.play("splash", 1.0, 2.0, at)
-	var p: Player = players[who]
-	if not p.local:
-		p._net_seen = false
-	if is_host():
-		if p.carrying != "":
-			set_state(p.carrying, {"at": "pad", "by": ""})
-		if p.holding != "":
-			set_state(p.holding, {"by": ""})
+	_empty_hands(who)
 
 
 func ping() -> void:
@@ -1508,6 +1712,7 @@ func _physics_process(delta: float) -> void:
 	if is_host() and fmod(clock, 0.5) < delta and linked():
 		_time_is.rpc(clock)
 	_keep_on(delta)
+	_stray(delta)
 	if is_host():
 		for id: String in parts:
 			if parts[id] is Machine and parts[id].get_meta("stage") == stage:
@@ -1553,191 +1758,43 @@ func _wall_view(wall: Crag, x: Vector3) -> Array:
 
 func _process(delta: float) -> void:
 	_shake = maxf(_shake - delta * 0.7, 0.0)
-	_place_camera(1.0 - exp(-6.5 * delta))
-
-
-func _place_camera(k: float) -> void:
-	var p := me()
-	var x := p.get_global_transform_interpolated().origin
-	var ahead := Vector3(p.velocity.x, 0, p.velocity.z) * 0.18
-	if p.holding != "": # look toward the friend while standing at a control
-		ahead = ((friend().global_position - x) * 0.32).limit_length(3.4)
-	if done: # frame both explorers, leaving room for the results board
-		ahead = (friend().global_position - x) * 0.5 + Vector3(-1.2, 0, 0.9)
-	_focus = _focus.lerp(x + ahead + Vector3(0, 0.95, 0), k)
-	var back := camera_back(p.global_position)
-	_focus.y += _lift(p.global_position) * k
-	var m := machine_near() if started and not done else null
-	var fresh := _zoom < 0.02 # there is no view of another machine to glide over from
-	if k >= 1.0:
-		_zoom = 1.0 if m else 0.0
-		_zoom_v = 0.0
-	else: # like on a spring, so it starts, ends and turns back softly
-		var dt := -log(1.0 - k) / 6.5
-		_zoom_v += (((1.0 if m else 0.0) - _zoom) * 27.0 - _zoom_v * 10.4) * dt
-		_zoom = clampf(_zoom + _zoom_v * dt, 0.0, 1.0)
-	if m: # step back so the whole machine is in view, and glide over from the last one
-		_over = 0.0 if m != _last_machine else move_toward(_over, 1.0, k * 0.4)
-		_last_machine = m
-		var over := 1.0 if fresh else minf(k * 0.8, 1.0) * _over
-		_wide = _wide.lerp(m.view_at, over)
-		_wide_scale = lerpf(_wide_scale, m.view_scale, over)
-		_wide_pull = lerpf(_wide_pull, m.view_pull, over)
-	back *= lerpf(1.0, _wide_scale, _zoom)
-	var aim := _focus.lerp(_focus.lerp(_wide + Vector3(0, 0.5, 0), _wide_pull), _zoom)
-	var w := Time.get_ticks_msec() * 0.001 # a swinging shake is softer to the eye than pure chance
-	var j := Vector3(sin(w * 61.0) + sin(w * 37.0 + 1.0), sin(w * 53.0 + 2.0) + sin(w * 43.0), 0) * _shake * 0.32
-	var yaw := cam_yaw - lerpf(0.22, 0.0, _zoom)
-	var eye := aim + back.rotated(Vector3.UP, yaw)
-	fresh = _climb < 0.05
-	_climb = lerpf(_climb, 1.0 if p.mount and not done else 0.0, minf(k * 0.55, 1.0))
-	if p.mount:
-		_wall_at = _wall_view(p.mount, x) if fresh or _wall_at.is_empty() else [(_wall_at[0] as Vector3).lerp(_wall_view(p.mount, x)[0], k * 0.7), (_wall_at[1] as Vector3).lerp(_wall_view(p.mount, x)[1], k * 0.5)]
-	if _climb > 0.002 and not _wall_at.is_empty():
-		eye = eye.lerp(_wall_at[0] + _wall_at[1], _climb)
-		aim = aim.lerp(_wall_at[0], _climb)
-	var own := camera_for(p, x) if not done else []
-	if not own.is_empty():
-		_spot_at = own if _spot < 0.02 or _spot_at.is_empty() else [(_spot_at[0] as Vector3).lerp(own[0], minf(k * 1.3, 1.0)), (_spot_at[1] as Vector3).lerp(own[1], minf(k * 1.3, 1.0))]
-	_spot = move_toward(_spot, 1.0 if not own.is_empty() else 0.0, k * 0.55)
-	if _spot > 0.001 and not _spot_at.is_empty():
-		var ease_ := smoothstep(0.0, 1.0, _spot)
-		eye = eye.lerp(_spot_at[0], ease_)
-		aim = aim.lerp(_spot_at[1], ease_)
-	_aim = move_toward(_aim, 1.0 if p.aim_on and not done else 0.0, k * (1.3 if p.aim_on else 0.9))
-	if _aim > 0.001: # close over the right shoulder, looking where the tool points
-		var soft := smoothstep(0.0, 1.0, _aim)
-		var look := p.aim_dir3()
-		var side := Vector3(-cos(p.aim_yaw), 0, sin(p.aim_yaw))
-		var close := x + Vector3(0, 1.62, 0) + side * 1.16 - look * 2.55
-		eye = eye.lerp(close, soft)
-		aim = aim.lerp(close + look * 9.0, soft)
-	cam.fov = lerpf(45.0, 52.0, _aim)
-	var beasts := pack() if started and not done else null
-	if beasts:
-		for c: Creature in beasts.foes():
-			if c.fighting(): # round an animal, never through it
-				var room := 3.3 if c is StormEagle else (2.4 if c is Boss else 1.1)
-				var out := eye - c.heart()
-				if out.length() < room:
-					eye = c.heart() + (out.normalized() if out.length() > 0.01 else Vector3.UP) * room
-	if _aim < 0.01:
-		eye = _over_walls(eye)
-	var free := _clear_view(x + Vector3(0, 1.1, 0), eye) if _aim > 0.01 or _spot < 0.98 or beasts == null or not beasts.foes()[0] is Boss else 1.0 # the camera of a boss stands where nothing is in its way
-	_near = free if free < _near else lerpf(_near, free, minf(k * 0.5, 1.0)) # in at once, back out slowly
-	eye = (x + Vector3(0, 1.1, 0)).lerp(eye, _near)
-	cam.global_position = eye + j
-	cam.look_at(aim + j * 0.5)
-	_peep = move_toward(_peep, 1.0 if _hole and _spot < 0.9 else 0.0, get_process_delta_time() * 7.0)
-	terrain.peep(x, cam.global_position, _peep)
-	if p.aim_on:
+	eye.step(delta)
+	if me().aim_on:
 		_look_along()
 
 
-## Which part of the way from the explorer to the camera is free, 0.3 to 1. So the
-## camera never ends up inside a wall or a rock. The wall of a gate does not count: it is thin, you only
-## walk through it, and it gets a hole meanwhile.
-func _clear_view(from: Vector3, to: Vector3) -> float:
-	_hole = false
-	var f := _free_way(from, to)
-	if f >= 1.0:
-		return 1.0
-	if _aim < 0.01:
-		for w: Array in _gate_walls():
-			var out := _leaves(w, from, to, f)
-			if out < 1.0:
-				_hole = true
-				return clampf(out + (1.0 - out) * _free_way(from.lerp(to, out), to), 0.3, 1.0)
-	return clampf(f, 0.3, 1.0)
+func trembling() -> float: return _shake
 
 
-var _hole := false ## the wall of a gate is between the camera and you
-var _peep := 0.0
-var _over := 0.0 ## how fast the camera glides to the next machine; it starts softly
-var _last_machine: Machine
-var _zoom_v := 0.0
-var _round := {} ## high walls the camera is near: [does it go round their end, or else: is it behind them already]
-var _gates: Array = [] ## of all gates: [x, floor, [top behind, top in front], from z, to z]
+## For tests and pictures: the camera goes on by this part of its way, 1 is all of it.
+func _place_camera(k: float) -> void:
+	eye.step(0.0 if k >= 1.0 else -log(1.0 - k) / 6.5)
 
 
-func _gate_walls() -> Array:
-	if _gates.is_empty():
-		for g: Part in parts.values():
-			if not g is Gate:
-				continue
-			var at := g.global_position
-			var w := [at.x, at.y, [at.y + 4.0, at.y + 4.0], at.z - 2.1, at.z + 2.1]
-			for side: int in [-1, 1]:
-				for i in range(2, 24):
-					var h := terrain.height(at.x, at.z + side * (i + 0.5))
-					if h < at.y + 1.5: # its end
-						break
-					w[2][0 if side < 0 else 1] = maxf(w[2][0 if side < 0 else 1], h)
-					w[3 if side < 0 else 4] = at.z + side * (i + 1.0)
-			_gates.append(w)
-	return _gates
-
-
-## The way from an explorer to the camera is blocked at `f`. If that is this wall: where the way comes out
-## of it again, else 2.
-func _leaves(w: Array, from: Vector3, to: Vector3, f: float) -> float:
-	var at := from.lerp(to, f)
-	var top: float = w[2][1 if to.z > from.z else 0]
-	if absf(at.x - w[0]) > 1.0 or at.y < w[1] - 0.5 or at.y > top + 0.5 or at.z < w[3] - 0.5 or at.z > w[4] + 0.5:
-		return 2.0
-	var d := to - from
-	var out := 2.0
-	for e: Array in [[d.x, w[0] + signf(d.x) * 0.85 - from.x], [d.y, top + 0.35 - from.y], [d.z, (w[4] + 0.35 if d.z > 0.0 else w[3] - 0.35) - from.z]]:
-		if absf(e[0]) > 0.01 and e[1] / e[0] > f - 0.001:
-			out = minf(out, e[1] / e[0])
-	return out
-
-
-## The camera passes a little above the wall of a gate, never through it. Round the end of a high one, and
-## where that is too far away it changes the side at once, when you are through.
-func _over_walls(eye: Vector3) -> Vector3:
-	var you := me().global_position.x
-	for w: Array in _gate_walls():
-		var k: float = smoothstep(2.6, 1.0, absf(eye.x - w[0]))
-		var beyond := maxf(w[3] - eye.z, eye.z - w[4])
-		if k <= 0.0 or beyond > 1.8 or eye.y < w[1]:
-			_round.erase(w[0])
-			continue
-		var up: float = w[2][1 if eye.z > (w[3] + w[4]) * 0.5 else 0] + 0.8 - eye.y
-		if up < 3.0:
-			eye.y += maxf(up, 0.0) * k * smoothstep(1.8, 0.5, beyond)
-			continue
-		if not _round.has(w[0]): # as long as it is near this wall, it stays with one of the two ways
-			_round[w[0]] = [w[4] + 0.7 - eye.z < 2.6, you > w[0] + 1.0]
-		var way: Array = _round[w[0]]
-		if way[0]:
-			eye.z += maxf(w[4] + 0.7 - eye.z, 0.0) * k
-			continue
-		if you > w[0] + 1.3 or you < w[0] + 0.5:
-			way[1] = you > w[0] + 1.3
-		eye.x = lerpf(eye.x, maxf(eye.x, w[0] + 0.95) if way[1] else minf(eye.x, w[0] - 0.95), smoothstep(1.8, 0.5, beyond))
-	return eye
-
-
-## The camera needs room where it stands and a free line to the explorer. What the line only passes does not count.
-func _free_way(from: Vector3, to: Vector3) -> float:
-	var space := get_world_3d().direct_space_state
-	var seen := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, SOLID))
+## How much of the way from an explorer's head to the camera over the shoulder is free, 0 to 1.
+func free_way(from: Vector3, to: Vector3) -> float:
 	var ball := SphereShape3D.new()
-	ball.radius = 0.28
+	ball.radius = 0.24
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = ball
 	q.collision_mask = SOLID
-	q.transform.origin = to
-	if seen.is_empty() and space.intersect_shape(q, 1).is_empty():
-		return 1.0
 	q.transform.origin = from
 	q.motion = to - from
-	q.collision_mask = SOLID
-	var hit := space.cast_motion(q)
-	if hit.size() > 0 and hit[0] < 0.02: # the explorer leans against something
-		return 1.0 if seen.is_empty() else clampf((from.distance_to(seen.position) - 0.35) / from.distance_to(to), 0.0, 1.0)
+	var hit := get_world_3d().direct_space_state.cast_motion(q)
 	return hit[0] if hit.size() > 0 else 1.0
+
+
+## A finger drags across the empty part of the screen: to the side it turns the camera, up and down it tilts it. Near the
+## end of its way it goes on more and more slowly instead of stopping dead.
+func turn_camera(by: Vector2) -> void:
+	var s := by * (1280.0 / maxf(get_viewport().get_visible_rect().size.y * 16.0 / 9.0, 1.0))
+	cam_yaw = _yield(cam_yaw, -s.x * 0.0062, 1.25)
+	cam_tilt = _yield(cam_tilt, -s.y * 0.0030, 0.30)
+
+
+static func _yield(v: float, by: float, most: float) -> float:
+	var left := clampf((most - v * signf(by)) / (most * 0.4), 0.0, 1.0)
+	return clampf(v + by * left, -most, most)
 
 
 ## Where the camera stands behind an explorer.
@@ -1752,7 +1809,5 @@ func _lift(_at: Vector3) -> float: return 0.0
 func steer(v: Vector2) -> Vector2:
 	if me().mount or me().cling:
 		return v
-	if _spot > 0.5:
-		var k := pack()
-		return v if k and k.foes()[0] is Boss else v.rotated(-cam_yaw)
-	return v.rotated(-(cam_yaw - lerpf(0.22, 0.0, _zoom)))
+	var k := pack()
+	return v if k and k.foes()[0] is Boss else v.rotated(-eye.heading())

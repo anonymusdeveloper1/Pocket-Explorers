@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="840" viewBox="0 0 420 420">
+<!-- The round buttons of the screen in layers, see scripts/ui/round_key.gd. Each cell is 140 wide, a radius of 60 in its middle. White is tinted. -->
+<g transform="translate(70,70)"><circle cy="5.4" r="61.2" fill="#080508" fill-opacity="0.34"/><circle r="60" fill="#45211a"/></g>
+<g transform="translate(210,70)"><circle r="56.3" fill="#b8b8b8"/><circle cy="-1.8" r="54.5" fill="#fff"/></g>
+<g transform="translate(350,70)"><circle r="49.8" fill="#45211a"/></g>
+<g transform="translate(70,210)"><circle r="47.4" fill="#949494"/><circle cy="-2.7" r="44.7" fill="#fff"/></g>
+<g transform="translate(210,210)"><circle r="47.4" fill="#d6d6d6"/></g>
+<g transform="translate(350,210)"><path d="M-36.4,-18.6 A39.6,39.6 0 0 1 -6.2,-41.8" transform="translate(0,0.4)" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="4.4" stroke-linecap="round"/></g>
+<g transform="translate(70,350)"><path d="M-24,-24 L24,24 M24,-24 L-24,24" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/></g>
+<g transform="translate(210,350)"><circle r="60" fill="#fff"/></g>
+<g transform="translate(350,350)"><circle r="58.6" fill="none" stroke="#fff" stroke-width="2.8"/><path d="M53.5,0 L46,6.8 L46,-6.8 Z M-53.5,0 L-46,6.8 L-46,-6.8 Z M0,53.5 L6.8,46 L-6.8,46 Z M0,-53.5 L6.8,-46 L-6.8,-46 Z" fill="#fff"/></g>
+</svg>

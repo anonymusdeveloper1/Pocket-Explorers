@@ -39,6 +39,8 @@ func pick(kind: String) -> Dictionary:
 
 
 func _build() -> void:
+	way(-3, -7, 24, -5) # the ledges between the pitches of both walls
+	way(52, -21, 78, -17)
 	for k in 3:
 		rooms.append([X[k][0], X[k][1], GATE[k], high[k]])
 	var low: Crag = null
@@ -70,6 +72,8 @@ func _build() -> void:
 	_signs_tall()
 	_gate(2)
 	_scenery()
+	for w: Node3D in parts.values().filter(func(p): return p is Crag or p is FreeWall): # there a light stone means "hold on"
+		terrain.bare.append(Rect2(w.position.x - 6.7, w.position.z - 4.5, 13.4, 5.0))
 	terrain.build()
 	_after_ground()
 

@@ -107,7 +107,7 @@ func camera_for(p: Player, x: Vector3) -> Array:
 
 
 ## With that picture before you the stick points along it, however the camera was turned before.
-func steer(v: Vector2) -> Vector2: return v if _spot > 0.5 and pack() == null else super(v)
+func steer(v: Vector2) -> Vector2: return v if eye.own_view() and pack() == null else super(v)
 
 
 func puzzle_done(s: int) -> bool: return parts[["stars", "discs", "grid"][s]].solved()
@@ -120,7 +120,7 @@ func task(s: int, _who: String) -> String:
 func hint(who: String) -> String:
 	if fighting():
 		return parts.boss.hint(who)
-	return ["Count the links at every star. Exactly two stars have an odd number: start at one of them and you will end at the other.", "To move the largest disc, all smaller ones must wait on the third stand. First solve that smaller job.", "Look for the row, column or block with the fewest empty tiles. If only one symbol fits somewhere, it must go there."][mini(stage, 2)]
+	return ["Count the links at every star. Exactly two stars have an odd number: start at one of them and you will end at the other.", "To move the largest disc to C, all smaller ones must wait on the stand that is left over. First solve that smaller job.", "Look for the row, column or block with the fewest empty tiles. If only one symbol fits somewhere, it must go there."][mini(stage, 2)]
 
 
 ## A hollow in the hill behind the third room, in which Ursa sleeps.
@@ -145,7 +145,7 @@ func _heights() -> void:
 	_den()
 	for x in range(-8, 0):
 		for z in range(-8, 7):
-			t.put(x, z, 1 if x >= -2 else 2 + mini(-3 - x, 3) + r.randi_range(0, 1), "snow")
+			t.put(x, z, 1 if x >= -2 else 3 + mini(-3 - x, 3) + r.randi_range(0, 1), "snow")
 	for i in 40:
 		t.put(r.randi_range(-6, 98), r.randi_range(9, 17), r.randi_range(0, 1), "ice")
 	t.build()
@@ -179,12 +179,12 @@ func _heights() -> void:
 		lights.append(ray)
 	sky = {"sun": find_children("Sun", "DirectionalLight3D", true, false)[0], "air": find_children("*", "WorldEnvironment", true, false)[0], "lights": lights}
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(27.2, 1, 5.6), Vector3(27.2, 1, -6.6), Vector3(31.6, 1, -6.8), Vector3(56.4, 1, 5.6), Vector3(60.6, 1, -6.8), Vector3(85.2, 1, -6.8)])
-	for i in 9: # snowy pines
-		var x: float = [6.0, 21.0, 30.0, 35.0, 54.0, 62.0, 81.0, 92.0, 95.0][i]
-		var z: float = -9.6 if i < 7 else [-4.4, 3.6][i - 7]
-		var n := Vox.node([[Vector3(0, 0.5, 0), Vector3(0.5, 1.0, 0.5), Props.WOOD_D], [Vector3(0, 1.5, 0), Vector3(2.4, 0.9, 2.4), Color(0.20, 0.42, 0.40)], [Vector3(0, 1.98, 0), Vector3(2.0, 0.16, 2.0), Color(0.95, 0.97, 1.0)], [Vector3(0, 2.4, 0), Vector3(1.7, 0.8, 1.7), Color(0.22, 0.46, 0.43)], [Vector3(0, 2.84, 0), Vector3(1.35, 0.16, 1.35), Color(0.95, 0.97, 1.0)], [Vector3(0, 3.2, 0), Vector3(0.9, 0.7, 0.9), Color(0.24, 0.50, 0.46)], [Vector3(0, 3.6, 0), Vector3(0.6, 0.2, 0.6), Color(0.95, 0.97, 1.0)]], 0.05)
-		n.position = Vector3(x, t.height(x, z), z)
-		add_child(n)
+	var pines := []
+	for i in 9:
+		var x: float = [6.0, 21.0, 30.0, 35.0, 54.0, 62.0, 81.0, 92.0, 96.4][i]
+		var z: float = -9.6 if i < 7 else [-4.4, -5.8][i - 7]
+		pines.append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled(Vector3.ONE * 0.92), Vector3(x, t.height(x, z), z)))
+	Props.scatter(self, Props.pine_mesh(true, false, Color(0.18, 0.40, 0.38)), pines)
 	for x: float in [14.0, 44.0, 74.0]: # snowfall
 		var p := Fx.emitter({"size": 0.09, "once": false, "amount": 90, "life": 6.0, "speed": 0.8, "spread": 25.0, "dir": Vector3(0.4, -1, 0), "gravity": -0.25, "box": Vector3(16, 0.5, 9), "colors": [Color.WHITE, Color(0.85, 0.92, 1.0)], "shape": [Vector2(0, 1), Vector2(0.9, 1), Vector2(1, 0)]})
 		Fx.shy(p)

@@ -102,7 +102,7 @@ func _after_ground() -> void:
 		var b := []
 		for k in 4:
 			var q := r.randf_range(0.6, 2.2)
-			b.append([Vector3(r.randf_range(-0.5, 0.5), q * 0.5, r.randf_range(-0.4, 0.4)), Vector3(0.34, q, 0.34), Color(0.55, 0.88, 1.0).lightened(r.randf() * 0.3), i % 2 == 0])
+			b.append([Vector3(r.randf_range(-0.5, 0.5), q * 0.5, r.randf_range(-0.4, 0.4)), Vector3(0.34, q, 0.34), Color(0.36, 0.76, 1.0).lightened(r.randf() * 0.25), i % 3 == 0, "ice"])
 		var n := Vox.node(b, 0.0)
 		n.position = Vector3(x, h, z)
 		n.rotation.z = r.randf_range(-0.2, 0.2)

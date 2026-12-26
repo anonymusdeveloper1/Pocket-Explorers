@@ -62,16 +62,12 @@ func _scenery() -> void:
 		for z in range(-35, -31):
 			t.put(x, z, high[3], "leaf" if (x + z) % 3 else "bark")
 	barrier(52, -28.0, 74.3, KingNutkin.WALL, high[3] - 1) # up there is his place
+	t.bare.append_array([Rect2(-2.6, -5.5, 4.2, 1), Rect2(21, -5.5, 2.2, 1)]) # here the giant roots begin
 
 
 ## A heap of leaves as big as a house.
 func _crown(at: Vector3, size: float, r: RandomNumberGenerator) -> void:
-	var b := []
-	for i in 26:
-		var o := Vector3(r.randf_range(-1, 1), r.randf_range(-0.5, 0.7), r.randf_range(-0.8, 0.8))
-		var q := r.randf_range(0.28, 0.62) * size
-		b.append([o * size, Vector3(q, q * 0.8, q), Color(0.40, 0.70, 0.18).lightened(clampf(o.y * 0.3, 0, 0.25)).darkened(r.randf() * 0.2)])
-	var n := Vox.node(b, 0.08, Props.foliage(0.004, 0.0))
+	var n := Vox.node(Props.heap(r, Vector3.ZERO, Vector3(2.5, 1.6, 2.1) * size, 8, 22), 0.05, Props.foliage(0.004, 0.0))
 	n.position = at
 	add_child(n)
 
@@ -126,7 +122,7 @@ func _after_ground() -> void:
 		var n := Vox.node([[Vector3(0, 0, 0.25), Vector3(1.1, 0.18, 0.7), c], [Vector3(0, 0.12, 0.2), Vector3(0.7, 0.12, 0.44), c.lightened(0.2)]], 0.03)
 		n.position = Vector3(x, y, z)
 		add_child(n)
-	trees([[1.4, 6.4], [-2.0, 6.0, 1.1], [22.6, 6.6], [-6.0, 3.0, 1.2]])
+	trees([[-4.6, -2.0], [-4.4, 1.2, 0.9], [-6.0, 3.4, 1.2]]) # none between the camera and the start
 	Camp.decorate(self, t, Rect2(-3, -5, 27, 13), 0.42, 19, func(x: float, z: float): return not free_spot(x, z, 1.2) or z > -0.4 and z < 3.2 and x < 9)
 	lanterns([Vector3(1.0, 1, -4.0), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -8.6), Vector3(53.0, 46, -22.0), Vector3(80.4, 46, -30.0)])
 	for q: Vector3 in [Vector3(14, 7, 0), Vector3(38, 20, -11), Vector3(66, 26, -13), Vector3(68, 49, -24)]:

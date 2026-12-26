@@ -111,6 +111,8 @@ func _after_ground() -> void:
 		n.scale = Vector3.ONE * r.randf_range(0.9, 1.6)
 		add_child(n)
 	lanterns([Vector3(1.0, 1, -4.0), Vector3(12.0, 1, 6.8), Vector3(26.4, 16, -18.0), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -5.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)])
+	Camp.decorate(self, t, Rect2(-3, -5, 27, 13), 0.24, 29, func(x: float, z: float): return not free_spot(x, z, 1.2) or z > -0.4 and z < 3.2 and x < 9, "mossy")
+	Camp.decorate(self, t, Rect2(79, -31, 11, 10), 0.30, 30, func(x: float, z: float): return x < 81.0 and z < -23.5 or absf(z + 26.0) < 1.6, "mossy")
 	for q: Vector3 in [Vector3(14, 6, 1), Vector3(38, 20, -11), Vector3(66, 26, -13), Vector3(68, 50, -26)]:
 		var m := Fx.motes(Vector3(12, 4, 6), 40)
 		m.position = q

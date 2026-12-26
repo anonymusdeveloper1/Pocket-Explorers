@@ -1,16 +1,15 @@
 extends Node
 ## Every part that moves for a while must sound for as long as it moves and be
 ## silent soon after it stops. Moves each of them for 3.5 seconds and listens.
-## godot --headless res://tools/hum_test.tscn -- <world> ... [--control]
+## godot --headless res://tools/hum_test.tscn -- [world ...] [--control]
 ## --control turns looping off; then the sounds must be reported as too short.
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Settings.sfx = maxf(Settings.sfx, 0.5)
 	var all := {"creek": Creek, "switchworks": Switchworks, "floodworks": Floodworks, "skyrail": Skyrail, "mine": Mine, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}
-	for w: String in a:
-		if not all.has(w):
-			continue
+	var some := Array(a).filter(func(w): return all.has(w))
+	for w: String in some if not some.is_empty() else all.keys():
 		var lv: Level = all[w].new()
 		lv.world_seed = 5
 		lv.offline = true

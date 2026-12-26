@@ -37,6 +37,10 @@ func _ready() -> void:
 		await menu()
 	fresh()
 	await wait(0.3)
+	await new_clue()
+	await first_steps()
+	fresh()
+	await wait(0.3)
 	await on_top_of_each_other()
 	await lost_finger()
 	await new_rule()
@@ -52,46 +56,104 @@ func _ready() -> void:
 
 func fresh() -> void:
 	Settings.task_open = true
-	Settings.tip_seen = false
+	Settings.tip_seen = true
+	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
 	Settings.signs = true
 	Settings.bubbles = true
 	hud._shut.clear()
 	hud._hushed.clear()
+	hud._known.clear()
 	hud._asked = -99.0
 	hud._book_open = false
-	hud._news = false
+	hud._card.news = false
+	hud.guide.stop()
 	level.me().teleport(Vector3(5.0, level.terrain.height(5.0, 0.0) + 0.05, 0.0))
 
 
 func task_and_notebook() -> void:
 	var card := hud._card.position
-	check("the tip shows at first", hud._book_tip.visible)
-	await tap(card + hud._book_tip.position + Vector2(hud._book_tip.size.x - 18, 12))
-	check("its cross closes the tip and nothing else", not hud._book_tip.visible and not hud._book_open and Settings.task_open and pings == 0)
-	await tap(card + Vector2(250, 60))
-	check("a tap on the task opens the notebook", hud._book_open and hud._note.shown())
+	var compass := card + TaskCard.COMPASS
+	await tap(compass)
+	check("a tap on the compass opens the help card", hud._book_open and hud._note.shown())
+	check("the first time it explains how the stage works", hud._note.tab == "info" or not "info" in hud._note.pages(), hud._note.tab)
 	await tap(hud._note.cross)
-	check("its cross closes the notebook", not hud._book_open and pings == 0)
-	await tap(card + Vector2(46, 47))
-	await tap(hud._note.place.get_center())
-	check("a tap on the notebook closes it too", not hud._book_open and pings == 0)
-	await tap(card + Vector2(483, 47))
+	check("its cross closes it", not hud._book_open and pings == 0)
+	await tap(compass)
+	check("the next time it opens with the hint", hud._note.tab == "bulb" and hud._note.eye.size.x > 0.0, hud._note.tab)
+	for n: String in hud._note.tabs.keys():
+		await tap((hud._note.tabs[n] as Rect2).get_center())
+		check("a tap on the picture of a tab turns to it: " + n, hud._book_open and hud._note.tab == n and hud._note.shown())
+	await tap(hud._note.place.position + hud._note.place.size * Vector2(0.5, 0.6))
+	check("a tap on the card closes it too", not hud._book_open and pings == 0)
+	await tap(compass)
+	await tap(hud._note.eye.get_center())
+	check("SHOW ME closes the card and something lights up", not hud._book_open and hud.guide.left > 0.0 and pings == 0)
+	hud.guide.stop()
 	await wait(0.4)
-	check("the cross folds the task away", not Settings.task_open and not hud._sheet.visible and not hud._book_open and pings == 0)
+	check("after a while it is dark again", hud.guide.left <= 0.0 and hud.guide._arrows.all(func(n): return not n.visible) and not hud.guide.is_processing())
+	await tap(card + Vector2(200, 50))
+	check("a tap on the pictures of the task shows where that is", hud.guide.left > 0.0 and not hud._book_open and pings == 0)
+	hud.guide.stop()
+	await tap(card + hud._card.cross())
+	await wait(0.4)
+	check("the cross folds the task away", not Settings.task_open and hud._card.open == 0.0 and not hud._book_open and pings == 0)
 	hud.close_toast()
 	await tap(card + Vector2(330, 60))
 	check("where it was one can point again", pings == 1, "pings %d" % pings)
 	level.objective_changed.emit()
-	check("no dot without a new task", not hud._news)
-	hud._goal.text = "something old"
+	check("no dot without a new task", not hud._card.news)
+	hud._card.text = "something old"
 	level.objective_changed.emit()
-	check("a new task shows as a dot, not as a text", hud._news and not hud._sheet.visible)
-	await tap(card + Vector2(46, 47))
-	check("the compass shows it", hud._book_open and not hud._news and hud._note._pages[0][0] == "Task")
+	check("a new task shows as a dot, not as a text", hud._card.news and hud._card.open == 0.0)
+	await tap(compass)
+	check("the compass shows it", hud._book_open and not hud._card.news and hud._note.tab == "bulb" and hud._note.task == level.objective("orange"))
 	check("and offers to keep it on the screen", hud._note.pin.size.x > 0.0)
 	await tap(hud._note.pin.get_center())
 	await wait(0.4)
-	check("then it is back", Settings.task_open and hud._sheet.visible and not hud._book_open)
+	check("then it is back", Settings.task_open and hud._card.open == 1.0 and not hud._book_open)
+
+
+## The see-through hand: it goes away when you have done it, or with its cross, and never comes back.
+func first_steps() -> void:
+	Settings.lessons = []
+	Settings.tip_seen = false
+	level.clock = maxf(level.clock, 20.0)
+	await wait(1.0)
+	var f := hud.first
+	check("the first steps begin with walking", f._now == "walk" and f.cross != Vector2.INF, f._now)
+	level.me().move = Vector2.RIGHT
+	level.set_meta("bot", true) # as if a thumb held the stick
+	level.remove_meta("bot")
+	hud.controls._stick_id = 5
+	hud.controls._stick_home = Vector2(100, 500)
+	hud.controls._stick_at = Vector2(174, 500)
+	await wait(1.1)
+	hud.controls._stick_id = -1
+	check("who has walked is not told again", "walk" in Settings.lessons, str(Settings.lessons))
+	await wait(1.4)
+	check("then comes looking around", f._now == "look", f._now)
+	await tap(f.cross)
+	check("its cross closes it and nothing else", "look" in Settings.lessons and pings == 0 and not hud._book_open)
+	await wait(1.4)
+	check("then jumping", f._now == "jump", f._now)
+	level.me().jump_held = true
+	await wait(0.1)
+	level.me().jump_held = false
+	check("a jump ends it", "jump" in Settings.lessons)
+	await wait(1.6)
+	check("at last it shows the compass", f._now == "help", f._now)
+	await tap(hud._card.position + TaskCard.COMPASS)
+	await wait(0.2)
+	check("which opens the card and is known then", hud._book_open and "help" in Settings.lessons)
+	hud._book_open = false
+	level.me().teleport(level.parts.lever_a.global_position + Vector3(0, 0.05, 1.1))
+	await wait(1.4)
+	check("the hand button is shown when it lights up for the first time", f._now == "use", f._now + " " + hud.controls._label)
+	await tap(f.cross)
+	await wait(1.2)
+	check("and never again", f._now == "" and f.cross == Vector2.INF, f._now)
+	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
+	Settings.tip_seen = true
 
 
 func messages() -> void:
@@ -120,6 +182,20 @@ func messages() -> void:
 	await wait(0.15)
 	check("a new sentence does", hud._bubble_at.size.x > 0.0)
 	hud.close_bubble()
+
+
+## The AI has read its sign: the dot leads to the clues, not to the hint.
+func new_clue() -> void:
+	book("n", "coral", 2)
+	level.spoke.emit("coral", "My clues are behind your compass. Tap it!")
+	await wait(0.1)
+	check("clues of the AI show as a dot on the compass", hud._card.news)
+	await tap(hud._card.position + TaskCard.COMPASS)
+	check("which opens them", hud._book_open and hud._note.tab == "clue" and not hud._card.news, hud._note.tab)
+	await tap(hud._note.cross)
+	hud.close_bubble()
+	(level.notes["n"] as Board).free()
+	level.notes.erase("n")
 
 
 func signs() -> void:
@@ -215,12 +291,16 @@ func on_top_of_each_other() -> void:
 	book("a", "orange", 7)
 	book("b", "coral", 7)
 	hud._book_open = true
+	hud.turn_to("bulb")
 	await wait(0.4)
 	var n := hud._note
-	check("a long notebook fits on the screen with its button", n.pin.size.x > 0.0 and n.pin.end.y < hud.size.y - 4.0 and n.place.end.y < hud.size.y, "ends at %.0f of %.0f" % [n.place.end.y, hud.size.y])
+	check("the hint fits on the screen with its button", n.pin.size.x > 0.0 and n.pin.end.y < hud.size.y - 4.0 and n.place.end.y < hud.size.y, "ends at %.0f of %.0f" % [n.place.end.y, hud.size.y])
+	hud.turn_to("clue")
+	await wait(0.2)
+	check("many clues fit on the screen too", "clue" in n.tabs and n.place.end.y < hud.size.y and n.place.position.x >= 0.0 and n.place.end.x < hud.size.x - 100.0, "ends at %.0f of %.0f, %s" % [n.place.end.y, hud.size.y, n.place])
 	hud.say("A message over the notebook")
 	await wait(0.1)
-	await tap(hud._toast.position + Vector2(hud._toast.size.x - 27, hud._toast.size.y * 0.5))
+	await tap(hud._toast.position + Vector2(hud._toast.size.x - 28, hud._toast.size.y * 0.5 - 3.0))
 	check("the cross of a message closes the message, not the notebook under it", hud._toast_left <= 0.0 and hud._book_open)
 	hud._book_open = false
 	for id: String in ["a", "b"]:
@@ -278,6 +358,15 @@ func answers() -> void:
 	await ask_idea()
 	level.spoke.emit("coral", "Something it says often") # looked at at once, because it goes on talking by itself
 	check("an answer shows, even if you closed the same sentence before", hud._bubble == "Something it says often" and hud._bubble_left > 3.0)
+	hud.guide.stop()
+	await wait(0.4)
+	level.spoke.emit("coral", "Lift up please, then let go")
+	check("an idea you have asked for lights up in the world too", hud.guide.left > 1.0)
+	hud.guide.stop()
+	hud._asked = -99.0
+	await wait(0.4)
+	level.spoke.emit("coral", "Your turn! I wait for you")
+	check("what it says by itself gives nothing away", hud.guide.left <= 0.0)
 	hud._bubble_left = 0.0
 	Settings.bubbles = false
 	await ask_idea()

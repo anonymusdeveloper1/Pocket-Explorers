@@ -1,13 +1,13 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.6.2.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.7.0.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
 ## Basics
 
 - Godot 4.7.2, GDScript only, Mobile renderer (Vulkan on Android, Metal on iOS), landscape.
-- No plugins, no server, no account, no internet. About 57,000 lines including the tools.
+- No plugins, no server, no account, no internet. About 75,000 lines including the tools.
 - The host's phone decides every puzzle result. Each phone moves its own explorer.
 - Start scene: `scenes/main.tscn` with `scripts/main.gd`. Three autoloads: `Settings`, `Net`, `Sfx`.
 
@@ -19,7 +19,7 @@ The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 | `scripts/world` | terrain, props, camp, the level framework, one file per challenge, companion, test bot |
 | `scripts/bosses` | the animals at the end of each challenge, their bodies and what belongs to them |
 | `scripts/player` | movement and network smoothing (`player.gd`), looks and animation (`avatar.gd`), the six tools (`gear.gd`) |
-| `scripts/ui`, `scripts/fx` | screens, HUD, touch controls, note cards; particles and sound |
+| `scripts/ui`, `scripts/fx` | screens, everything on the screen while playing, touch controls; particles and sound |
 | `shaders` | terrain blocks, pixel water, waterfall, swaying leaves, light rays |
 | `tools` | tests and generators; not part of the exported game |
 
@@ -56,18 +56,22 @@ joins again from the same address gets in at once, also while the host still wai
   both phones (`Level._sync_part`), and `apply` turns the state into visuals.
 - **Joining late:** `Level._begin` sends all states, the stage, the clock and safe positions.
 - **Same layout on both phones:** the host sends one seed; everything else follows from it.
+- **Swapping explorers** in the camp: when both have chosen, CHANGE swaps them at once (`Net.swap`, the host does it for both).
+- **Leaving:** a host who closes the room says goodbye first (`Net._farewell`; the line stays open 0.3 seconds longer for it), and the
+  friend reads "Room closed". When the line breaks without that word, perhaps the phone was only asleep for a moment: then
+  the friend sees COME BACK, which joins the same room again.
 
 ## A challenge
 
 `Level` holds what every challenge needs: players, object sync, stages, falling and safe spots, pings,
-camera, notebook. `Trail` adds the usual frame of three rooms with gates. A challenge extends `Trail`:
+camera, clues. `Trail` adds the usual frame of three rooms with gates. A challenge extends `Trail`:
 
 | Function | Task |
 |---|---|
 | `_build()` | set `rooms`, choose layouts with `fresh("kind")`, build ground, machines, signs and decoration |
 | `puzzle_done(stage)` | is the puzzle of this stage done? Opens the gate. The frame's own `solved` also asks the boss |
 | `task(stage, who)` | the short line at the top of the screen |
-| `hint(who)` | the longer hint in the notebook |
+| `hint(who)` | the longer hint behind the compass |
 
 Creek Crossing is older and extends `Level` directly. To add a challenge, also list it in `WORLDS` and
 `_make_level` in `scripts/main.gd`, give it a picture `assets/ui/world_<id>.png`, a line in
@@ -75,8 +79,35 @@ Creek Crossing is older and extends `Level` directly. To add a challenge, also l
 "Boss fights".
 
 `Level.barrier` puts invisible walls behind rooms and around gates, so puzzles can't be climbed or
-jumped around. `Terrain` is a map of 1 m columns that becomes one mesh plus merged box colliders. `Vox`
-builds bevelled boxes, `Props` is the prop kit, `Glyphs` the seven symbols, `Atmosphere` light and sky.
+jumped around. `Terrain` is a map of 1 m columns that becomes meshes plus merged box colliders. `Vox`
+builds things of boxes, `Props` is the prop kit, `Glyphs` the seven symbols, `Atmosphere` light and sky.
+
+## How blocks look (since 0.7)
+
+- **Painted once, coloured by the world.** `tools/make_blocks.py` paints 22 materials (grass, slabs, rock, ice, planks, brass...),
+  four variants of each, into `assets/blocks/blocks.png`. A tile covers 2 x 2 metres and holds no colours: red says how light a
+  little square is, green how much of the second colour it has, blue and alpha which way it leans. So every world keeps its
+  own colours, and bevels catch the sun wherever it stands. `--preview <folder>` shows all materials without the game. After
+  changing it run `--import` once.
+- **The ground.** `Terrain.LOOK` says for each kind: colours, material, how far its soft cover hangs over an edge, and what grows
+  over what. The shader lays, turns and mirrors the tiles, and lets grass creep over slabs in little squares. Near the way,
+  that is two metres round flat floor, there are real cubes as well: hanging grass, slab ends, stones that stick out, clumps at the
+  foot of walls, icicles. Chance for looks comes from `_dice`, never from `level.rng`, or the puzzles would change.
+- **Trap:** what sticks out of walls is only for looks, and nothing else knows about it. Its stones once poked through the climbing
+  wall of Eagle Cliff, where a light stone means "hold on here". If a thing stands flat in front of a wall, add the place to
+  `Terrain.bare` before `build()`. `tools/poke_test.tscn` finds what was forgotten.
+- **Things.** A box is `[centre, size, colour]`, and if you like after that: does it glow, what it is made of, how much light its lower
+  end gets, which sides nobody sees. Without a material `Vox.stuff_of` guesses from the colour. Say it when it guesses wrong:
+  `"plain"` for painted things, `"wood"`, `"stone"`, `"metal"`, `"cloth"`, or any name in `Vox.LAYER`.
+- **Glowing colours keep their hue** (`Vox.shine`, and the same in the shader). Twice the light would turn orange into yellow and green
+  into white on the screen, but the colours say who may do what. So only the strongest part of a colour goes over the top.
+- **Signs in the world are pictures too:** `Glyphs.row(node, ["replay", ["text"]])` puts icons and words side by side, always turned to the
+  camera. `Knob.SIGNS` turns the captions of buttons into such rows (A, arrow, B), `Knob.way` makes the cap of a button an arrow.
+- **Light for phones.** Glowing boxes are part of the same mesh, so a thing is one draw call. The same list of boxes is only built once.
+  Small bevels are drawn by the shader. The ground, and plants where there are many, come in pieces, so only what is seen is drawn.
+  Things are drawn first, then the ground, then the water (`render_priority`): nothing hidden is painted.
+- **Look at it.** `res://tools/blocks_view.tscn -- <folder> [ground] [plants] [things] [mood]` takes pictures of everything side by side,
+  from the distance of the game and from 3 metres. `tools/look.sh` prints draw calls and triangles for any place in any world.
 
 ## Puzzles: rules first, visuals second
 
@@ -132,6 +163,8 @@ A challenge sets `rule`, `tools` and `look` in `_init`, and fills in `_puzzle`, 
 - **Moves on a wall:** 0 to 3 are Orange's steps (right, left, up, down), 4 to 7 Coral's, 8 to 15 their tools in
   the same directions, 16 and 17 letting go. The phone asks (`Level.ask_move`) with the block it moves from, the
   host checks the move with `Climb`, and both phones play the same animation from the new state.
+- **Nobody hangs inside of something:** `Crag._juts` says how far the thing on a block comes out of the wall, and `spot` puts the climber
+  in front of it. Until 0.6.2 Coral disappeared in the light stones of Sleeping Giant. `tools/cling_test.tscn` measures every block.
 - **Nobody loses hold by accident:** a move after which either explorer would hang on nothing is refused, and
   `Climb.why` says why.
 - **Layouts:** `tools/make_walls.js` (Node) searches them, because that is far faster than GDScript. It keeps only
@@ -237,12 +270,8 @@ The raw models come from Meshy (`tools/source_models/bosses`), `tools/build_boss
 ## Nothing goes through anything
 
 `Level._solidify` makes every decoration solid from the boxes it is built of, so a new prop needs no collision
-shape of its own. Layers: `SOLID` stops explorers and the camera, `UNSEEN` are invisible walls and `THIN` posts,
-which only stop explorers. `_clear_view` pulls the camera in when something is in the way.
-
-**Trap:** a wall that is higher than what you see of it belongs on `THIN`. Until 0.6.2 the unseen railing of the raft in
-Creek Crossing, the walls of the canals and seven more pushed the camera so close that the puzzle could not be seen. Bots
-don't notice such things. `tools/camera_test.tscn` finds them.
+shape of its own. Layers: `SOLID` is what you see and bump into, `UNSEEN` are invisible walls, `THIN` posts and walls that are
+higher than what you see of them. All three stop explorers.
 
 `Props.scatter` knows two special kinds. Grass and flowers are `soft`: you walk through them. Bushes and stones are
 `optional`: `_settle_plants` keeps each one only where it blocks no way and stands clear of gates, levers, buttons
@@ -251,19 +280,137 @@ and starting places. A world can refuse them for a stretch with `plant_fits`.
 **Trap:** without a window Godot forgets the places inside a `MultiMesh`. `scatter` therefore also writes them to the
 meta `places`. Until 0.6.1 that was missing, and all tests without a window ran in a world without solid plants.
 
+## The edge of the map (since 0.7)
+
+Until 0.6.2 one could walk up the hills beside the first room of Creek Crossing, wander about behind the scenery and not find
+back: every hill began with a step low enough to jump. Now:
+
+- **The way** (`Level.on_way`) is all flat ground that hangs together with a starting place or with something to use.
+  `_find_way` works it out from `walk_height`. Ground at another height has to be added with `way(x0, z0, x1, z1)`: ledges, the
+  upper bank of Creek Crossing, the islands of the canals.
+- **`_fence_in`** shuts the air over all other land near the way with unseen walls. Water stays open: who falls in comes back.
+  Hills at the edge begin with a step you can see is too high.
+- **The safe place** for coming back (`Player.safe_point`) is only ever on the way, and only where the explorer has also walked away
+  from again: that proves that nobody is stuck there. Behind a raft, a lift or a climbed wall it moves over at once.
+- **`_stray`** brings back whoever stands somewhere else for more than a second after all, and whoever is `wedged`: stuck in
+  a gap that is just as wide as an explorer, where neither the stick nor a jump helps. In a normal game it never has to;
+  `STRAY` in the log of a bot game means that ground is missing in `way`.
+- **`bring_back`** is the button in the pause menu: to the last safe place, pressed again to where the stage or the fight begins
+  (`_begin_at`). Once the gate of a stage is open or the boss is beaten, that would be a trap, because no wall, raft or door
+  takes anybody over a second time. Then it leads to the friend. A raft or cart that was left goes back to where it is boarded.
+
+**Trap:** layouts differ. The first version shut an island of the canals in one layout out of three. `tools/edge_test.tscn` takes
+`--seeds`, use several.
+
+## The camera (since 0.7)
+
+`scripts/world/eye.gd`. In every moment it has one wish (`_wish`): behind the explorer, a machine as a whole, a climbing wall, a
+fight, over the shoulder while aiming, a glance at something. The wish may jump, the camera never does: place, side, height and
+distance each follow like something with weight (`glide`), slowly right after a change, closely afterwards. A jump of the
+explorer does not move it.
+
+Nothing pushes it close to the explorer any more. Instead `scripts/world/see_through.gd` opens a soft round **window** in whatever
+stands between, and in what is right in front of the camera. It knows all things by the boxes they are built of. Shaders that can have a window
+come twice: `x.gdshader` and `x_open.gdshader` with `SEE_THROUGH` defined, both include `x.gdshaderinc`. `Vox.twin` finds the second
+one. It is only put on where a window is open, because `discard` costs phones time.
+
+- **Whole stay** the things in your own hands (`carrying`, `holding`) and what hovers right over you. Over the shoulder and in the pictures
+  of bosses there are no windows either.
+- **Letters** and pictures fade by half, and only those that hang in the window themselves. The pieces of a puzzle open one by one, small
+  things as a whole (`_kin`).
+- **A new round** of a puzzle builds new pieces. They are noticed by themselves (`node_added`) and get windows as well.
+
+**You are always in the picture.** A puzzle is shown as a whole, and the picture moves over as far as it takes to keep you in it
+(`_with_you`), also out from behind the stick and the buttons (`thumbs`). Where a high wall is in the way, the camera looks more steeply from above, at the same distance (`_steep`).
+
+A level can say: `camera_back` (where it stands), `camera_for` (a view of its own), `_lift`. A finger turns and tilts it with
+`turn_camera`. `eye.glance(at)` looks over at something and comes back.
+
+In a deep corner between hills the camera also swings a little to the side (`_step_aside`). Where a window opens into a hill, one
+looks into a dark room with a floor at the explorer's feet, not through the ground into the sky. There is one floor for every height
+of the way, made while the picture is still dark, and only the one at your feet shows (`_show_cellar`).
+
+**Trap:** something new that hides explorers and is not built with `Vox` gets no window.
+
+### When a phone is too slow
+
+`scripts/world/pace.gd` measures how long the pictures take. If they are too slow for two seconds, the world is drawn a step coarser
+(`scaling_3d_scale` 1.0, 0.85, 0.72, 0.6), menus and buttons stay sharp. It never gets finer again by itself, or it would swing to
+and fro; the next start of the game begins with the finest step. Only on phones; `tools/pace_test.tscn` tries it with invented times.
+
+## How the menus are built
+
+The rule: a child who can't read finds the way by the pictures. Every button has one, words are short, whole sentences are
+the exception. `scripts/main.gd` holds the screens, `scripts/ui` the pieces they are made of.
+
+- **Pictures by name:** `Icons.rect("camp", 48)`, or `Icons.draw(self, "camp", place, 48)` in a `_draw`. `tools/make_icons.py`
+  draws all symbols (`assets/ui/icons/*.svg`), so that outline, colours and light stay the same everywhere. Change them
+  there and look at them with `tools/icon_sheet.gd`, on light and dark ground and at 36 pixels.
+- **Painted pieces:** buttons, boards, tags, switches and the walkie-talkie lie in one picture, `assets/ui/kit.svg`, painted by
+  `tools/make_kit.py`, which also writes `kit_map.gd`. `KitBox` stretches them: as a style box, or `KitBox.stamp(...)` in a
+  `_draw`. One picture for everything keeps a menu at 30 to 120 draw calls.
+- **Ready-made parts:** `UI.button`, `UI.tile` (big picture, word below), `UI.board`, `UI.plate`, `UI.chip`, `UI.steps` (first this,
+  then that), `UI.toggle`, `UI.check_tile`, `UI.photo`; `UI.wink` for the one to tap next, `UI.shake` for no. `tools/kit_view.tscn`
+  shows them all on one screen.
+- **With the AI** nobody says that they are ready: robot, explorer, challenge, and the game begins (`_play_ai`, `_begin`).
+- **Sliding in** (`_enter`) only adds a way to the offsets and takes it off again. Never animate `position` to a number: when a
+  phone turns to landscape in that moment, the place itself changes.
+
+`tools/screens.sh <folder>` saves every screen and window at the size of a small and of a long phone and puts them on one sheet.
+`tools/menu_test.tscn` walks through all of them with a finger, `tools/menu_tour.tscn` does it slowly for a film.
+
 ## The challenge menu
 
 `scripts/ui/challenge_book.gd`. Its pictures are `assets/ui/photos/<world>_1` to `_3.webp`, one for each stage, and `_4`
 for the boss. Take them again with `tools/photos.sh [world ...]` after changing how a stage looks. `PHOTO` in
-`tools/boss_rules/<world>.gd` says from where the boss is seen.
+`tools/boss_rules/<world>.gd` says from where the boss is seen. The row below and the round pictures use the copies in
+`photos/small`: a big one takes 3 MB of memory, so only the one that shows and the next one are loaded. `pics` in `WORLDS`
+says what a challenge is about; `"bridge|hold"` means the photographed thing if there is one, else the symbol.
+`Settings.finished` remembers what was won.
 
-## What is written on the screen
+## What is on the screen while playing (since 0.7)
 
-`scripts/ui/hud.gd` holds the task card, messages, speech bubbles, signs and the notebook. `zones()` says in every moment
-what a finger can close or open, and `touch_controls.gd` asks it first. Only a short tap closes; a drag that starts on a
-message still steers or looks around. Anything new that shows text gets an entry there and a `UI.cross`, and a line in
-`tools/close_test.tscn`, which closes and reopens everything with a finger. What the player chose is kept in `Settings`;
-tests set `Settings.keep = false`, so they don't change it.
+The rule: pictures first, a few words below them, and the thing itself lights up in the world. `scripts/ui/hud.gd` puts it all together:
+
+| Piece | File |
+|---|---|
+| The task, the stages, the compass | `task_card.gd` |
+| Help: how it works, hint, clues; also every sign | `hint_card.gd`, `clue_text.gd` |
+| Messages | `toast.gd` |
+| The round buttons | `touch_controls.gd`, `round_key.gd` (all layers lie in `assets/ui/keys.svg`: one draw call for a button) |
+| The AI's menu | `toggle_ask` in `hud.gd`, `pic_tile.gd` |
+| The see-through hand of the first game | `first_steps.gd`, remembered in `Settings.lessons` |
+
+`zones()` says in every moment what a finger can close or open, and `touch_controls.gd` asks it first. Only a short tap
+closes; a drag that starts on a message still steers or looks around. Anything new that shows something gets an entry there,
+a cross, and a line in `tools/close_test.tscn`, which closes and reopens everything with a finger. What the player chose is kept
+in `Settings`; tests set `Settings.keep = false`, so they don't change it.
+
+`tools/hud_look.sh 1280x720 [moment ...]` takes pictures of all moments, `tools/hud_look.sh 1280x720 strips` of the help card in every stage.
+
+### Every sentence has pictures
+
+`scripts/ui/phrases.gd` is the phrase book: a rule is the sentence (with `*` for names and numbers), its pictures, the places it is about,
+and a short form for long hints. `PicRow` draws such a row. **A new sentence in a world, a boss or the companion needs a rule there**;
+`tools/phrase_test.tscn` reads all sentences out of the scripts and names those without one. `tools/phrase_view.tscn` shows all rows.
+
+The pictures are symbols (`assets/ui/icons`) or photographs of the real things (`assets/ui/things`). While a game runs, `Icons.draw`
+never waits for a file: a picture that is needed for the first time comes one or two frames later, and whoever wanted it draws again. `tools/things.sh [world or name ...]`
+takes the photographs again from the code that builds the things, about a minute for all: do that when their look has changed.
+
+### How it works: the strips
+
+For every stage and boss `assets/ui/how/<world>_<stage>_<n>.webp`, with the words in `scripts/ui/how.gd`. `tools/how/<world>.gd` sets up
+each moment in the real level, chooses the camera and adds the marks. `tools/how.sh <world> [1_2 ...]` takes them and shows them on
+one sheet, `tools/how.sh all` takes all of them.
+
+### What lights up
+
+`scripts/world/guide.gd`, on one phone only. `show(names, seconds)` marks parts by their name, or `mate`, `gate`, `gold`, `boss`, `idea` and others
+(see its head). `idea` is the next good move: from `Logic.solve` on another thread, at a boss from `boss.plan`, for loose crates from the
+companion's `_loads`. It works without a companion, and says one step only. Footsteps on the floor appear only when a free way leads
+there from where you stand. A new task is only marked by its place, never by its
+solution. While a card covers the upper half of the screen, the picture moves down (`eye.lower`), so nobody plays behind it. `tools/guide_test.tscn` does nothing but what lights up and must solve every puzzle that way.
 
 ## Touch controls
 
@@ -321,8 +468,11 @@ builds print `NO SOUND name` when a sound is missing.
 
 ## Tests
 
-Run them in Git Bash from the project folder. Set `BASE=<port>` to run several at once; Windows blocks
-some ports, 50000 to 61000 worked well. Long runs belong in a copy of the project without `build` and `.git`: every
+`tools/check.sh` runs all tests that need no window, a few at a time, one line for each (`PICK="edge|gate"` only some).
+The games between bots come on top of that.
+
+Run them in Git Bash from the project folder. Set `BASE=<port>` to run several at once, and `TEMP=<folder>` when another copy of
+the project runs the same tests, or both write into the same logs. Windows blocks some ports, 50000 to 61000 worked well. Long runs belong in a copy of the project without `build` and `.git`: every
 game reads the scripts when it starts, so an edit in between spoils the run. When many run at once, a game needs so long
 to start that the test gives up; then fewer at a time tell the truth.
 
@@ -334,7 +484,7 @@ to start that the test gives up; then fewer at a time tell the truth.
 | `py tools/freeze_test.py` | one phone freezes or dies, in the lobby, while loading and in play: who stays linked? |
 | `tools/takeover_test.sh` | a friend replaces the AI during a game, leaves, and the AI steps in |
 | `tools/camp_test.sh [world]` | back to camp and into another game |
-| `tools/replay_test.sh [world] [port] [times]` | PLAY AGAIN many times in a row: everybody starts at the beginning |
+| `tools/replay_test.sh [world] [port] [times]` | AGAIN many times in a row: everybody starts at the beginning |
 | `tools/late_friend_test.sh [port]` | a friend who joins when the result is already shown sees it too, and both have their buttons |
 | `tools/rejoin_boss_test.sh grove` | a friend drops out in the middle of a boss fight, comes back, and both win it |
 | `tools/rejoin_wall_test.sh falls` | a friend drops out while both hang on a wall and finds the same wall again |
@@ -367,18 +517,29 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/touch_test.tscn                             # taps and drags with one and two fingers
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
+"$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
 "$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first
 "$G" --headless --fixed-fps 60 --path . res://tools/rock_test.tscn -- swap4 0/2    # climbs every stored section for real, here the first half; with --alone it looks for ways up without help
 "$G" --headless --fixed-fps 60 --path . res://tools/fight_test.tscn              # hearts, helping up, starting over, ram and eagle
 "$G" --headless --fixed-fps 60 --path . res://tools/balloon_test.tscn            # the balloon takes the right one along
 "$G" --headless --fixed-fps 60 --path . res://tools/mate_test.tscn               # the AI waits at gates, gives ideas, and Pause fires no arrow
 "$G" --headless --path . res://tools/cost_test.tscn -- grove giant --why         # how long the scripts take in a fight, and which ones
-"$G" --headless --fixed-fps 60 --path . res://tools/gate_test.tscn               # the camera at every gate: nothing in the way, no jumps
-"$G" --headless --path . res://tools/camera_test.tscn -- creek                   # the camera on every place: only what you see may pull it in
+"$G" --headless --path . res://tools/edge_test.tscn -- creek --seeds 3,7 --list  # nobody can leave the map, tried step by step and jump by jump; --open is the control run
+"$G" --headless --fixed-fps 60 --path . res://tools/edge_test.tscn -- --walk 100 # the same with a real explorer who runs and jumps at the edge
+"$G" --headless --fixed-fps 60 --path . res://tools/back_test.tscn               # who is lost or stuck is brought back, in every situation, and never to where no way leads on
+"$G" --headless --fixed-fps 60 --path . res://tools/glide_test.tscn -- grove     # how the camera feels: no jolts, never close, while running and at every change
+"$G" --headless --fixed-fps 60 --path . res://tools/gate_test.tscn               # the camera at every gate, from three sides; --blind is the control run
+"$G" --headless --path . res://tools/camera_test.tscn -- creek                   # the camera on every place: what hides you has a window, you are in the picture and behind no button, and it stands in no wall; --long for a long phone
+"$G" --headless --fixed-fps 60 --path . res://tools/window_test.tscn             # what you hold stays whole, letters stay readable, new rounds have windows too
 "$G" --headless --fixed-fps 60 --path . res://tools/ride_test.tscn               # raft and carts: nobody is left behind, a hop does no harm, no maze is a trap
 "$G" --headless --path . res://tools/victory_view.tscn -- <folder>               # both explorers can be seen in the final picture; with a window it saves the pictures
 "$G" --headless --fixed-fps 60 --path . res://tools/room_test.tscn               # the third puzzle makes room for its boss, and is back after a restart
 "$G" --headless --path . res://tools/through_test.tscn -- cliff --list           # what explorers or the camera could go through
+"$G" --headless --path . res://tools/poke_test.tscn                              # does the ground poke through things that stand at a wall, or through a waterfall?
+"$G" --headless --path . res://tools/cling_test.tscn                             # climbers hang in front of holds, ice, leaves and stones, never inside them
+"$G" --headless --path . res://tools/pace_test.tscn                              # a slow phone gets a coarser picture
+"$G" --headless --fixed-fps 60 --path . res://tools/guide_test.tscn -- grove    # doing only what SHOW ME lights up solves every puzzle
+"$G" --headless --path . res://tools/phrase_test.tscn                            # every sentence has its pictures
 "$G" --headless --path . res://tools/think_test.tscn                             # how long the companion thinks after odd moves
 "$G" --headless --path . res://tools/hum_test.tscn -- creek cliff                # moving parts sound while they move, and only then
 uv run --no-project --with numpy python tools/check_audio.py                     # missing names, seams in loops, silence
@@ -403,6 +564,6 @@ After adding a script with a new `class_name`, run `"$G" --headless --path . --i
   (`XXXXXXXXXX` is a placeholder), then sign and install it on a Mac with Xcode. The text for the local
   network question is already in the preset.
 - **Download:** the Android app is offered under Releases on GitHub, only when the owner asks for it:
-  `gh release create v0.6.2 build/PocketExplorers.apk build/LICENSES.txt --target dev`. The link in the README always leads to
+  `gh release create v0.7.0 build/PocketExplorers.apk build/LICENSES.txt --target dev`. The link in the README always leads to
   the newest release, so the file has to keep its name. `tools/licences.gd` writes the licence texts that belong to it.
 - Raise `config/version` in `project.godot`, both version fields of each preset, and `Net.VERSION` if needed.

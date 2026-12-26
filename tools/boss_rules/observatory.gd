@@ -7,6 +7,8 @@ const SLEEPS := Vector3(72, 3.1, -11.2) ## her den, the fight is in the middle o
 const MODES := ["show", "live", "hunt", "back", "laugh", "caught", "sit", "free", "hit", "home", "asleep"]
 const ROUND := 27.0 ## enough: that one line can never do it is proven for every picture in `rules`
 ## name: [state of the boss (numbers after "+" count from now), Orange, Coral, who holds what, seconds, who is you]
+## The picture for the challenge book, see tools/boss_look.gd.
+const PHOTO := {"scene": "sit", "eye": Vector3(72.0, 4.2, 12.6), "at": Vector3(72.0, 2.45, 0.0), "orange": Vector3(69.8, 1, 5.6), "coral": Vector3(74.4, 1, 5.4), "fov": 36.0}
 const SCENES := {
 	"still": [{"mode": "still"}, Vector3(69, 1, 0), Vector3(74, 1, 2), {}, 0.6, "orange"],
 	"roar": [{"mode": "enter"}, Vector3(64, 1, 1), Vector3(65, 1, -1), {}, 1.75, "orange"],

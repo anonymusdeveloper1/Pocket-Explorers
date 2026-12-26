@@ -10,9 +10,11 @@ var sfx := 0.85
 var vibration := true
 var left_handed := false
 var task_open := true ## the task stays on the screen; closed, it waits in the compass
-var tip_seen := false ## nobody has to be told twice where the notebook is
+var tip_seen := false ## nobody has to be told twice where the help is
 var signs := true ## signs open by themselves when you stand near them
 var bubbles := true ## you see what the AI says
+var finished: Array = [] ## the challenges you have won before
+var lessons: Array = [] ## the first steps you have done once: walk, look, jump... (FirstSteps)
 var keep := true ## tests switch this off, so they don't change what the player chose
 
 
@@ -27,6 +29,8 @@ func _ready() -> void:
 		tip_seen = cfg.get_value("screen", "tip_seen", tip_seen)
 		signs = cfg.get_value("screen", "signs", signs)
 		bubbles = cfg.get_value("screen", "bubbles", bubbles)
+		finished = cfg.get_value("play", "finished", finished)
+		lessons = cfg.get_value("play", "lessons", lessons)
 
 
 func save() -> void:
@@ -39,9 +43,17 @@ func save() -> void:
 	cfg.set_value("screen", "tip_seen", tip_seen)
 	cfg.set_value("screen", "signs", signs)
 	cfg.set_value("screen", "bubbles", bubbles)
+	cfg.set_value("play", "finished", finished)
+	cfg.set_value("play", "lessons", lessons)
 	if keep:
 		cfg.save(PATH)
 	changed.emit()
+
+
+func finish(world: String) -> void:
+	if not world in finished:
+		finished.append(world)
+		save()
 
 
 func buzz(ms := 25) -> void:

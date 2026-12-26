@@ -170,7 +170,7 @@ func _coast() -> void:
 			t.put(x, z, 2 + int((-8 - z) * 0.8) + r.randi_range(0, 1), "grass" if r.randf() > 0.1 else "stone")
 	for x in range(-8, 0):
 		for z in range(-8, 7):
-			t.put(x, z, 1 + mini(-1 - x, 3) + r.randi_range(0, 1) if x < -2 else 1, "grass" if x < -2 else "sand")
+			t.put(x, z, 2 + mini(-1 - x, 3) + r.randi_range(0, 1) if x < -2 else 1, "grass" if x < -2 else "sand")
 	for i in 44: # rocks in the sea
 		var x := r.randi_range(-6, 92)
 		var z := r.randi_range(10, 18)
@@ -185,7 +185,7 @@ func _coast() -> void:
 	# the lighthouse itself, behind the last room
 	var b := []
 	for i in 9:
-		b.append([Vector3(0, 0.8 + i * 1.3, 0), Vector3(4.2 - i * 0.16, 1.3, 4.2 - i * 0.16), Color(0.90, 0.24, 0.24) if i % 2 else Color(0.98, 0.96, 0.92)])
+		b.append([Vector3(0, 0.8 + i * 1.3, 0), Vector3(4.2 - i * 0.16, 1.3, 4.2 - i * 0.16), Color(0.90, 0.26, 0.24) if i % 2 else Color(0.98, 0.95, 0.90), false, "flags"])
 	b.append([Vector3(0, 12.3, 0), Vector3(4.2, 0.4, 4.2), Color(0.98, 0.96, 0.92)])
 	b.append([Vector3(0, 1.3, 2.1), Vector3(1.1, 1.9, 0.2), Props.WOOD])
 	var tower := Vox.node(b, 0.06)

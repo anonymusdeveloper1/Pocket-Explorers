@@ -193,7 +193,7 @@ func _look() -> void:
 	e.append([Vector3(0, 2.66, 0), Vector3(2.5, 0.12, 0.12), Props.GREY_D])
 	e.append([Vector3(0, 2.66, 0), Vector3(0.12, 0.12, 2.3), Props.GREY_D])
 	e.append([Vector3(0, 2.86, 0), Vector3(0.44, 0.34, 0.44), Props.GREY])
-	_veil = Vox.solid().duplicate()
+	_veil = Vox.veil()
 	_top = Vox.node(e, 0.06, _veil)
 	_body.add_child(_top)
 	_flame = Node3D.new()

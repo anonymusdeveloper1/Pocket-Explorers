@@ -6,7 +6,7 @@ extends Node
 
 var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
-const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [32.6, 2.2]}
+const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
 
 func _ready() -> void:
@@ -57,6 +57,10 @@ func _pose(lv: Level, w: String, k: int) -> void:
 			return
 		await _cliff(lv, 1 if k == 0 else 4)
 		return
+	if w == "grove" and k == 1: # half of the stones are known already
+		for id: String in ["stones_a", "stones_b"]:
+			var f: Machines2.StoneField = lv.parts[id]
+			lv.set_state(id, {"s": range(f.f().cfg.loose.size()).map(func(i): return 1 + int(f.f().cfg.loose[i]) if (i * 7) % 5 < 3 else 0)})
 	for id: String in ["wall_a", "wall_b"] if lv is Ascent else []: # nobody keeps hanging there
 		lv.set_state(id, {"on": [false, false], "round": 0, "s": lv.parts[id].rounds[0].start(), "won": 0, "m": -1})
 	if m and not (m is Machines2.StoneField or m is Machines.Canal or m is Floodworks.ShiftTank):
@@ -73,6 +77,18 @@ func _pose(lv: Level, w: String, k: int) -> void:
 			return
 		m.state.merge({"round": r, "s": s, "won": 0}, true)
 		m.apply({}, true)
+	if m is Machines.TwinCarts: # both are riding, and both fields are to be seen
+		await wait(0.3)
+		for i in 2:
+			var p: Player = lv.players[["orange", "coral"][i]]
+			p.teleport((m as Machines.TwinCarts).platform_n(i).global_position + Vector3(0, 0.05, 0))
+			p.facing = 0.5 - i
+		await wait(0.6)
+		lv.set_process(false)
+		lv.cam.fov = 44.0
+		lv.cam.global_position = m.global_position + Vector3(13.5, 13.0, 24.5)
+		lv.cam.look_at(m.global_position + Vector3(13.5, -0.6, 6.0))
+		return
 	var x := 0.0
 	var z := 0.0
 	if SPOTS.has(w + str(k)):

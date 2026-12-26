@@ -23,6 +23,7 @@ func _build() -> void:
 	floor_room(2, -8, 7, "moss")
 	terrain.fill(28, -8, 31, 7, 1, "moss")
 	terrain.fill(43, -8, 46, 7, 1, "moss")
+	way(43, -8, 46, 7) # the bank between the two ponds
 	terrain.fill(62, -8, 67, 7, 1, "moss")
 	for k in 3:
 		close_room(k, -8, 7)
@@ -156,8 +157,21 @@ func hint(who: String) -> String:
 	return ["Work from the top row down. If a cap is dark, the one straight below it can fix it without touching the rows above.", "If a stone shows 1 and you know one loose neighbour, all its other neighbours hold. Compare two stones that share neighbours.", "Park a blossom in a crossing, turn the other ring, then bring it back. That swaps what each ring carries."][mini(stage, 2)]
 
 
+const CAPS: Array[Color] = [Color(0.30, 0.92, 0.85), Color(0.78, 0.45, 1.0), Color(1.0, 0.55, 0.75)]
+
+
+## A mushroom one metre high: a cap in steps with glowing dots, pale gills below it.
+func _mushroom(c: Color) -> Mesh:
+	var pale := Color(0.80, 0.76, 0.88)
+	return Vox.mesh([[Vector3(0, 0.12, 0), Vector3(0.36, 0.24, 0.36), pale.darkened(0.12), false, "plain", 0.6], [Vector3(0, 0.55, 0), Vector3(0.26, 0.86, 0.26), pale, false, "plain", 0.75],
+		[Vector3(0, 0.95, 0), Vector3(1.0, 0.08, 1.0), pale.lerp(c, 0.45), false, "plain"], [Vector3(0, 1.07, 0), Vector3(1.26, 0.20, 0.96), c.darkened(0.28), false, "plain", 0.75], [Vector3(0, 1.075, 0), Vector3(0.96, 0.20, 1.26), c.darkened(0.25), false, "plain", 0.75],
+		[Vector3(0, 1.22, 0), Vector3(0.90, 0.18, 0.90), c.darkened(0.12), false, "plain"], [Vector3(0.02, 1.34, -0.02), Vector3(0.50, 0.12, 0.50), c.darkened(0.02), false, "plain"],
+		[Vector3(0.27, 1.32, 0.22), Vector3(0.18, 0.06, 0.18), c, true], [Vector3(-0.30, 1.32, 0.12), Vector3(0.12, 0.05, 0.12), c, true], [Vector3(-0.22, 1.10, 0.62), Vector3(0.20, 0.10, 0.06), c, true], [Vector3(0.62, 1.09, -0.12), Vector3(0.06, 0.10, 0.18), c, true]], 0.035)
+
+
 func _wood() -> void:
 	var t := terrain
+	leaves = [Color(0.08, 0.24, 0.36), Color(0.13, 0.46, 0.52), Color(0.42, 0.82, 0.76)]
 	finish_ground(-8, 7, "moss")
 	var r := RandomNumberGenerator.new()
 	r.seed = 88
@@ -168,7 +182,7 @@ func _wood() -> void:
 			t.put(x, z, 3 + int((-8 - z) * 0.7) + r.randi_range(0, 1), "moss")
 	for x in range(-8, 0):
 		for z in range(-8, 7):
-			t.put(x, z, 1 if x >= -2 else 2 + mini(-3 - x, 3) + r.randi_range(0, 1), "moss")
+			t.put(x, z, 1 if x >= -2 else 3 + mini(-3 - x, 3) + r.randi_range(0, 1), "moss")
 	for i in 30:
 		t.put(r.randi_range(-6, 104), r.randi_range(9, 16), r.randi_range(0, 1), "dark")
 	t.build()
@@ -177,22 +191,25 @@ func _wood() -> void:
 	wm.set_shader_parameter("deep", Color(0.05, 0.12, 0.34))
 	wm.set_shader_parameter("mid", Color(0.10, 0.26, 0.52))
 	wm.set_shader_parameter("light", Color(0.30, 0.80, 0.88))
+	var caps := [[], [], []]
 	for i in 110: # giant and small mushrooms
 		var x := r.randf_range(-6, 104)
 		var big := i % 3 == 0
 		var z := r.randf_range(-13, -9) if big else r.randf_range(-7.6, 6.4)
 		if not big and (busy(x, z) or t.height(x, z) != 1.0 or absf(z) < 5.6):
 			continue
-		var c: Color = [Color(0.30, 0.92, 0.85), Color(0.78, 0.45, 1.0), Color(1.0, 0.55, 0.75)][i % 3 if not big else r.randi() % 3]
+		var hue: int = i % 3 if not big else r.randi() % 3
 		var s := r.randf_range(2.6, 4.4) if big else r.randf_range(0.5, 0.9)
-		var n := Vox.node([[Vector3(0, 0.5, 0), Vector3(0.28, 1.0, 0.28), Color(0.80, 0.76, 0.88)], [Vector3(0, 1.05, 0), Vector3(1.2, 0.24, 1.2), c.darkened(0.25)], [Vector3(0, 1.22, 0), Vector3(0.86, 0.2, 0.86), c.darkened(0.1)], [Vector3(0.25, 1.30, 0.2), Vector3(0.2, 0.12, 0.2), c, true], [Vector3(-0.28, 1.20, 0.34), Vector3(0.2, 0.12, 0.2), c, true]], 0.03)
-		if not big and x > 69.0 and (z > 5.0 or x > 75.0): # room for the snail, and for running along in front of her
+		if not big and x > 69.0 and (z > 5.0 or x > 75.0) and x < 96.0: # room for the snail, and for running along in front of her
 			continue
-		n.position = Vector3(x, t.height(x, z), z)
-		n.scale = Vector3.ONE * s
-		add_child(n)
+		var at := Vector3(x, t.height(x, z), z)
+		caps[hue].append(Transform3D(Basis(Vector3.UP, x * 7.0).scaled(Vector3.ONE * s), at))
 		if big and i % 6 == 0:
-			add_child(Props.light(n.position + Vector3(0, 3.0, 2.0), c, 1.8, 9.0))
+			add_child(Props.light(at + Vector3(0, 3.0, 2.0), CAPS[hue], 1.8, 9.0))
+	for q: Array in [[97.4, -6.6, 1.7, 0], [98.6, -7.2, 0.9, 1], [104.6, -6.4, 2.1, 1], [103.2, -7.1, 1.0, 2], [105.0, 5.4, 1.5, 2], [103.8, 6.2, 0.8, 0]]: # and some behind the last gate
+		caps[q[3]].append(Transform3D(Basis(Vector3.UP, q[0]).scaled(Vector3.ONE * float(q[2])), Vector3(q[0], 1, q[1])))
+	for i in 3:
+		Props.scatter(self, _mushroom(CAPS[i]), caps[i])
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(25.2, 1, 5.6), Vector3(29.4, 1, 5.6), Vector3(44.4, 1, -6.8), Vector3(65.4, 1, -6.6), Vector3(69.6, 1, 5.6), Vector3(93.2, 1, -6.8)])
 	trees([[8.0, -10.0, 1.2], [20.0, -10.2], [44.6, -10.0], [64.0, -10.4, 1.2], [76.0, -10.0], [90.0, -10.2], [99.0, -4.0]])
 	for x: float in [12.0, 38.0, 58.0, 82.0]:

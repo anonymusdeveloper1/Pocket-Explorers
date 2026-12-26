@@ -154,10 +154,10 @@ static func mist(width: float) -> CPUParticles3D:
 static func motes(area: Vector3, amount := 40) -> CPUParticles3D:
 	var p := emitter({"size": 0.06, "glow": true, "once": false, "amount": amount, "life": 6.0, "speed": 0.35, "spread": 180.0, "gravity": 0.03, "box": area, "colors": [Color(1, 0.95, 0.6), Color(0.85, 1, 0.7)], "shape": [Vector2(0, 0), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(1, 0)]})
 	p.preprocess = 6.0
-	return p
+	return shy(p, 2.5, 5.0)
 
 
 static func leaves(area: Vector3) -> CPUParticles3D:
 	var p := emitter({"size": 0.11, "once": false, "amount": 16, "life": 7.0, "speed": 0.7, "spread": 60.0, "dir": Vector3(1, -0.4, 0.3), "gravity": -0.25, "box": area, "colors": [Color(0.62, 0.82, 0.2), Color(0.95, 0.75, 0.2)], "shape": [Vector2(0, 0), Vector2(0.1, 1), Vector2(0.9, 1), Vector2(1, 0)]})
 	p.preprocess = 7.0
-	return p
+	return shy(p, 2.5, 5.0)

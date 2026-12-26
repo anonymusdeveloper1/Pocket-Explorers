@@ -26,6 +26,8 @@ class Shift extends Logic:
 
 class ShiftTank extends Machine:
 	var _bars: Array[MeshInstance3D] = []
+	var _tags: Array[Label3D] = []
+	const UNIT := 0.62
 	func _ready() -> void:
 		for k in 2:
 			var x := -4.6 if k == 0 else 4.6
@@ -37,12 +39,21 @@ class ShiftTank extends Machine:
 			w.material_override = Vox.glow(Color(0.10, 0.58, 0.92), 0.4)
 			add_child(w)
 			_bars.append(w)
+			var marks := []
+			for q in logic().cfg.water: # one notch for every unit, and how many there are
+				marks.append([Vector3(x - 0.36, 0.2 + (q + 1) * UNIT, 0.54), Vector3(0.36, 0.06, 0.08), Props.CREAM])
+			add_child(Vox.node(marks, 0.0))
+			var l := Glyphs.label("", 0.8, Color(0.75, 0.93, 1.0))
+			l.position = Vector3(x, 3.35, 0.3)
+			add_child(l)
+			_tags.append(l)
 			body(Vector3(1.4, 2.8, 1.3), Vector3(x, 1.4, 0))
 		add_child(Vox.node([[Vector3(0, 0.35, -0.3), Vector3(8.0, 0.3, 0.3), Props.TEAL]], 0.03))
 	func _show(_old: Array, _instant: bool) -> void:
 		for k in 2:
 			var v: int = state.s[0] if k == 0 else logic().cfg.water - state.s[0]
-			var h := maxf(v * 0.62, 0.05)
+			var h := maxf(v * UNIT, 0.05)
+			_tags[k].text = str(v)
 			_bars[k].scale.y = h
 			_bars[k].position = Vector3(-4.6 if k == 0 else 4.6, 0.2 + h * 0.5, 0)
 	func move_time() -> float: return 0.3
@@ -67,6 +78,13 @@ func _build() -> void:
 	terrain.fill(27, -8, 32, 7, 1, "path") # joins the first two islands
 	terrain.fill(66, -8, 72, 7, 1, "path")
 	Machines.Canal.ground(terrain, 31, canals)
+	for n in 8: # the islands between the canals
+		var c := Machines.Canal.island(n)
+		way(31 + int(c.x - 2.5), int(c.y - 2.5), 31 + int(c.x + 2.5), int(c.y + 2.5))
+	for e: Array in canals.cfg.edges: # stone paths, open when their basin is low
+		if e[2] >= 0 and e[3] == 0:
+			var r := Machines.Canal.rect(e)
+			way(31 + int(r.position.x), int(r.position.y), 31 + int(r.end.x), int(r.end.y))
 	for k in 3:
 		close_room(k, -8, 7)
 	_first_room()
@@ -227,9 +245,10 @@ func _valley() -> void:
 			t.put(x, z, 6 if fall else h, "dark" if fall else ("grass" if grass else "stone"))
 	for x in range(-8, 0):
 		for z in range(-8, 8):
-			t.put(x, z, 1 if x >= -1 else 2 + mini(-2 - x, 3) + r.randi_range(0, 1), "path" if x >= -1 else "grass")
+			t.put(x, z, 1 if x >= -1 else 3 + mini(-2 - x, 3) + r.randi_range(0, 1), "path" if x >= -1 else "grass")
 	for i in 40:
 		t.put(r.randi_range(-6, 110), r.randi_range(9, 16), r.randi_range(0, 1), "stone")
+	t.bare.append(Rect2(ValveLock.WEST - 0.5, ValveLock.POOL_Z, ValveLock.EAST - ValveLock.WEST + 1.0, -1.5 - ValveLock.POOL_Z)) # the lock has edges of its own
 	t.build()
 	ValveLock.river(t, Rect2(-40, -30, 220, 70), Vector3(0.7, 0, 0.1))
 	for k in range(0, 4): # two more fall into the canal
@@ -244,6 +263,10 @@ func _valley() -> void:
 			w.scale.y = 0.62
 			w.position.y = 4.1
 			add_child(w)
+		var top := Props.waterfall(3.9, 7.1) # the brook that comes down there
+		top.rotation.x = -PI / 2
+		top.position = Vector3(w.position.x, 6.05, -11.5)
+		add_child(top)
 	lanterns([Vector3(1.2, 1, -6.8), Vector3(24.4, 1, 5.6), Vector3(24.4, 1, -6.6), Vector3(28.4, 1, 5.8), Vector3(70.4, 1, -6.6), Vector3(70.4, 1, 5.6), Vector3(74.6, 1, -6.8), Vector3(99.6, 1, -6.8), Vector3(102.7, 1, 2.9), Vector3(136.8, 1, 5.4)])
 	trees([[5.0, -9.8], [18.4, -10.2, 1.1], [31.0, -9.8], [45.0, -10.2, 1.2], [56.0, -10.0], [66.0, -9.8], [80.0, -10.0], [93.0, -10.2], [142.0, -4.6], [146.4, -4.8]]) # none in front of the last picture
 	Camp.decorate(self, t, Rect2(-8, -14, 156, 21), 0.3, 52, busy)

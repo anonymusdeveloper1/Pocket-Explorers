@@ -20,8 +20,8 @@ texts: [LICENSES.txt](https://github.com/anonymusdeveloper1/Pocket-Explorers/rel
 - [Guide for AI agents](AGENTS.md): what the game is about, the owner's rules, and how to work on it
 
 ## Play it on this PC
-Start the game twice: create a room in one window and type the code in the other. Or create a room
-and press PLAY WITH AI. Keys: WASD move and climb, Space jump, E use/hold, F tool (hold to aim), N notebook, T companion menu,
+Start the game twice: create a room in one window and type the code in the other. Or press PLAY WITH AI
+on the first screen. Keys: WASD move and climb, Space jump, E use/hold, F tool (hold to aim), N help, T companion menu,
 Q ping, click things to point at them, Esc pause.
 
 ## The AI companion

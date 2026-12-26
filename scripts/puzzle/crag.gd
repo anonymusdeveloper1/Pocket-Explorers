@@ -55,7 +55,7 @@ func hanging(who: String) -> bool: return on(who) and not pitch().ledge(cell(who
 
 # --- Places --------------------------------------------------------------------------
 
-## Where an explorer in cell i of pitch r stands or hangs.
+## Where an explorer in cell i of pitch r stands or hangs: always in front of what carries them there.
 func spot(r: int, i: int) -> Vector3:
 	var l := pitch(r)
 	var c := Climb.at(i)
@@ -65,7 +65,18 @@ func spot(r: int, i: int) -> Vector3:
 		return Vector3(x, _bottom[r], z + 0.9)
 	if c.y == l.h - 1:
 		return Vector3(x, _bottom[r + 1], z - 1.1)
-	return Vector3(x, _bottom[r] + c.y * S + 0.04, z + 0.46)
+	return Vector3(x, _bottom[r] + c.y * S + 0.04, z + 0.46 + _juts(l, i))
+
+
+## How much further than an ordinary hold the thing on this block comes out of the wall.
+func _juts(l: Climb, i: int) -> float:
+	match l.g[i]:
+		"r": return 0.16
+		"w": return 0.16
+		"s", "t": return 0.34
+	if kind == "clock" and l.wheel_of[i] >= 0:
+		return 0.40
+	return 0.31 if kind == "tree" and l.num[i] in range(0, 6) else 0.0
 
 
 ## Middle of the block on the wall face.
@@ -227,9 +238,16 @@ func host_use(who: String, down: bool) -> void:
 		o[idx(who)] = true
 		level.set_state(id, {"on": o, "m": -1})
 	elif cell(who) < W:
-		level.set_state(id, {"s": logic().start(), "m": -2, "c": state.c + 1})
+		again()
 	else:
 		tap(who, 16 + idx(who))
+
+
+## Host: this part of the wall from its beginning.
+func again() -> void:
+	if not solved() and state.get("won", 0) <= state.round:
+		_wait.clear()
+		level.set_state(id, {"s": logic().start(), "m": -2, "c": state.c + 1})
 
 
 ## The stick asks for a step in direction d.
@@ -657,7 +675,7 @@ func _hold(b: Array, c: Vector3, rnd: RandomNumberGenerator) -> void:
 				b.append([c + Vector3(s * 0.40, 0.38, 0.20), Vector3(0.14, 0.18, 0.28), h.darkened(0.15)])
 			b.append([c + Vector3(0, -0.52, 0.26), Vector3(0.70, 0.12, 0.26), h.darkened(0.1)])
 		"tree": # shelf mushrooms
-			b.append([c + Vector3(side, 0.36, 0.34), Vector3(0.86, 0.16, 0.44), h])
+			b.append([c + Vector3(side, 0.36, 0.30), Vector3(0.86, 0.16, 0.36), h])
 			b.append([c + Vector3(side, 0.45, 0.28), Vector3(0.56, 0.10, 0.30), h.lightened(0.25)])
 			b.append([c + Vector3(-side, -0.52, 0.28), Vector3(0.60, 0.14, 0.34), h.darkened(0.12)])
 		_:
@@ -754,7 +772,7 @@ func _dress_falls(r: int, l: Climb) -> void:
 		w.mesh = q
 		w.material_override = mat
 		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		d.water[l.num[i]] = _child(w, at + Vector3(0, 0, 0.17))
+		d.water[l.num[i]] = _child(w, at + Vector3(0, 0, 0.235)) # the blocks behind it come out up to 0.22
 		var ice := Vox.node([[Vector3(0, 0, 0.24), Vector3(1.22, 1.42, 0.24), ICE.darkened(0.12), true], [Vector3(0, 0.36, 0.42), Vector3(0.96, 0.24, 0.36), Color(0.95, 0.99, 1.0)], [Vector3(0, -0.50, 0.40), Vector3(0.80, 0.20, 0.30), Color(0.95, 0.99, 1.0)], [Vector3(0.3, 0.02, 0.36), Vector3(0.26, 0.5, 0.12), Color(0.86, 0.97, 1.0)]], 0.04)
 		d.ice[l.num[i]] = _child(ice, at)
 		var t := Glyphs.label("", 0.5, Color(0.10, 0.30, 0.55))
@@ -838,8 +856,8 @@ func _dress_tree(r: int, l: Climb) -> void:
 			var leaf := Node3D.new()
 			var g := Color(0.42, 0.72, 0.20)
 			leaf.add_child(Vox.node([[Vector3(0, 0, 0.36), Vector3(1.10, 0.12, 0.62), g], [Vector3(0, 0.03, 0.62), Vector3(0.70, 0.11, 0.30), g.lightened(0.12)], [Vector3(0, 0.07, 0.34), Vector3(0.12, 0.08, 0.74), c, true], [Vector3(0.0, 0.0, 0.70), Vector3(0.9, 0.10, 0.10), c, true]], 0.02))
-			_sign(SIGNS.tree[q % 3], 0.40, Vector3(0, -0.34, 0.24), leaf)
-			leaf.add_child(Vox.node([[Vector3(0, -0.34, 0.16), Vector3(0.60, 0.60, 0.12), Color(0.16, 0.13, 0.14)]], 0.02))
+			_sign(SIGNS.tree[q % 3], 0.40, Vector3(0, -0.34, 0.28), leaf)
+			leaf.add_child(Vox.node([[Vector3(0, -0.34, 0.18), Vector3(0.60, 0.60, 0.16), Color(0.16, 0.13, 0.14)]], 0.02))
 			_child(leaf, at + Vector3(0, 0.36, 0))
 			d.leaves.append([leaf, i])
 	_nodes[r] = d
@@ -855,7 +873,7 @@ func _dress_giant(r: int, l: Climb) -> void:
 			"S", "T":
 				var k := 0 if l.g[i] == "S" else 1
 				var g := Vox.node([[Vector3(0, 0, 0.30), Vector3(0.46, 0.90, 0.30), Color.WHITE], [Vector3(0, 0, 0.32), Vector3(0.76, 0.46, 0.26), Color.WHITE]], 0.03)
-				_child(Vox.node([[Vector3(0, 0, 0.10), Vector3(1.24, 1.24, 0.20), Color(0.25, 0.26, 0.28)]], 0.04), at)
+				_child(Vox.node([[Vector3(0, 0, 0.12), Vector3(1.24, 1.24, 0.24), Color(0.25, 0.26, 0.28)]], 0.04), at)
 				_child(g, at)
 				var holder := _child(Node3D.new(), at)
 				_sign(SIGNS.giant[k], 0.34, Vector3(0.46, 0.46, 0.24), holder)
@@ -863,7 +881,7 @@ func _dress_giant(r: int, l: Climb) -> void:
 			"s", "t":
 				var k := 0 if l.g[i] == "s" else 1
 				var c: Color = Glyphs.COLORS[SIGNS.giant[k]]
-				_child(Vox.node([[Vector3(0, 0, 0.11), Vector3(1.28, 1.28, 0.14), Color(0.22, 0.23, 0.26)], [Vector3(0, 0, 0.17), Vector3(1.04, 1.04, 0.08), Color(0.30, 0.31, 0.34)]], 0.03), at)
+				_child(Vox.node([[Vector3(0, 0, 0.12), Vector3(1.28, 1.28, 0.24), Color(0.22, 0.23, 0.26)], [Vector3(0, 0, 0.22), Vector3(1.04, 1.04, 0.10), Color(0.30, 0.31, 0.34)]], 0.03), at)
 				var n := Node3D.new()
 				n.add_child(Vox.node([[Vector3(0, 0, 0), Vector3(1.02, 1.30, 0.50), Color(0.78, 0.76, 0.66)], [Vector3(0, 0.36, 0.22), Vector3(1.10, 0.24, 0.26), Color(0.93, 0.90, 0.78)], [Vector3(0, -0.5, 0.2), Vector3(1.10, 0.2, 0.24), Color(0.93, 0.90, 0.78)], [Vector3(0.5, 0, 0.1), Vector3(0.08, 0.9, 0.4), c, true], [Vector3(-0.5, 0, 0.1), Vector3(0.08, 0.9, 0.4), c, true]], 0.04))
 				_sign(SIGNS.giant[k], 0.42, Vector3(0, -0.08, 0.27), n)

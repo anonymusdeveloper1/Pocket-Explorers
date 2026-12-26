@@ -9,6 +9,8 @@ var cam: Camera3D
 var _view := "home"
 var _t := 0.0
 var _look := Vector3.ZERO
+var _cam_v := Vector3.ZERO
+var _look_v := Vector3.ZERO
 var _emote_wait := 3.0
 
 const VIEWS := {
@@ -57,9 +59,8 @@ func _ground() -> void:
 	for z in range(-6, 3):
 		for x in range(-13, -8):
 			t.put(x, z, 3 + (1 if x < -10 else 0) + (1 if (x + z) % 3 == 0 else 0) - (1 if z > 0 else 0))
-	for p: Vector2i in [Vector2i(-7, -6), Vector2i(-7, -5), Vector2i(-6, -6)]:
+	for p: Vector2i in [Vector2i(-7, -6), Vector2i(-6, -6)]:
 		t.put(p.x, p.y, 2, "path")
-	t.paint(-2, 3, 2, 9, "path")
 	# far islands with waterfalls across the lake
 	var r := RandomNumberGenerator.new()
 	r.seed = 4
@@ -83,6 +84,13 @@ func _ground() -> void:
 		add_child(m)
 
 
+func _at(n: Node3D, at: Vector3, turn := 0.0, size := 1.0) -> Node3D:
+	n.position = at
+	n.rotation.y = turn
+	n.scale *= size
+	return n
+
+
 func _props() -> void:
 	var tent := Props.tent()
 	tent.position = Vector3(-0.2, 1, -3.9)
@@ -100,10 +108,36 @@ func _props() -> void:
 		bench.scale = Vector3.ONE * 0.8
 		add_child(bench)
 	var arch := Props.arch()
-	arch.position = Vector3(-6.3, 2.0, -6.2)
+	arch.position = Vector3(-6.3, 2.0, -5.72)
 	arch.scale = Vector3.ONE * 0.62
 	add_child(arch)
-	for l: Vector3 in [Vector3(-7.3, 1, -3.2), Vector3(6.6, 1, -2.2), Vector3(-4.5, 1, -5.3)]:
+	for d in Props.gate_doors():
+		d.scale = Vector3.ONE * 0.62
+		d.position = arch.position
+		add_child(d)
+	var steps := []
+	for i in 4: # stairs up to the golden gate
+		var h := 1.0 - i * 0.25
+		steps.append([Vector3(-6.2 + i * 0.12, 1.0 + h * 0.5, -4.72 + i * 0.44), Vector3(2.5, h, 0.46), Color(0.70, 0.64, 0.70).darkened((i % 2) * 0.05), false, "stone"])
+	for q: Array in [[-7.75, -4.3, 0.95, 0.72], [-7.6, -3.3, 0.7, 0.55], [-4.7, -4.4, 0.8, 0.6]]: # with blocks beside them
+		steps.append([Vector3(q[0], 1.0 + q[2] * 0.5, q[1]), Vector3(q[3], q[2], q[3] * 1.1), Props.GREY.darkened(0.06), false, "stone"])
+	add_child(Vox.node(steps, 0.05))
+	add_child(_at(Props.stepping_stones([Vector2(0.1, 2.9), Vector2(-0.5, 4.0), Vector2(0.5, 4.9), Vector2(-0.2, 5.9), Vector2(0.9, 0.6), Vector2(0.4, -0.5), Vector2(-0.9, 1.3), Vector2(-4.7, -2.7), Vector2(-3.8, -2.0), Vector2(-4.4, -1.1)]), Vector3(0, 1, 0)))
+	add_child(_at(Props.lamp_post(), Vector3(5.6, 1, -2.3), 0.15))
+	add_child(_at(Props.barrel(), Vector3(6.5, 1, -1.7)))
+	add_child(_at(Props.crate(1.15), Vector3(7.7, 1, -2.6), -0.2))
+	add_child(_at(Props.crate(0.75), Vector3(7.6, 2.15, -2.7), 0.35))
+	var roll := [] # a sleeping bag, rolled up on the crate beside the tent
+	for q: Array in [[0.40, 0.22], [0.22, 0.40], [0.34, 0.34]]:
+		roll.append([Vector3.ZERO, Vector3(0.86, q[0], q[1]), Props.TEAL.darkened(0.25), false, "cloth"])
+		for x: float in [-0.25, 0.25]:
+			roll.append([Vector3(x, 0, 0), Vector3(0.09, q[0] + 0.04, q[1] + 0.04), Props.TEAL.lightened(0.15), false, "cloth"])
+	add_child(_at(Vox.node(roll, 0.02), Vector3(-2.9, 1.98, -3.0), 0.3))
+	var rails := []
+	for q: Array in [[-7.6, -1.2, 1.35], [-7.4, 0.8, 1.45], [8.2, -0.6, 1.2]]:
+		rails.append(Transform3D(Basis(Vector3.UP, q[2]), Vector3(q[0], 1, q[1])))
+	Props.scatter(self, Props.fence_mesh(), rails)
+	for l: Vector3 in [Vector3(-7.75, 1.95, -4.3), Vector3(-4.7, 1.8, -4.4), Vector3(4.4, 1, -4.2)]:
 		var lan := Props.lantern()
 		lan.position = l
 		add_child(lan)
@@ -112,6 +146,11 @@ func _props() -> void:
 		cr.position = c[0]
 		cr.rotation.y = c[2]
 		add_child(cr)
+	var more := {"tuft": [], "purple": [], "white": [], "yellow": [], "rock0": [], "rock1": []}
+	for q: Array in [["purple", -3.5, 3.4, 1.2], ["white", -3.1, 4.4, 1.3], ["purple", 3.9, 3.7, 1.3], ["yellow", 3.2, 4.5, 1.1], ["white", 4.3, 2.9, 1.1], ["tuft", -4.0, 4.3, 1.4], ["tuft", 4.2, 4.6, 1.4], ["tuft", 3.6, 3.2, 1.2], ["tuft", -3.0, 3.6, 1.2]]: # the corners in front
+		more[q[0]].append(Transform3D(Basis(Vector3.UP, q[1]).scaled(Vector3.ONE * float(q[3])), Vector3(q[1], 1, q[2])))
+	for q: Array in [["rock0", 4.9, 3.6, 1.35], ["rock1", -4.6, 3.6, 1.3]]:
+		more[q[0]].append(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3.ONE * float(q[3])), Vector3(q[1], 1, q[2])))
 	var trees := [[], [], []]
 	for p: Array in [[-11, 4, 0], [-8.4, 3, -4], [-3, 1, -9.0], [9.5, 1, -4.5], [10.2, 1, 1.5], [-10.5, 3, 1.5], [6.8, 1, -7.2], [3.6, 1, -7.8]]:
 		var i := absi(int(p[0] * 7)) % 3
@@ -129,7 +168,7 @@ func _props() -> void:
 	for i in 3:
 		Props.scatter(self, Props.tree_mesh(i), trees[i])
 		Props.scatter(self, Props.tree_mesh(i, true), far[i], false)
-	decorate(self, terrain, Rect2(-13, -9, 25, 18), 0.34, 11, func(x: float, z: float): return absf(z - 1.8) < 1.9 and absf(x) < 3.9 or z > 3.2 and absf(x) < 2.6 or Vector2(x, z).distance_to(Vector2(-0.2, -3.9)) < 2.6 or Vector2(x, z).distance_to(Vector2(1.5, -1.9)) < 1.3)
+	decorate(self, terrain, Rect2(-13, -9, 25, 18), 0.34, 11, func(x: float, z: float): return absf(z - 1.8) < 1.9 and absf(x) < 3.9 or z > 3.2 and absf(x) < 2.6 or Vector2(x, z).distance_to(Vector2(-0.2, -3.9)) < 2.6 or Vector2(x, z).distance_to(Vector2(1.5, -1.9)) < 1.3, "grass", more)
 	var motes := Fx.motes(Vector3(9, 2.5, 6))
 	motes.position = Vector3(0, 3, 0)
 	add_child(motes)
@@ -143,15 +182,16 @@ func _props() -> void:
 		add_child(ray)
 
 
-## Scatters grass tufts, flowers, bushes and rocks on open grass.
-static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_value: int, skip := Callable()) -> void:
+## Scatters grass tufts, flowers, bushes and rocks on open grass, or on another kind of ground. more: some that have a
+## place of their own.
+static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_value: int, skip := Callable(), on := "grass", more := {}) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
 	var sets := {"tuft": [], "purple": [], "white": [], "yellow": [], "bush": [], "rock0": [], "rock1": []}
 	for x in range(int(area.position.x), int(area.end.x)):
 		for z in range(int(area.position.y), int(area.end.y)):
 			var c: Array = t.cols.get(Vector2i(x, z), [])
-			if not c or c[1] != "grass" or r.randf() > density:
+			if not c or c[1] != on or r.randf() > density:
 				continue
 			var px := x + r.randf_range(0.25, 0.75)
 			var pz := z + r.randf_range(0.25, 0.75)
@@ -166,6 +206,8 @@ static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_v
 			elif roll > 0.63: kind = "white"
 			elif roll > 0.55: kind = "yellow"
 			sets[kind].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), Vector3(px, c[0], pz)))
+	for k: String in more:
+		sets[k].append_array(more[k])
 	Props.scatter(to, Props.tuft_mesh(), sets.tuft, false, "soft")
 	Props.scatter(to, Props.flower_mesh(Color(0.70, 0.45, 0.95), Color(0.85, 0.65, 1.0)), sets.purple, true, "soft")
 	Props.scatter(to, Props.flower_mesh(Color(1, 0.98, 0.94)), sets.white, true, "soft")
@@ -203,8 +245,13 @@ func _process(delta: float) -> void:
 	var k := 1.0 - exp(-3.2 * delta)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var back := maxf(1.0, 1.72 / aspect)
-	cam.position = cam.position.lerp(v[0] * Vector3(1, 1, back) + Vector3(sin(_t * 0.3) * 0.12, sin(_t * 0.43) * 0.05, 0), k)
-	_look = _look.lerp(v[1], k)
+	var to_ := v[0] * Vector3(1, 1, back) + Vector3(sin(_t * 0.3) * 0.12, sin(_t * 0.43) * 0.05, 0) as Vector3
+	var a_ := Eye.glide3(cam.position, to_, _cam_v, 0.6, delta)
+	cam.position = a_[0]
+	_cam_v = a_[1]
+	var b_ := Eye.glide3(_look, v[1], _look_v, 0.6, delta)
+	_look = b_[0]
+	_look_v = b_[1]
 	cam.look_at(_look)
 	for who: String in avatars:
 		var a: Avatar = avatars[who]

@@ -102,6 +102,8 @@ func _ready() -> void:
 			if b.rig.has_bone(bone):
 				tips[bone] = b.rig.at_bone(bone).snappedf(0.1)
 		print("%s: golden thing at %s, boss at %s, pose %s %s" % [n, b.rig.gold_at().snappedf(0.01), b.spot.snappedf(0.01), b.pose(), tips])
+		if photo.has("scene"): # nothing points anywhere
+			hud.guide._hide()
 		await RenderingServer.frame_post_draw
 		if photo.has("scene"):
 			get_viewport().get_texture().get_image().save_png("%s/%s_4.png" % [a[1], world])

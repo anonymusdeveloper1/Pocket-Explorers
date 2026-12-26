@@ -1,11 +1,11 @@
 extends Node
 ## Dev tool: pictures of chosen moments in a climbing world.
 ## godot --path . res://tools/look.tscn -- <world> <seed> <orange|coral> <out prefix> <shot> ...
-## shots: stand:x:z   wall_a:round:moves   wall_b:round:moves   puzzle:round:moves   end   ("+hud" adds the buttons, "@0.6" turns the camera)
+## shots: stand:x:z   stones:x:z   wall_a:round:moves   wall_b:round:moves   puzzle:round:moves   end   ("+hud" adds the buttons, "@0.6" turns the camera)
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
-	var lv: Level = {"cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "creek": Creek, "grove": Grove, "mine": Mine, "observatory": Observatory}[a[0]].new()
+	var lv: Level = {"cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "creek": Creek, "grove": Grove, "mine": Mine, "observatory": Observatory, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail}[a[0]].new()
 	lv.world_seed = int(a[1])
 	lv.offline = true
 	var t0 := Time.get_ticks_msec()
@@ -30,6 +30,11 @@ func _ready() -> void:
 			for who: String in ["orange", "coral"]:
 				var x := float(q[1]) + (1.4 if who != lv.active else 0.0)
 				lv.players[who].teleport(Vector3(x, lv.terrain.height(x, float(q[2])) + 0.05, float(q[2])))
+		elif q[0] == "stones": # stones:x:z in the grove: every stone is known, one explorer stands at x, z
+			for id: String in ["stones_a", "stones_b"]:
+				var f: Machines2.StoneField = lv.parts[id]
+				lv.set_state(id, {"s": f.f().cfg.loose.map(func(v): return 1 + int(v))})
+			lv.me().teleport(Vector3(float(q[1]), 1.05, float(q[2])))
 		elif q[0] == "cliff": # cliff:section 1-5:moves done; the climber waits there, the helper in the basket
 			var n := int(q[1])
 			lv.stage = 0 if n < 3 else 2

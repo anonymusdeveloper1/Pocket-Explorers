@@ -126,7 +126,6 @@ func _cave() -> void:
 			t.put(x, z, 1 if x >= -2 else 4 + r.randi_range(0, 2), "slate" if x >= -2 else "rock")
 	for x in range(-2, 88):
 		t.put(x, 7, 2, "rock")
-	t.build()
 	barrier(-3, 6.95, 100, 7.2)
 	var b := []
 	for x in range(3, 90, 9): # timber frames against the wall
@@ -146,10 +145,24 @@ func _cave() -> void:
 			bx.append([Vector3(r.randf_range(-0.4, 0.4), h * 0.5, r.randf_range(-0.25, 0.25)), Vector3(0.24, h, 0.24), c.darkened(r.randf() * 0.25), true])
 		var n := Vox.node(bx, 0.0)
 		n.position = Vector3(x, (r.randf_range(2.4, 5.0) if wall else 1.0), z)
+		t.bare.append(Rect2(x - 0.9, z - 0.9, 1.8, 1.8)) # no stone in front of it
 		n.rotation.z = r.randf_range(-0.4, 0.4)
 		add_child(n)
 		if i % 7 == 0:
 			add_child(Props.light(n.position + Vector3(0, 0.6, 1.4), c, 1.7, 8.0))
+	t.build()
+	for q: Array in [[89.6, -6.8, 1.3, 0], [91.2, -7.3, 0.8, 1], [96.6, -6.4, 1.5, 2], [97.2, 5.2, 1.0, 1], [95.4, 5.9, 0.6, 0], [90.2, 6.0, 0.7, 2]]: # they light the way out
+		var c: Color = [Color(0.35, 0.80, 1.0), Color(0.80, 0.48, 1.0), Color(0.30, 0.95, 0.72)][q[3]]
+		var bx := []
+		for k in 4:
+			var h: float = q[2] * r.randf_range(0.5, 1.2)
+			bx.append([Vector3(r.randf_range(-0.45, 0.45), h * 0.5, r.randf_range(-0.3, 0.3)), Vector3(0.26, h, 0.26), c.darkened(r.randf() * 0.25), true])
+		var n := Vox.node(bx, 0.0)
+		n.position = Vector3(q[0], 1, q[1])
+		n.rotation.z = r.randf_range(-0.2, 0.2)
+		add_child(n)
+		if q[2] > 1.2:
+			add_child(Props.light(n.position + Vector3(0, 1.0, 1.2), c, 1.7, 8.0))
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(26.0, 1, 5.4), Vector3(26.0, 1, -6.6), Vector3(30.6, 1, -6.8), Vector3(54.4, 1, 5.4), Vector3(58.8, 1, 5.4), Vector3(84.8, 1, -6.8)])
 	for c: Array in [[2.2, 5.6, 0.9], [30.4, 5.6, 0.8], [81.4, -6.6, 1.0]]:
 		var n := Props.crate(c[2])

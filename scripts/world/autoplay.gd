@@ -45,6 +45,8 @@ func _physics_process(_delta: float) -> void:
 
 func tick() -> void:
 	await get_tree().physics_frame
+	while get_tree().paused: # while the game waits for a friend, so does the bot
+		await get_tree().physics_frame
 
 
 func until(test: Callable, what: String, limit := 60.0) -> void:

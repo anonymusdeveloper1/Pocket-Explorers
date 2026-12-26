@@ -72,8 +72,9 @@ static func add(to: Node3D, sun_dir := Vector3(-52, -38, 0), mood := "day") -> v
 	sun.shadow_opacity = 0.82
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 42.0
+	# one map for all: the camera is nine metres away from everything, so a first map for what is close would stay empty
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 36.0
 	if not tone.is_empty():
 		sun.light_color = tone[4]
 		sun.light_energy = tone[5]

@@ -26,7 +26,9 @@ var frozen := false
 var carrying := ""
 var holding := "" ## id of the lever being held
 var platform_id := ""
-var safe_point := Vector3.ZERO
+var safe_point := Vector3.ZERO ## the last good place that they have also walked away from: so nobody is stuck there
+var _safe_next := Vector3.ZERO
+var _carried := false ## a raft, a lift or a wall is bringing them somewhere else
 var facing := 0.0
 var emote := ""
 var gear := "" ## tool this explorer carries in the climbing challenges
@@ -88,6 +90,7 @@ func _ready() -> void:
 	add_child(avatar)
 	avatar.stepped.connect(_footstep)
 	safe_point = global_position
+	_safe_next = global_position
 	_net_pos = global_position
 
 
@@ -95,11 +98,25 @@ func press_jump() -> void:
 	_buffer = 0.14
 
 
+## Fell into a gap that is just as wide as an explorer: no way leads out, not even up.
+func wedged() -> bool:
+	if not can_process():
+		return false
+	for k in 9:
+		var way := Vector3(0, 0.3, 0) if k == 8 else Vector3(0.14, 0, 0).rotated(Vector3.UP, TAU * k / 8.0)
+		var hit := move_and_collide(way, true)
+		if hit == null or hit.get_travel().length() > 0.05:
+			return false
+	return true
+
+
 func teleport(p: Vector3, new_safe := true) -> void:
 	global_position = p
 	velocity = Vector3.ZERO
 	if new_safe:
 		safe_point = p
+	_safe_next = safe_point
+	_carried = false
 	_net_pos = p
 	_net_seen = false
 	platform_id = ""
@@ -251,6 +268,7 @@ func _on_wall(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if mount:
+		_carried = true
 		_on_wall(delta)
 		if mount:
 			_animate_wall(delta)
@@ -260,6 +278,7 @@ func _physics_process(delta: float) -> void:
 	avatar.visible = hurt_left <= 0.0 or down or fmod(hurt_left, 0.18) > 0.06
 	if local:
 		if cling:
+			_carried = true
 			_climb(delta)
 		else:
 			_simulate(delta)
@@ -501,10 +520,20 @@ func _simulate(delta: float) -> void:
 					platform_id = c.get_meta("platform")
 	if platform_id == "" and level:
 		platform_id = level.basket_at(global_position)
+	_carried = _carried or platform_id != ""
+	if level and is_on_floor() and level.terrain.height(global_position.x, global_position.z) <= maxf(level.terrain.water_y, Terrain.FLOOR_Y): # on a bridge or a stepping stone
+		_carried = true
 	if level:
 		_safe_wait -= delta
-		if _safe_wait <= 0.0 and is_on_floor() and platform_id == "" and level.terrain.is_safe(global_position):
-			safe_point = global_position
+		if _safe_wait <= 0.0 and is_on_floor() and platform_id == "" and level.terrain.is_safe(global_position) and level.on_way(global_position):
+			var here := global_position
+			if _carried and not wedged(): # from now on this side counts
+				safe_point = here
+				_safe_next = here
+				_carried = false
+			elif not _carried and here.distance_to(_safe_next) > 0.5:
+				safe_point = _safe_next
+				_safe_next = here
 			_safe_wait = 0.25
 		if global_position.y < level.fall_y(global_position):
 			fell.emit(who)
@@ -536,7 +565,7 @@ func _follow(delta: float) -> void:
 	_net_age += delta
 	if _net_age > 0.3: # no news: stand still instead of gliding away
 		_net_vel = Vector3.ZERO
-	elif base == null and _net_floor and level.terrain.is_safe(_net_pos):
+	elif base == null and _net_floor and level.terrain.is_safe(_net_pos) and level.on_way(_net_pos):
 		safe_point = _net_pos
 	if base == null:
 		_net_pos += Vector3(_net_vel.x, 0, _net_vel.z) * delta * 0.8 # predict between packets

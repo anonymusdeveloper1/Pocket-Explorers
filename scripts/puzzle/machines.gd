@@ -28,7 +28,8 @@ class Sidings extends Machine:
 		add_child(Vox.node(b, 0.02))
 		body(Vector3(20.6, 0.6, 1.2), Vector3(0.7, 0.3, -1))
 		for l: Array in [["A", Vector3(5.9, 1.0, -3.4)], ["B", Vector3(4.7, 1.0, -5.8)], ["EXIT", Vector3(11.4, 1.3, -1)]]:
-			var t := Glyphs.label(l[0], 0.7, Props.GOLD)
+			var t := Node3D.new()
+			Glyphs.row(t, ["flag", ["EXIT"]] if l[0] == "EXIT" else [[l[0]]], 0.78, Props.GOLD)
 			t.position = l[1]
 			add_child(t)
 
@@ -293,7 +294,7 @@ class CipherWall extends Machine:
 		var f: Array = logic().cfg.flash
 		var seen: bool = level.active == "orange"
 		for i in f.size():
-			var x := (i - (f.size() - 1) * 0.5) * 1.75
+			var x := slot(i).x # each one above the window it belongs to
 			var n: Node3D = Glyphs.node(f[i], 1.2, 0.1) if seen else Glyphs.label("?", 1.4, Color(0.45, 0.60, 0.75))
 			n.position = Vector3(x, 0, 0.12)
 			_flash.add_child(n)
@@ -323,7 +324,7 @@ class CipherWall extends Machine:
 class Tanks extends Machine:
 	const UNIT := 0.36
 	var _water: Array[MeshInstance3D] = []
-	var _labels: Array[Label3D] = []
+	var _labels: Array[Node3D] = [] ## its letter, how much is in it, and a tick when that is right
 	var _scene: Node3D
 
 	func spot(i: int) -> Vector3: return Vector3((i - 1) * 6.0, 0, -4.4)
@@ -371,10 +372,16 @@ class Tanks extends Machine:
 			w.material_override = Vox.glow(Color(0.10, 0.58, 0.92), 0.35)
 			_scene.add_child(w)
 			_water.append(w)
-			var l := Glyphs.label("", 0.55)
-			l.position = spot(i) + Vector3(0, h + 0.95, 0.6)
+			var l := Node3D.new()
+			l.position = spot(i) + Vector3(0, h + 0.85, 0.6)
 			_scene.add_child(l)
 			_labels.append(l)
+			var full := Glyphs.label(str(c.caps[i]), 0.42, Props.CREAM) # so much fits in, and so much is asked for
+			full.position = spot(i) + Vector3(-1.78, 0.3 + h, 1.3)
+			_scene.add_child(full)
+			var aim := Glyphs.label(str(c.goal[i]), 0.62, Color(0.50, 1.0, 0.66))
+			aim.position = spot(i) + Vector3(1.86, 0.3 + maxf(c.goal[i], 0.08) * UNIT, 1.3)
+			_scene.add_child(aim)
 
 	func _level(i: int, v: float) -> void:
 		var h := maxf(v * UNIT, 0.02)
@@ -384,8 +391,8 @@ class Tanks extends Machine:
 	func _show(old: Array, instant: bool) -> void:
 		for i in 3:
 			var ok: bool = state.s[i] == logic().cfg.goal[i]
-			_labels[i].text = "%s   %d of %d\nneeds %d" % ["ABC"[i], state.s[i], logic().cfg.caps[i], logic().cfg.goal[i]]
-			_labels[i].modulate = Color(0.55, 1.0, 0.70) if ok else Color(1, 0.97, 0.87)
+			if instant or old.size() != 3 or old[i] != state.s[i]:
+				Glyphs.row(_labels[i], [["ABC"[i], Props.GOLD], "waterdrop", [str(state.s[i])]] + (["yes"] if ok else []), 0.72)
 			if instant or old.size() != 3:
 				_level(i, state.s[i])
 			elif old[i] != state.s[i]:
@@ -453,7 +460,7 @@ class Canal extends Machine:
 				b.append([c + o + Vector3(0, 1.06, 0), Vector3(5.0, 0.14, 0.36) if along else Vector3(0.36, 0.14, 5.0), col])
 				body(Vector3(5.0, 8, 0.3) if along else Vector3(0.3, 8, 5.0), c + o + Vector3(0, 3, 0)).collision_layer = Level.THIN # much higher than what you see of it
 			add_child(Vox.node(b, 0.02))
-			var l := Glyphs.label("", 0.52, col.lightened(0.35))
+			var l := Node3D.new() # its letter, up or down, and whether one can go there
 			l.position = c + (Vector3(0, 1.75, 1.65) if along else Vector3(1.65, 1.75, 0))
 			add_child(l)
 			var raft: AnimatableBody3D = null
@@ -480,6 +487,10 @@ class Canal extends Machine:
 			kn.index = n
 			kn.label = "TURN"
 			kn.caption = " + ".join(set_.map(func(v): return LETTERS[v]))
+			for v: int in set_: # the basins it changes, in their colours
+				if not kn.picture.is_empty():
+					kn.picture.append(["+", Color(1, 0.97, 0.87)])
+				kn.picture.append([LETTERS[v], Glyphs.COLORS[v].lightened(0.25)])
 			level.add_part(kn, "%s_v%d" % [id, n], Vector3(island(n).x, 1, island(n).y), {}, self)
 
 	func start_state() -> Array: return logic().cfg.levels.duplicate()
@@ -509,8 +520,8 @@ class Canal extends Machine:
 		for p: Array in _planes:
 			var y := HIGH if state.s[p[1]] == 1 else LOW
 			var open_: bool = state.s[p[1]] == p[3]
-			(p[5] as Label3D).text = "%s is %s\n%s %s" % [LETTERS[p[1]], "HIGH" if y > 0 else "LOW", "raft" if p[3] == 1 else "path", "OPEN" if open_ else "closed"]
-			(p[5] as Label3D).modulate = Color(0.55, 1.0, 0.70) if open_ else Color(1.0, 0.72, 0.62)
+			if instant or old[p[1]] != state.s[p[1]]:
+				Glyphs.row(p[5], [[LETTERS[p[1]], Glyphs.COLORS[p[1]].lightened(0.25)], "up" if y > 0 else "down", "yes" if open_ else "no"])
 			if instant:
 				(p[0] as Node3D).position.y = y
 				if p[2]:
@@ -639,7 +650,8 @@ class Track extends Machine:
 			s.name = "stop_end%d" % t[0]
 			s.position = Vector3((t[0] + 0.5) * CELL, 0, (t[1] + 0.5) * CELL)
 			s.add_child(Vox.node(rails(0, true) + [[Vector3(0, 0.05, 0), Vector3(2.3, 0.1, 1.6), Props.GOLD]], 0.02))
-			var l := Glyphs.label("START" if t[0] < 0 else "END", 0.6, Props.GOLD)
+			var l := Node3D.new()
+			Glyphs.row(l, ["play", ["START"]] if t[0] < 0 else ["flag", ["END"]], 0.66, Props.GOLD)
 			l.position.y = 1.4
 			s.add_child(l)
 			add_child(s)
@@ -837,7 +849,7 @@ class TwinCarts extends Machine:
 				kn.small = true
 				kn.only = "orange" if k == 0 else "coral"
 				kn.label = SlideFerry.NAMES[m]
-				kn.caption = SlideFerry.NAMES[m].substr(0, 1)
+				kn.way = SlideFerry.WAYS[m]
 				level.add_part(kn, "%s_%d" % [id, m], [Vector3(0.95, 0, 0), Vector3(-0.95, 0, 0), Vector3(0, 0, -0.95), Vector3(0, 0, 0.95)][m], {}, cart)
 
 	func press(who: String, m: int) -> void:

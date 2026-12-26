@@ -32,7 +32,7 @@ class SnowRun extends GearField:
 	const GAP := 2.3
 	var _planks: Array[Node3D] = []
 	var _balls: Array[Node3D] = []
-	var _left: Array[Label3D] = []
+	var _left: Array[Node3D] = [] ## how many blows and shots are left
 	var _run := 0
 
 	func plank_at(p: int) -> Vector3:
@@ -84,7 +84,7 @@ class SnowRun extends GearField:
 			if not level.free_aim():
 				_plate(p, Vector3((p - 2.5) * 2.0, 0, 1.6), str(p + 1), logic().who(p))
 		for k in 2:
-			var l := Glyphs.label("", 0.5, Props.who_color(["orange", "coral"][k]).lightened(0.4))
+			var l := Node3D.new()
 			l.position = Vector3([-7.4, 7.4][k], 3.2, -3.0)
 			add_child(l)
 			_left.append(l)
@@ -139,7 +139,8 @@ class SnowRun extends GearField:
 
 	func _show(old: Array, instant: bool) -> void:
 		for k in 2:
-			_left[k].text = "%s\n%d left" % [["Hammer", "Arrows"][k], state.s[2 + k]]
+			if instant or old[2 + k] != state.s[2 + k]:
+				Glyphs.row(_left[k], [["hammer", "bow"][k], [str(state.s[2 + k])]], 1.1, Props.who_color(["orange", "coral"][k]).lightened(0.4))
 		if instant:
 			_pose(state.s[0], true)
 			_line_up(state.s[1], true)
@@ -607,13 +608,25 @@ class TotemPole extends GearField:
 		view_at = global_position + Vector3(0, 2.6, -2.2)
 		_scene = Node3D.new()
 		add_child(_scene)
-		var names := ["top 2", "top 3", "lowest", "lowest 2"]
-		for m in 4:
-			_plate(m, Vector3([-4.2, -1.9, 1.9, 4.2][m], 0, 1.2), names[m], logic().who(m))
+		for m in 4: # turn the upper two or three over, put the lowest one or two on top
+			_plate(m, Vector3([-4.2, -1.9, 1.9, 4.2][m], 0, 1.2), "", logic().who(m))
+			var p: Part = level.parts["%s_%d" % [id, m]]
+			var stand := Vox.node([[Vector3(0, 0.5, -1.15), Vector3(0.24, 1.0, 0.24), Props.GREY_D], [Vector3(0, 1.0, -1.15), Vector3(1.24, 0.12, 0.5), Props.GREY]], 0.04)
+			stand.set_meta("sign", true)
+			p.add_child(stand)
+			p.body(Vector3(1.24, 2.0, 0.5), Vector3(0, 1.0, -1.15)).collision_layer = Level.THIN
+			var t := Glyphs.tower(4, [2, 3, 1, 2][m], m < 2, Props.who_color(logic().who(m)))
+			t.position = Vector3(-0.30, 1.46, -1.15)
+			p.add_child(t)
+			var l := Node3D.new()
+			l.position = Vector3(0.36, 1.46, -1.15)
+			p.add_child(l)
+			Glyphs.row(l, ["flip" if m < 2 else "up"], 0.62)
 		add_child(Vox.node([[Vector3(0, 0.10, -3.4), Vector3(3.2, 0.20, 3.0), Props.GREY_D], [Vector3(5.6, 0.45, -3.6), Vector3(1.7, 0.9, 1.7), Props.CREAM.darkened(0.1)], [Vector3(5.6, 0.95, -3.6), Vector3(1.9, 0.14, 1.9), Props.GOLD]], 0.05))
 		body(Vector3(2.2, 8, 2.2), Vector3(0, 4, -3.4)).collision_layer = Level.THIN
 		body(Vector3(1.8, 4, 1.8), Vector3(5.6, 2, -3.6)).collision_layer = Level.THIN
-		var l := Glyphs.label("GOAL", 0.5, Props.GOLD)
+		var l := Node3D.new()
+		Glyphs.row(l, ["look", ["GOAL"]], 0.6, Props.GOLD)
 		l.position = Vector3(5.6, 0.45, -2.6)
 		add_child(l)
 
@@ -699,4 +712,4 @@ class TotemPole extends GearField:
 		level.set_state(id, patch)
 
 	func move_time() -> float: return 1.2
-	func say_cell(m: int) -> String: return "the plate '%s'" % ["top 2", "top 3", "lowest", "lowest 2"][m]
+	func say_cell(m: int) -> String: return ["turn the top 2 over", "turn the top 3 over", "put the lowest on top", "put the lowest 2 on top"][m]

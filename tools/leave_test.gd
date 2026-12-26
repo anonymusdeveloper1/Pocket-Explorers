@@ -34,7 +34,7 @@ func _ready() -> void:
 	check("back in a challenge is a pause", get_tree().paused and main.overlay != null)
 	main._settings(main._pause_window)
 	back()
-	check("back in the settings leads to the pause", get_tree().paused and "RESUME" in buttons(), str(buttons()))
+	check("back in the settings leads to the pause", get_tree().paused and "GO ON" in buttons(), str(buttons()))
 	back()
 	check("back in the pause goes on", not get_tree().paused and main.overlay == null)
 	main.hud.controls._stick_id = 0
@@ -47,12 +47,12 @@ func _ready() -> void:
 	check("the AI goes on", not get_tree().paused and main.overlay == null)
 	main.level.finish()
 	await wait(4.0)
-	check("the result can be seen", "BACK TO CAMP" in buttons() and "PLAY AGAIN" in buttons(), str(buttons()))
+	check("the result can be seen", "CAMP" in buttons() and "AGAIN" in buttons(), str(buttons()))
 	Net.lobby.ai = false # the friend comes back only now
 	Net.in_game = true
 	main._on_friend()
 	await wait(0.2)
-	check("a friend joins after the end: the result stays, with its buttons", "BACK TO CAMP" in buttons() and "PLAY AGAIN" in buttons(), str(buttons()))
+	check("a friend joins after the end: the result stays, with its buttons", "CAMP" in buttons() and "AGAIN" in buttons(), str(buttons()))
 	Net.lobby.ai = false # as if a friend had played, who closes the game now
 	Net.lobby.peers = 1
 	Net.lobby.claims = {"orange": 1, "coral": -1}
@@ -60,8 +60,8 @@ func _ready() -> void:
 	Net._grace_left = 45.0
 	main._on_friend_lost(true)
 	await wait(0.2)
-	check("a friend leaves after the end: the result stays", not get_tree().paused and "BACK TO CAMP" in buttons(), str(buttons()))
-	check("alone there is no new game", not "PLAY AGAIN" in buttons() and not Net.in_game)
+	check("a friend leaves after the end: the result stays", not get_tree().paused and "CAMP" in buttons(), str(buttons()))
+	check("alone there is no new game", not "AGAIN" in buttons() and not Net.in_game)
 	main._to_camp()
 	check("and the way to the camp works", main.where == "lobby" and main.level == null and not Net.lobby.claims.has("coral"), str(Net.lobby.claims))
 	print("LEAVE-TEST ", "ok" if bad == 0 else "%d BAD" % bad)

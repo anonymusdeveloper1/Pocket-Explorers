@@ -38,6 +38,7 @@ var _w := 99.0 ## seconds since she hit the floor, on every phone; below 0 she i
 var _safe := {} ## who was in the air when this wave came
 var _judged := {}
 var _rising := {} ## who is just jumping up
+var _shoved := {} ## when the springing mushroom has thrown whom
 var _ends := [0, 0] ## what lies under head and tail: 0 a grey bud, 1 right, 2 the wrong one
 var _tugs := {} ## when somebody last pulled at a stuck button
 var _plans := {}
@@ -313,7 +314,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _feel_hop(p: Player) -> void:
-	var up := p.velocity.y > 4.0 and not p.is_on_floor() and p.hurt_left < 1.2 and not p.down
+	var up := p.velocity.y > 4.0 and not p.is_on_floor() and p.hurt_left < 1.2 and not p.down and level.clock > float(_shoved.get(p.who, -9.0)) + 0.4
 	if up and not _rising.get(p.who, false) and turning():
 		var left := _left(p)
 		var dodge := left < 1.1 and left > -0.2
@@ -373,6 +374,7 @@ func _make_way(p: Player) -> void:
 	var on: bool = state.mode == "hit" and _t > 0.42 or state.mode == "up" and _t > 0.12 or state.mode in ["awake", "home"] and _t < 0.5
 	if not on or p.global_position.z > KERB + 0.30: # whoever stands in front of the kerb is not touched
 		return
+	_shoved[p.who] = level.clock # she did that, it is no hop
 	if p.is_on_floor() and p.velocity.z < 3.0:
 		p.velocity.y = 5.4
 	p.velocity.z = 6.5

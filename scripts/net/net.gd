@@ -17,7 +17,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const REJOIN_GRACE := 45.0
-const VERSION := 10 ## raise when the two phones could no longer play together
+const VERSION := 11 ## raise when the two phones could no longer play together
 
 const AI := -7 ## "peer" of the companion
 const PATIENCE := 20000 ## milliseconds a phone may say nothing in the lobby and while it builds a challenge
@@ -50,6 +50,8 @@ var _probe_round := 0
 var _connecting := false
 var _grace_left := 0.0
 var _launch_data := {}
+var _parting: MultiplayerPeer ## the line of the room just closed stays open a moment longer, so the goodbye arrives
+var _parting_left := 0.0
 
 
 func _ready() -> void:
@@ -143,8 +145,15 @@ func join_room(room_code: String) -> void:
 
 
 func leave() -> void:
-	if multiplayer.multiplayer_peer and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
-		multiplayer.multiplayer_peer.close()
+	var line := multiplayer.multiplayer_peer
+	if line and not (line is OfflineMultiplayerPeer):
+		if mode == Mode.HOST and not multiplayer.get_peers().is_empty():
+			_farewell.rpc()
+			_hang_up()
+			_parting = line
+			_parting_left = 0.3
+		else:
+			line.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	if _probe:
 		_probe.close()
@@ -159,7 +168,20 @@ func leave() -> void:
 	lobby = {"claims": {}, "ready": {}, "world": "", "peers": 1}
 
 
+## Closes the line of the room before this one.
+func _hang_up() -> void:
+	if _parting:
+		_parting.close()
+		_parting = null
+
+
 func _process(delta: float) -> void:
+	delta /= maxf(Engine.time_scale, 0.01) # a room waits in real seconds, also when a test plays five times as fast
+	if _parting:
+		_parting.poll()
+		_parting_left -= delta
+		if _parting_left <= 0.0:
+			_hang_up()
 	if mode == Mode.HOST:
 		_answer_probes()
 		if _grace_left > 0.0:
@@ -296,11 +318,21 @@ func _on_connection_failed() -> void:
 	_fail("Could not connect to the room.")
 
 
+## The line is dead. Perhaps only this phone was away for a moment, and the room is still there.
 func _on_server_gone() -> void:
 	var was := mode
 	leave()
 	if was == Mode.GUEST:
-		room_closed.emit("Your friend closed the room.")
+		room_closed.emit("The connection was lost.")
+
+
+## The friend has closed the room on purpose, so nobody has to look for it.
+@rpc("authority", "call_remote", "reliable")
+func _farewell() -> void:
+	(func():
+		if mode == Mode.GUEST:
+			leave()
+			room_closed.emit("Your friend closed the room.")).call_deferred()
 
 
 func _on_peer_connected(id: int) -> void:
@@ -328,6 +360,7 @@ func _on_peer_disconnected(id: int) -> void:
 		var who := character_of(id)
 		if who != "":
 			lobby.claims.erase(who)
+		lobby.world = "" # who comes next chooses anew
 		friend_lost.emit(false)
 	_push_lobby()
 
@@ -460,6 +493,28 @@ func _claim(peer: int, who: String) -> void:
 	lobby.ready = {}
 	if has_ai():
 		_seat_ai()
+	_push_lobby()
+
+
+## Both have chosen, and now each takes the other one. The host does it for both at once.
+func swap() -> void:
+	if is_host():
+		_swap_both()
+	else:
+		_ask_swap.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_swap() -> void:
+	if is_host():
+		_swap_both()
+
+
+func _swap_both() -> void:
+	if in_game or has_ai() or not both_claimed():
+		return
+	lobby.claims = {"orange": lobby.claims.coral, "coral": lobby.claims.orange}
+	lobby.ready = {}
 	_push_lobby()
 
 

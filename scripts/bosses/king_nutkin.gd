@@ -24,7 +24,7 @@ const HOLD := [4.2, 6.2, 5.6] ## how long he shows off with the giant nut
 const DIZZY := [8.0, 8.0, 11.0]
 const OPEN := [0.0, 7.5, 6.0] ## how long the leaf stays folded
 
-var _nuts: Array = [] ## [round one, prickly one] for each place in the air
+var _nuts: Array = [] ## [round one, prickly one, from where it flies, since when] for each place in the air
 var _reds: Array[Warn] = []
 var _blue: Warn
 var _sign: Node3D
@@ -532,8 +532,9 @@ func shows(delta: float) -> void:
 			continue
 		var to := Vector3(n[1], Y, n[2])
 		var hand := rig.at_bone("HandR", Vector3(0, -0.25, 0.15))
-		if level.clock < float(n[3]):
+		if level.clock < float(n[3]) or _nuts[i][3] != n[3]: # or this phone hears of it when it is already in the air
 			_nuts[i][2] = hand
+			_nuts[i][3] = n[3]
 		var at := (_nuts[i][2] as Vector3).lerp(to + Vector3(0, 0.4, 0), u) + Vector3(0, 11.0 * u * (1.0 - u), 0)
 		var node: Node3D = _nuts[i][int(n[0])]
 		node.global_position = at if u > 0.0 else hand
@@ -694,7 +695,7 @@ func _build() -> void:
 		var both := []
 		for k in 2:
 			both.append(loose(Vox.node(_nut_boxes(k), 0.03)))
-		_nuts.append(both + [Vector3.ZERO])
+		_nuts.append(both + [Vector3.ZERO, -1.0])
 	_big = Vox.node(_nut_boxes(ROUND).map(func(q): return [(q[0] as Vector3) * 2.7, (q[1] as Vector3) * 2.7, q[2]]), 0.05)
 	loose(_big)
 	_mine = Node3D.new()

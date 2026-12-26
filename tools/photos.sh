@@ -14,3 +14,4 @@ for w in worlds:
         if not os.path.exists(f"{t}/{w}_{k}.png"): continue
         Image.open(f"{t}/{w}_{k}.png").convert("RGB").resize((1152, 648), Image.LANCZOS).save(f"assets/ui/photos/{w}_{k}.webp", quality=84, method=6)
 P
+uv run --no-project --with pillow python tools/photos_small.py "${W[@]}"

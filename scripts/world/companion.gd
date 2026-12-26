@@ -518,7 +518,7 @@ func _read(b: Board) -> void:
 func _share(b: Board) -> void:
 	level.notes[b.id] = b
 	_shared[b.id] = true
-	say("My clues are in your notebook. Tap the compass!")
+	say("My clues are behind your compass. Tap it!")
 
 
 func _go_on() -> void:
@@ -671,7 +671,8 @@ func _idea() -> void:
 		_stay = true
 		await press(button.id, func() -> bool: return m.state.s == s)
 	else:
-		say("It is your turn: try " + (m.say_cell(mv) if button is Machines.TilePad else _knob_name(button).to_lower()))
+		var what := m.say_cell(mv) if button is Machines.TilePad else _knob_name(button)
+		say("It is your turn: " + ("" if m is Machines3.TotemPole else "try ") + what.left(1).to_lower() + what.substr(1))
 
 
 func _button(m: Machine, mv: int) -> Knob:

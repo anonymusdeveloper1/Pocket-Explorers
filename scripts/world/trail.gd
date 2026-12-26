@@ -143,7 +143,7 @@ func add_knob(m: Machine, id: String, at: Vector3, index: int, caption: String, 
 	k.index = index
 	k.caption = caption
 	k.only = only
-	k.label = label
+	k.label = label if caption != "START OVER" else caption
 	return add_part(k, id, at)
 
 
@@ -203,6 +203,9 @@ func finish_ground(z0: int, z1: int, kind := "grass") -> void:
 	terrain.fill(rooms[2][1] + 1, z0, rooms[2][1] + 11, z1, 1, kind)
 
 
+var leaves: Array[Color] = Props.LEAVES ## of the trees in this world: below, middle, above
+
+
 func trees(spots: Array) -> void:
 	var by := [[], [], []]
 	var solid := StaticBody3D.new()
@@ -218,7 +221,7 @@ func trees(spots: Array) -> void:
 		c.position = Vector3(p[0], y + 1.5, p[1])
 		solid.add_child(c)
 	for i in 3:
-		Props.scatter(self, Props.tree_mesh(i), by[i])
+		Props.scatter(self, Props.tree_mesh(i, false, leaves), by[i])
 
 
 func lanterns(spots: Array) -> void:

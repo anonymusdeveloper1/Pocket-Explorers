@@ -6,7 +6,7 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.6.2.
+This guide describes version 0.7.0.
 
 ## Get the game
 
@@ -18,17 +18,24 @@ This guide describes version 0.6.2.
 ## Start a game
 
 1. Both phones must be on the **same Wi-Fi**, or one uses the other's hotspot.
-2. One player taps **Create room** and reads out the six-digit code.
-3. The other taps **Join by code** and types it in. There is no account and no internet needed.
-4. Each of you picks an explorer. Mostly they can do the same things and only the colours differ. In the
-   climbing challenges each one carries a different tool.
-5. The player who made the room picks a challenge: tap a small picture and it grows. Swipe the big one to see
-   all three stages from inside and the boss at the end, then press **Play**. Both press **I'm ready**, then **Start**.
+2. One player taps the tent, **Create room**, and reads out the six-digit code.
+3. The other taps the walkie-talkie, **Join by code**, and types it in. There is no account and no internet needed.
+4. Each of you taps an explorer. Mostly they can do the same things and only the colours differ. In the
+   climbing challenges each one carries a different tool. When both have chosen, **Change** swaps you with one tap.
+5. The player who made the room opens **Challenges**: tap a small picture and it grows. With 1, 2, 3 and the crown you see
+   all three stages from inside and the boss at the end. The clock says how long it takes, the small tiles what it is
+   about, and a green tick marks what you have finished before. Press **Play**. Both press **I'm ready**, then **Start**.
 
-**No friend around?** After **Create room**, press **Play with AI**. The AI plays the other explorer
-on your own device, without internet.
+**No friend around?** Tap the robot, **Play with AI**, on the first screen. Tap an explorer, choose a challenge, press
+**Play**, and off you go. The AI plays the other explorer on your own device, without internet. A friend can still come
+in later: the code is in the pause menu, and they take over from the AI.
 
-![The room, here with the AI as Orange](images/room.jpg)
+![The room, here with the AI as Coral](images/room.jpg)
+
+## The first steps
+
+In your first game a see-through hand shows how to walk, look around, jump and use the hand button, and where the help is.
+Each one goes away as soon as you have done it once, and never comes back.
 
 ## Controls
 
@@ -42,15 +49,32 @@ on your own device, without internet.
 | Aim the tool | Hold that button and push the stick, then let go. Or tap the target | Hold F and press W A S D, or click the target |
 | In Eagle Cliff, and in some boss fights: aim by eye | Hold the tool button, drag to aim, let go to shoot. A quick tap shoots at the closest target | Hold F and press W A S D, or hold the button and drag |
 | Point something out | Tap the thing, anywhere on the screen, or the pin button | Click it, or Q |
-| Task, hint and notes | Tap the compass at the top left | N |
+| Help: how it works, a hint, your clues | Tap the compass at the top left | N |
+| Where is that? | Tap the pictures of your task | Click them |
 | Close a text | Tap it, or its X | X |
 | Read a closed sign again | Hand button, it says READ | E |
-| Turn the camera | Drag on the free right side | Drag with the mouse |
-| Ask the AI | Speech bubble button | T |
+| Turn the camera | Drag on the free right side, also up and down | Drag with the mouse |
+| Ask the AI | Button with its head and a bulb | T |
 | Pause | Pause button | Esc |
 
 Levers and wheels work only **while you hold** the hand button. In Settings you can change the
 volume, switch off vibration, and swap the controls for left-handed players.
+
+### Pictures first
+
+You don't have to read to know what to do. The task, messages and what the AI says are little rows of pictures with a few
+words below: lever with a hand, arrow, bridge. The hand button shows what it will do right now. A new task also lights up in the
+world for a moment: an arrow hops over the thing, and footsteps lead there when it is far. Orange is for Orange, coral for
+Coral, gold for both. If your friend or the thing is out of sight, a round picture at the edge says where.
+
+**The compass** opens the help:
+
+- **How it works** shows the rule of this stage, or of the boss, in three or four pictures.
+- **Hint** gives you a nudge for this moment. **SHOW ME** closes the card, and the next good step lights up in the world. If it
+  is your friend's turn, your friend lights up, and the thing they need.
+- **Clues** keeps everything you have read on signs, the symbols nice and big.
+
+![Help behind the compass](images/clues.jpg)
 
 ### A clear screen
 
@@ -61,19 +85,23 @@ Everything that is written on the screen has an X, and what you close **stays cl
 - **A sign** you have closed no longer opens by itself. Stand next to it and press READ.
 - **A sentence of the AI** that you tapped away is not said again in this challenge.
 
-In Settings (also in the pause menu) you can switch off the task, the signs and the speech bubbles altogether.
+In Settings (also in the pause menu) you can switch off the task, the signs and the speech bubbles altogether. The small
+phone in front of each switch shows what it changes.
 
 ## How the puzzles work
 
 - **Every challenge has three stages.** A gate closes each one. It opens when the stage is solved,
   and both of you have to walk through. At the very end you hold two handles at the same time.
 - **Colours tell you who may do it.** Orange buttons and tiles are for Orange, coral ones for Coral.
-- **Signs explain the rules.** A sign marked **?** is for both. A sign marked **O** or **C** can
+- **Signs explain the rules.** A sign marked **?** is for both and shows them in pictures. A sign marked **O** or **C** can
   only be read by that explorer, so you have to tell each other what it says.
-- **Clues you have read stay in your notebook.** You don't have to run back.
+- **Clues you have read stay behind the compass.** You don't have to run back.
 - **You can't break anything.** If you fall into the water, you come back on safe ground. Things you
-  carried return to their place. Most puzzles have a **Start over** button, and the pause menu can
+  carried return to their place. Most puzzles have a button with a **round arrow** to start over, and the pause menu can
   restart the stage.
+- **You can't get lost.** Nobody can leave the map any more. If you still think you are stuck somewhere, open the pause menu and
+  tap the lifebuoy, **Bring me back**: you stand on the last safe ground. Tap it again to go to where the stage began.
+- **The camera** stays at its distance. What stands between you and it opens a round window, so you always see yourself.
 - **You never have to guess.** Every layout was solved by a program before it went into the game.
   The layouts change from game to game.
 
@@ -85,7 +113,7 @@ asleep, runs away or goes back to its place.
 
 ![All thirteen bosses](images/bosses.jpg)
 
-- **Three rounds.** The three diamonds next to its name show how many are left. Each round does something new or gets
+- **Three rounds.** The three golden things next to its name show how many are left. Each round does something new or gets
   harder.
 - **Neither of you can do it alone.** One holds, calls or shines, the other pulls, hits or carries.
 - **The golden thing** is always the goal: a switch, a bell, a crown, a lamp. When it is in reach, a ray of light shows it.
@@ -93,9 +121,8 @@ asleep, runs away or goes back to its place.
 - **Three hearts each.** With none left you sit down and your friend has to help you up. If you are both down, the fight
   begins again, not the whole challenge. A wrong try costs no heart.
 - **It helps you when it is hard.** After a few failed tries it gets slower or shows more.
-- **With the AI** it is the same: it does its own part and waits for yours. The idea button tells you what to do.
-
-![Clues and a hint in the notebook](images/clues.jpg)
+- **With the AI** it is the same: it does its own part and waits for yours. The bulb tells you what to do, and SHOW ME behind
+  the compass shows it.
 
 ## The thirteen challenges
 
@@ -104,7 +131,7 @@ asleep, runs away or goes back to its place.
 The times are estimates; nobody has measured them with real players yet.
 
 ### Creek Crossing (10 to 15 minutes)
-![Creek Crossing: the raft between the rocks](images/creek.jpg)
+![Creek Crossing: two scales](images/creek.jpg)
 
 1. **Bridge and scales.** One holds the lever while the other crosses and finds the weight whose
    shape fits the plate. Then share out the numbered weights so both scales show exactly their
@@ -228,7 +255,7 @@ All five have the same shape, from easy to hard: a climb in two parts, a puzzle 
 rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 
 ### Eagle Cliff: hammer and bow
-![Eagle Cliff: pegs and a rope](images/cliff.jpg)
+![Eagle Cliff: two ropes, seen from the balloon](images/cliff.jpg)
 
 - **The climb.** One of you is on the rock, the other hovers across from it in a **balloon** and sees the whole
   wall. At every ledge the balloon comes and you change places.
@@ -246,14 +273,14 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   and two ropes pull it down. Then Orange hits the golden crown with the hammer. Three rounds. Step out of the red
   ring, that is where it comes down. After every hit it is angrier and comes down again sooner.
 
-  ![The storm eagle, held by two ropes](images/storm_eagle.jpg)
+  ![The storm eagle on the summit](images/storm_eagle.jpg)
 - **Hearts.** You have three. With none left you sit down and your friend has to help you up. If you are both down,
   the fight starts again. On the rock you fall to the last ledge instead.
 - **Snowball run.** Aim at the planks from where you stand. Every snowball must roll into the basket with its sign. A plank turns over after a ball
   has rolled on it, and you have only a few strikes and arrows. Think about the balls that come next.
 
 ### Frozen Falls: shield and frost staff
-![Frozen Falls: Orange shields Coral from falling ice](images/falls.jpg)
+![Frozen Falls: climbing over ice that melts again](images/falls.jpg)
 
 - **Walls.** Coral freezes flowing water in line with her, but only two or three blocks stay frozen. The
   numbers show which one melts first. Below the red and white marks ice falls: Coral may be there only while
@@ -261,8 +288,9 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 - **Frost picture.** Tiles with gold corners must be ice, all others water. Coral freezes a whole row or
   column, Orange shatters one. The last one over a tile wins, so think backwards.
 - **Boss: Tundro, the mammoth.** Coral freezes puddles in one row, only two stay frozen. Orange stands at the end of that
-  row and raises the shield: that calls him. He slips on the ice and slides up to the shield, and Coral rings the golden
-  bell. When he breathes in, get behind the shield, both of you.
+  row and raises the shield: that calls him. The hoof marks over his back show how often he has to slip. He slides up to the
+  shield, and Orange rings the golden bell; from the second round on Coral has to freeze his feet first. When he breathes in,
+  get behind the shield, both of you.
 
 ### Clockwork Tower: hook and hammer
 ![Clockwork Tower: hanging on a wheel](images/clockwork.jpg)
@@ -307,12 +335,12 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 - Buttons that start something (ROLL, RUN, CHECK) are always yours to press.
 - Crates, weights and stepping stones go in turns: one by the AI, one by you.
 - It follows you, holds levers, rides along, climbs with you, and takes one of the two last handles.
-- It puts the clues only it can read into **your** notebook.
+- It puts the clues only it can read behind **your** compass.
 - If a wrong move has blocked a puzzle, it tells you to start over.
 - **Tap a thing** if you want the AI to do something else: a button in its colour, a crate, a block on a wall, a
   spot on the ground. After a few seconds it goes on with its own part.
-- Its button (the speech bubble) shows what it can do right now. **Wait here** makes it stop until you choose
-  **Go on**. **Do you have an idea?** gives you a tip when you are stuck.
+- Its button (its head with a bulb) shows what it can do right now, as tiles with pictures. **Wait here** makes it stop until
+  you choose **Go on**. **An idea?** gives you a tip when you are stuck.
 - If a friend joins with your code in the middle of a game, they take over from the AI. If a friend
   leaves, you can go on with the AI.
 
@@ -323,4 +351,4 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 | "No room with that code here" | Check that both phones are on the same Wi-Fi. Guest networks in cafés, hotels and schools often block phones from finding each other; a hotspot works. |
 | iPhone asks about the local network | Tap **Allow**. Without it the phones can't talk to each other. |
 | "Different game versions" | Install the same version on both phones. The newest one is always behind the link under "Get the game". |
-| The friend lost the connection | The game pauses. They can join again with the same code for 45 seconds and come back to where they were. |
+| The friend lost the connection | The game pauses and waits 45 seconds. The friend taps **COME BACK**, or joins again with the same code, and is back where they were. |

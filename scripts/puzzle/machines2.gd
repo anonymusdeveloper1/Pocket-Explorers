@@ -422,8 +422,9 @@ class FlowerRings extends Machine:
 		add_child(Vox.node(b, 0.03))
 		body(Vector3(5.2, 3, 0.5), Vector3(0, 1.5, -5.6))
 		body(Vector3(R * 3 + 0.8, 1.6, R * 2 + 0.8), Vector3(0, 0.8, 0)).collision_layer = Level.THIN
-		var l := Glyphs.label("GOAL", 0.5, Props.GOLD)
-		l.position = Vector3(0, 3.3, -5.4)
+		var l := Node3D.new()
+		Glyphs.row(l, ["look", ["GOAL"]], 0.6, Props.GOLD)
+		l.position = Vector3(0, 3.35, -5.4)
 		add_child(l)
 
 	func _load_round(_instant: bool) -> void:
@@ -585,6 +586,7 @@ class GolemMap extends Machine:
 class StoneField extends Machine:
 	## Stepping stones over water. 0 unknown, 1 stood on, 2 known to be loose.
 	const CELL := 2.0
+	const DOWN := -1.62 ## there a loose stone lies in the end, just under the water
 	var _nodes: Array[Node3D] = []
 	var _tags: Array[Label3D] = []
 
@@ -643,17 +645,28 @@ class StoneField extends Machine:
 
 	func _show(old: Array, instant: bool) -> void:
 		for m in _nodes.size():
-			if state.s[m] == 2:
-				_nodes[m].position.y = -0.75
-			elif state.s[m] == 0:
-				_nodes[m].position.y = 0.0
-			if not instant and old[m] != state.s[m]:
+			if instant:
+				_nodes[m].position.y = DOWN if state.s[m] == 2 else 0.0
+			elif old[m] != state.s[m]:
 				if state.s[m] == 1:
 					Sfx.play("stone_on", 0.9 + f().number(m) * 0.07, 0.0, to_global(at(m)))
 					Fx.ring(level, to_global(at(m)) + Vector3(0, 0.1, 0), Props.who_color(owner_of(m)), 1.8, 0.35)
 				else:
 					Sfx.play("sink", 1.0, 0.0, to_global(at(m)))
 		_text()
+
+	## A loose stone gives way under whoever steps on it, goes down below their feet and stays under water.
+	func _process(delta: float) -> void:
+		for m in _nodes.size():
+			if f().cfg.loose[m] == 0:
+				continue
+			var low := DOWN if state.s[m] == 2 else 0.0
+			for p: Player in level.players.values():
+				if cell_of(p.global_position) == m:
+					low = minf(low, maxf(p.global_position.y - global_position.y, DOWN))
+			var n := _nodes[m]
+			n.position.y = low if low < n.position.y else move_toward(n.position.y, low, delta * 2.0)
+			n.rotation.z = smoothstep(0.7, 1.5, -n.position.y) * (0.24 if m % 2 else -0.24)
 
 	func _text() -> void:
 		for m in _tags.size():

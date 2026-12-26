@@ -335,12 +335,12 @@ class TurnKnob extends Knob:
 	var _goo := 0.0
 	var _pull := 0.0 ## how far the threads are stretched
 	var _pull_v := 0.0
-	var _words: Node3D ## "clockwise" or "back"
+	var _words: Node3D ## which way round
 	var _reach := -1.0 ## where the wave was a picture ago
 
 	func _ready() -> void:
 		super()
-		_words = find_children("*", "Label3D", true, false)[0]
+		_words = _sign
 		const C := Color(0.52, 0.16, 0.92)
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/puff.gdshader")

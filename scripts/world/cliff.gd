@@ -257,6 +257,7 @@ func tip(who: String) -> String:
 
 func _scenery() -> void:
 	var t := terrain
+	t.bare.append_array([Rect2(2.4, -5.6, 3.2, 1.3), Rect2(74.5, -17.6, 3.0, 1.3)]) # here water runs down
 	for p: Array in [[10, -9, 3], [20, -9, 2], [4, -10, 2]]: # patches of snow higher up
 		t.paint(p[0], p[1], p[0] + p[2], p[1] + 2, "snow")
 	t.paint(25, -20, 51, -17, "snow")
@@ -279,7 +280,8 @@ func _after_ground() -> void:
 		add_child(m)
 	var r := RandomNumberGenerator.new()
 	r.seed = 9
-	for i in 46: # pines
+	var pines := [[], [], [], []] # green or snowy, and the same far away
+	for i in 46:
 		var x := r.randf_range(-7, 94)
 		var z := r.randf_range(-36, 7)
 		var h := t.height(x, z)
@@ -287,7 +289,12 @@ func _after_ground() -> void:
 			continue
 		if not is_nan(walk_height(x, z)) and (not free_spot(x, z, 2.4) or z > 0.0 or x > 26 and z > -16):
 			continue
-		_pine(Vector3(x, h, z), r.randf_range(0.8, 1.35), h > 14)
+		var size := r.randf_range(0.8, 1.35)
+		if h == high[1] and x > 11.0 and x < 25.0 and z > -16.0: # here you land and walk to the gate
+			continue
+		pines[int(h > 14) + (2 if z < (-23 if x < 52 else -34) else 0)].append(Transform3D(Basis(Vector3.UP, x).scaled(Vector3.ONE * size), Vector3(x, h, z)))
+	for i in 4:
+		Props.scatter(self, Props.pine_mesh(i % 2 == 1, i > 1), pines[i], i < 2)
 	Camp.decorate(self, t, Rect2(-3, -5, 27, 13), 0.30, 17, func(x: float, z: float): return not free_spot(x, z, 1.2) or z > -0.4 and z < 3.2 and x < 9)
 	lanterns([Vector3(1.0, 1, -4.0), Vector3(22.6, 1, 6.4), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -5.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)])
 	_nest(Vector3(85.5, 46, -29.0))
@@ -299,21 +306,6 @@ func _after_ground() -> void:
 		s.preprocess = 7.0
 		s.position = Vector3(x, 27 if x < 50 else 56, -13 if x < 50 else -20)
 		add_child(s)
-
-
-func _pine(at: Vector3, s: float, snowy: bool) -> void:
-	var g := Color(0.16, 0.42, 0.28)
-	var w := Color(0.95, 0.97, 1.0)
-	var b := [[Vector3(0, 0.5, 0), Vector3(0.5, 1.0, 0.5), Props.WOOD_D]]
-	for i in 4:
-		var q := 2.5 - i * 0.58
-		b.append([Vector3(0, 1.25 + i * 0.82, 0), Vector3(q, 0.62, q), g.lightened(i * 0.04)])
-		b.append([Vector3(0, 1.62 + i * 0.82, 0), Vector3(q * 0.78, 0.18, q * 0.78), w if snowy else g.lightened(0.12)])
-	var n := Vox.node(b, 0.05)
-	n.position = at
-	n.scale = Vector3.ONE * s
-	n.rotation.y = at.x
-	add_child(n)
 
 
 func _nest(at: Vector3) -> void:

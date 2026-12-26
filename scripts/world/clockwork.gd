@@ -61,17 +61,17 @@ func _gear(at: Vector3, r: float, speed: float, c: Color) -> void:
 	var n := int(r * 11)
 	for k in n:
 		var a := TAU * k / n
-		b.append([Vector3(cos(a), sin(a), 0) * r, Vector3(0.55, 0.55, 0.5), c.darkened((k % 2) * 0.12)])
+		b.append([Vector3(cos(a), sin(a), 0) * r, Vector3(0.55, 0.55, 0.5), c.darkened((k % 2) * 0.12), false, "metal"])
 	for k in int(r * 3.0):
 		var a := TAU * k / int(r * 3.0)
-		b.append([Vector3(cos(a), sin(a), 0) * (r + 0.42), Vector3(0.6, 0.6, 0.42), c.darkened(0.2)])
+		b.append([Vector3(cos(a), sin(a), 0) * (r + 0.42), Vector3(0.6, 0.6, 0.42), c.darkened(0.2), false, "metal"])
 	for k in 3:
 		var a := PI * k / 3.0
 		for s in int(r * 3.4):
 			var q := -r + 0.4 + s * 0.6
 			if absf(q) < r - 0.2:
-				b.append([Vector3(cos(a), sin(a), 0) * q, Vector3(0.62, 0.62, 0.3), c.darkened(0.28)])
-	b.append([Vector3.ZERO, Vector3(1.0, 1.0, 0.8), c.lightened(0.2)])
+				b.append([Vector3(cos(a), sin(a), 0) * q, Vector3(0.62, 0.62, 0.3), c.darkened(0.28), false, "metal"])
+	b.append([Vector3.ZERO, Vector3(1.0, 1.0, 0.8), c.lightened(0.2), false, "metal"])
 	var g := Vox.node(b, 0.04)
 	g.position = at
 	g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -88,7 +88,7 @@ func _face(at: Vector3, r: float) -> void:
 			if d < r - 0.3:
 				b.append([Vector3(x, y, 0), Vector3(0.94, 0.94, 0.2), Color(1.0, 0.84, 0.52).lerp(Color(1.0, 0.70, 0.36), d / r), true])
 			elif d < r + 1.0:
-				b.append([Vector3(x, y, 0.15), Vector3(1.0, 1.0, 0.7), Color(0.72, 0.48, 0.20)])
+				b.append([Vector3(x, y, 0.15), Vector3(1.0, 1.0, 0.7), Color(0.72, 0.48, 0.20), false, "metal"])
 	var n := Vox.node(b, 0.0)
 	n.position = at
 	add_child(n)
@@ -119,6 +119,8 @@ func _scenery() -> void:
 			var k := Vector2i(x, z)
 			if t.cols[k][1] == look.hill:
 				var top: int = high[1] + 12 if x < 52 else high[3] + 14
+				if x >= 78 and z >= -21: # in front of the last room it is open, as everywhere on the side of the camera
+					top = high[3] + 1 if z == -21 else high[3] - 1
 				t.cols[k] = [top if z > -36 else top + 2, "iron"]
 
 
@@ -144,9 +146,9 @@ func _after_ground() -> void:
 		var z := -15.8 if x < 25 else (-19.8 if x < 52 else (back + 0.2 if x < 73 else -30.8))
 		b.append([Vector3(x, top - 5.0, z), Vector3(0.6, 11.0, 0.6), Props.WOOD_D])
 		b.append([Vector3(x + 3, top, z), Vector3(6.4, 0.6, 0.6), Props.WOOD])
-		b.append([Vector3(x + 3, top - 1.4, z + 0.1), Vector3(6.2, 0.26, 0.26), copper])
+		b.append([Vector3(x + 3, top - 1.4, z + 0.1), Vector3(6.2, 0.26, 0.26), copper, false, "metal"])
 	for x in range(-2, 24, 5):
-		b.append([Vector3(x, 8.2 if x < 8 or x > 20 else 15.6, -4.8), Vector3(5.0, 0.4, 0.4), copper])
+		b.append([Vector3(x, 8.2 if x < 8 or x > 20 else 15.6, -4.8), Vector3(5.0, 0.4, 0.4), copper, false, "metal"])
 	add_child(Vox.node(b, 0.05))
 	for c: Array in [[2.2, 1, 6.0, 1.0], [3.6, 1, 6.4, 0.7], [22.0, 1, 5.6, 1.1], [27.0, 16, -17.6, 1.0], [49.0, 16, -18.0, 0.9], [76.0, 16, -6.4, 1.1], [86.6, 46, -24.0, 1.0]]:
 		var n := Props.crate(c[3])

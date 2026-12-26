@@ -63,6 +63,7 @@ func _ground() -> void:
 	t.put(19, 7, 1, "stone")
 	t.fill(25, -3, 46, 6, 1)
 	t.fill(25, -9, 46, -3, 4)
+	way(25, -9, 46, -3) # the upper bank
 	t.clear(33, -3, 36, 0) # lift shaft
 	t.fill(46, -6, 51, 6, 1)
 	t.fill(58, -6, 64, 6, 1)
@@ -90,7 +91,7 @@ func _ground() -> void:
 		t.put(46, z, 7)
 	for x in range(-14, -6):
 		for z in range(-9, 9):
-			t.put(x, z, 2 + mini(-7 - x + 1, 3) + r.randi_range(0, 1))
+			t.put(x, z, 3 + mini(-7 - x + 1, 3) + r.randi_range(0, 1))
 	for x in range(114, 122):
 		for z in range(-9, 9):
 			t.put(x, z, 2 + mini(x - 113, 4) + r.randi_range(0, 1))
@@ -257,15 +258,24 @@ func _stage_lift(delta: float) -> void:
 		next_stage()
 
 
-## A held wheel moves its ferry to the other side and stops there. Letting go
-## and holding again sends it back.
+## A held wheel moves its ferry to the other side and stops there. It goes back when somebody lets go and holds again,
+## or steps aboard while the wheel is held. Let go on the way with a passenger, and it goes on where it was going.
 func _ferry(m: Mover, wheels: Array, delta: float, secs: float, limit := 1.0) -> bool:
-	var on := false
-	for w: String in wheels:
-		on = on or parts[w].held()
-	if on and not m.get_meta("on", false):
+	var on: bool = wheels.any(func(w): return parts[w].held())
+	var aboard: bool = players.values().any(func(p): return p.platform_id == m.id)
+	var ashore: bool = m.goal.x < 0.01 or m.goal.x > limit - 0.01
+	var empty: float = m.get_meta("empty", 9.0) # seconds since the last one left it; a hop on the spot is shorter
+	var came: bool = m.get_meta("came", false) # jumped aboard over the last gap, before it has landed
+	if not aboard and empty > 1.0:
+		came = false
+	elif aboard and empty > 1.0 and not ashore and (m.goal.x < limit * 0.5) == (m.dir < 0.0):
+		came = true
+	if on and (not m.get_meta("on", false) and (ashore or not aboard) or ashore and aboard and (empty > 1.0 or came)):
 		m.dir = -1.0 if m.goal.x > 0.5 else 1.0
+		came = false
+	m.set_meta("came", came)
 	m.set_meta("on", on)
+	m.set_meta("empty", 0.0 if aboard else empty + delta)
 	return on and not m.drive(delta, secs, limit)
 
 

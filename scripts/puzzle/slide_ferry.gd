@@ -5,6 +5,7 @@ extends Machine
 
 const CELL := 2.57 ## seven cells fit exactly between the two banks
 const NAMES := ["EAST", "WEST", "NORTH", "SOUTH"]
+const WAYS := [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]
 
 var land := Vector3.ZERO ## far bank, where a fall returns you once this is solved
 var _raft: AnimatableBody3D
@@ -46,7 +47,7 @@ func _ready() -> void:
 		kn.index = m
 		kn.small = true
 		kn.label = NAMES[m]
-		kn.caption = NAMES[m].substr(0, 1)
+		kn.way = WAYS[m]
 		kn.only = "orange" if m < 2 else "coral"
 		level.add_part(kn, "%s_%d" % [id, m], [Vector3(1.0, 0, 0), Vector3(-1.0, 0, 0), Vector3(0, 0, -1.0), Vector3(0, 0, 1.0)][m], {}, _raft)
 

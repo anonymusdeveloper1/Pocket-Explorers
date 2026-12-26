@@ -1,22 +1,26 @@
 extends Node
-## Screen flow: home > room > lobby > challenge > ready > level > results.
+## Screen flow: home > room > lobby > challenge > ready > level > results. With the AI nobody has to say
+## that they are ready: home > explorer > challenge > level.
 ## Dev flags after "--": --auto-host <file>, --auto-guest <file>, --fast, --shots <dir>
 
+## pics: what it is about. The first picture that exists is taken: "bridge|hold" is the photographed thing, or else the symbol.
 const WORLDS := [
-	{"id": "creek", "name": "Creek Crossing", "time": "10-15 min", "about": "Bridges, scales and rafts", "boss": "Mossback, the bridge that walks", "open": true},
-	{"id": "switchworks", "name": "Switchworks", "time": "10-15 min", "about": "Clues, crates and dials", "boss": "Switchclaw, the copper crab", "open": true},
-	{"id": "lighthouse", "name": "Lighthouse Cove", "time": "10-15 min", "about": "Locks, mirrors and code", "boss": "Lanterna, the octopus with the lamp", "open": true},
-	{"id": "floodworks", "name": "Floodworks", "time": "10-15 min", "about": "Tanks, canals and balance", "boss": "Valvejaw, the crocodile in the lock", "open": true},
-	{"id": "skyrail", "name": "Skyrail", "time": "10-15 min", "about": "Tracks, switches and carts", "boss": "Captain Puff, the flying puffer fish", "open": true},
-	{"id": "grove", "name": "Glow Grove", "time": "12-18 min", "about": "Light caps, loose stones, flower rings", "boss": "Shroomshell, the glowing snail", "open": true},
-	{"id": "mine", "name": "Crystal Mine", "time": "15-20 min", "about": "A golem, a hidden picture, heavy slabs", "boss": "Digmore, the mole in the dark", "open": true},
-	{"id": "observatory", "name": "Star Observatory", "time": "15-20 min", "about": "Star lines, planet discs, star grid", "boss": "Ursa, the star bear", "open": true},
-	{"id": "cliff", "name": "Eagle Cliff", "time": "15-20 min", "about": "Hammer and bow: pegs, ropes, snowballs", "boss": "The storm eagle", "open": true},
-	{"id": "falls", "name": "Frozen Falls", "time": "15-20 min", "about": "Shield and frost staff: ice that melts again", "boss": "Tundro, the mammoth", "open": true},
-	{"id": "clockwork", "name": "Clockwork Tower", "time": "15-20 min", "about": "Hook and hammer: turning wheels, heavy brass", "boss": "Ticktock, the wind-up beetle", "open": true},
-	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "open": true},
-	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "open": true},
+	{"id": "creek", "name": "Creek Crossing", "time": "10-15 min", "about": "Bridges, scales and rafts", "boss": "Mossback, the bridge that walks", "pics": ["bridge|hold", "scale|carry", "raft|ride"], "open": true},
+	{"id": "switchworks", "name": "Switchworks", "time": "10-15 min", "about": "Clues, crates and dials", "boss": "Switchclaw, the copper crab", "pics": ["clue", "crate|push", "dial|turn"], "open": true},
+	{"id": "lighthouse", "name": "Lighthouse Cove", "time": "10-15 min", "about": "Locks, mirrors and code", "boss": "Lanterna, the octopus with the lamp", "pics": ["lock", "mirror|sparkle", "lamp|bulb"], "open": true},
+	{"id": "floodworks", "name": "Floodworks", "time": "10-15 min", "about": "Tanks, canals and balance", "boss": "Valvejaw, the crocodile in the lock", "pics": ["tank|count", "ferry|ride", "weight|carry"], "open": true},
+	{"id": "skyrail", "name": "Skyrail", "time": "10-15 min", "about": "Tracks, switches and carts", "boss": "Captain Puff, the flying puffer fish", "pics": ["track|turn", "switch|push", "cart|ride"], "open": true},
+	{"id": "grove", "name": "Glow Grove", "time": "12-18 min", "about": "Light caps, loose stones, flower rings", "boss": "Shroomshell, the glowing snail", "pics": ["cap|bulb", "stone|step_on", "ring|turn"], "open": true},
+	{"id": "mine", "name": "Crystal Mine", "time": "15-20 min", "about": "A golem, a hidden picture, heavy slabs", "boss": "Digmore, the mole in the dark", "pics": ["golem|robot", "picture|look", "slab|push"], "open": true},
+	{"id": "observatory", "name": "Star Observatory", "time": "15-20 min", "about": "Star lines, planet discs, star grid", "boss": "Ursa, the star bear", "pics": ["star", "disc|carry", "grid|count"], "open": true},
+	{"id": "cliff", "name": "Eagle Cliff", "time": "15-20 min", "about": "Hammer and bow: pegs, ropes, snowballs", "boss": "The storm eagle", "pics": ["hammer|hit", "bow|shoot", "climb"], "open": true},
+	{"id": "falls", "name": "Frozen Falls", "time": "15-20 min", "about": "Shield and frost staff: ice that melts again", "boss": "Tundro, the mammoth", "pics": ["shield|block", "staff|sparkle", "climb"], "open": true},
+	{"id": "clockwork", "name": "Clockwork Tower", "time": "15-20 min", "about": "Hook and hammer: turning wheels, heavy brass", "boss": "Ticktock, the wind-up beetle", "pics": ["hook|throw", "hammer|hit", "cog|gear"], "open": true},
+	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "pics": ["bow|shoot", "shield|block", "climb"], "open": true},
+	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "pics": ["blade|sparkle", "hook|throw", "climb"], "open": true},
 ]
+## The switches in the settings: name, what it is called in Settings.
+const SWITCHES := [["Vibration", "vibration"], ["Left hand", "left_handed"], ["Show the task", "task_open"], ["Signs pop up", "signs"], ["AI talks", "bubbles"]]
 
 var camp: Camp
 var level: Level
@@ -31,9 +35,13 @@ var _refresh := Callable()
 var _out := Callable() ## what closes the window that is open, for the back button
 var _way_back := Callable() ## where the arrow of this screen leads
 var _fade: ColorRect
+var _cover: Control ## the picture of a challenge, while its world is being built
 var _rejoin := false
 var _last_seed := 0
 var _last_world := "creek"
+var _walkie: Walkie ## the screen for the code, while it is open
+var _quick := false ## came in with PLAY WITH AI: from the explorer on to the challenges
+var _direct := false ## with the AI a chosen challenge begins at once
 
 
 func _ready() -> void:
@@ -50,7 +58,10 @@ func _ready() -> void:
 	top.add_child(_fade)
 	Net.lobby_changed.connect(_lobby_changed)
 	Net.join_failed.connect(_on_join_failed)
-	Net.join_progress.connect(func(t: String): _status(t, false))
+	Net.join_progress.connect(func(t: String):
+		if _walkie:
+			var found := t.begins_with("Found")
+			_walkie.show_state("found" if found else "search", "Found! Going in…" if found else "Looking for your friend…", "yes" if found else "look"))
 	Net.joined.connect(func():
 		Sfx.play("join")
 		if not Net.in_game:
@@ -81,6 +92,9 @@ func _notification(what: int) -> void:
 
 func _open_camp() -> void:
 	if camp == null:
+		if where != "": # out of a level: a short blink instead of a jump
+			_fade.color.a = 1.0
+			_fade.create_tween().tween_property(_fade, "color:a", 0.0, 0.35)
 		camp = Camp.new()
 		camp.process_mode = PROCESS_MODE_PAUSABLE
 		add_child(camp)
@@ -88,12 +102,15 @@ func _open_camp() -> void:
 
 
 func _swap(name_: String) -> Control:
+	_settle()
 	if screen:
+		screen.hide() # at once: another finger that is lifted in the same moment must not press anything in it
 		screen.queue_free()
 	_close_overlay()
 	where = name_
 	_refresh = Callable()
 	_way_back = Callable()
+	_walkie = null
 	screen = Control.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,6 +122,11 @@ func _swap(name_: String) -> Control:
 
 func _place(c: Control, anchor: Vector2, offset: Vector2, parent: Control = null) -> void:
 	(parent if parent else screen).add_child(c)
+	_pin(c, anchor, offset)
+
+
+## Holds it at a corner, an edge or the middle, with the size it needs now.
+func _pin(c: Control, anchor: Vector2, offset: Vector2) -> void:
 	c.reset_size()
 	c.anchor_left = anchor.x
 	c.anchor_right = anchor.x
@@ -117,48 +139,55 @@ func _place(c: Control, anchor: Vector2, offset: Vector2, parent: Control = null
 	c.offset_bottom = c.offset_top + s.y
 
 
+## Slides in from `from` and settles at its place. Only the way is added and taken off again: the place itself may
+## change meanwhile, when a phone turns or the words get longer.
+func _enter(c: Control, from: Vector2, late := 0.0) -> void:
+	var far := [0.0]
+	var slide := func(k: float):
+		var d: Vector2 = from * (k - far[0])
+		far[0] = k
+		c.offset_left += d.x
+		c.offset_right += d.x
+		c.offset_top += d.y
+		c.offset_bottom += d.y
+	slide.call(1.0)
+	var t := c.create_tween()
+	t.tween_interval(late)
+	t.tween_method(slide, 1.0, 0.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _back(action: Callable) -> void:
 	_way_back = action
-	var b := UI.image_button("res://assets/ui/btn_back.png", Vector2(76, 78))
+	var b := UI.button("", "wood", 24, Vector2(80, 82), "back")
+	b.set_meta("sound", "back")
 	var m := UI.safe_margins(get_viewport())
-	_place(b, Vector2.ZERO, Vector2(34 + m.x, 28))
-	b.pressed.connect(func(): Sfx.play("back"); action.call())
+	_place(b, Vector2.ZERO, Vector2(30 + m.x, 24))
+	b.pressed.connect(func(): action.call())
 
 
 func _home() -> void:
 	camp.show_view("home")
 	_swap("home")
+	_quick = false
 	var m := UI.safe_margins(get_viewport())
+	var sign_ := HomeSign.new()
+	_place(sign_, Vector2(0, 1), Vector2(46 + m.x, 4))
+	sign_.picked.connect(func(way: String): {"create": _create_room, "join": _join, "ai": _play_ai}[way].call())
+	_enter(sign_, Vector2(0, 420), 0.05)
 	var logo := TextureRect.new()
 	logo.texture = load("res://assets/ui/logo.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(545, 270)
+	logo.custom_minimum_size = Vector2(545, 266)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(logo, Vector2.ZERO, Vector2(46 + m.x, 44))
-	logo.pivot_offset = Vector2(270, 135)
+	_place(logo, Vector2.ZERO, Vector2(38 + m.x, 32))
+	logo.pivot_offset = Vector2(270, 133)
+	_enter(logo, Vector2(0, -320))
 	var bob := logo.create_tween().set_loops()
 	bob.tween_property(logo, "rotation", 0.012, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	bob.tween_property(logo, "rotation", -0.012, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var sign_ := TextureRect.new()
-	sign_.texture = load("res://assets/ui/sign.png")
-	sign_.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sign_.custom_minimum_size = Vector2(465, 378)
-	_place(sign_, Vector2(0, 1), Vector2(50 + m.x, 0))
-	for i in 2: # the boards are drawn on the sign, these are their touch areas
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		for st in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		b.position = Vector2(4, 4 + i * 128)
-		b.size = Vector2(450, 122)
-		sign_.add_child(b)
-		b.button_down.connect(func(): Sfx.play("click"); sign_.modulate = Color(0.88, 0.88, 0.88))
-		b.button_up.connect(func(): sign_.modulate = Color.WHITE)
-		b.pressed.connect(_create_room if i == 0 else _join)
-	var gear := UI.image_button("res://assets/ui/btn_gear.png", Vector2(84, 88))
-	_place(gear, Vector2(1, 0), Vector2(-34 - m.z, 28))
+	var gear := UI.button("", "wood", 24, Vector2(84, 86), "gear")
+	_place(gear, Vector2(1, 0), Vector2(-30 - m.z, 24))
 	gear.pressed.connect(_settings)
 
 
@@ -168,86 +197,42 @@ func _create_room() -> void:
 		_lobby()
 
 
+## Straight into a game with the AI: choose an explorer, choose a challenge, and off.
+func _play_ai() -> void:
+	if Net.host_room():
+		Net.set_ai(true)
+		Sfx.play("join")
+		_quick = true
+		_lobby()
+
+
 func _join() -> void:
 	camp.show_view("home")
 	_swap("join")
 	_back(_leave_room)
-	_code_text = ""
-	var radio := UI.panel(UI.GOLD, Color(0.36, 0.17, 0.08), 26, 10, 5)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	radio.add_child(v)
-	v.add_child(UI.label("JOIN BY CODE", 26, UI.INK, true))
-	var lcd := UI.panel(Color(0.08, 0.30, 0.31), Color(0.35, 0.17, 0.09), 12, 0, 4)
-	var lv := VBoxContainer.new()
-	lcd.add_child(lv)
-	lv.add_child(UI.label("ROOM CODE", 13, Color(0.62, 0.95, 0.85), true))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	lv.add_child(row)
-	var cells: Array[Label] = []
-	for i in 6:
-		var l := UI.label("", 36, Color(0.72, 1.0, 0.90), true)
-		l.custom_minimum_size = Vector2(50, 56)
-		var s := UI.box(Color(0.05, 0.22, 0.24), Color(0.05, 0.22, 0.24), 6, 0, 0)
-		s.shadow_size = 0
-		l.add_theme_stylebox_override("normal", s)
-		row.add_child(l)
-		cells.append(l)
-	v.add_child(lcd)
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	var show_code := func():
-		for i in 6:
-			cells[i].text = _code_text[i] if i < _code_text.length() else ("_" if i == _code_text.length() else "")
-	for d in [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]:
-		var b := UI.button(str(d), "paper", 26, Vector2(72, 60))
-		b.set_meta("sound", "key")
-		b.pressed.connect(func():
-			if _code_text.length() < 6:
-				_code_text += str(d)
-				show_code.call())
-		grid.add_child(b)
-	v.add_child(grid)
-	var last := HBoxContainer.new()
-	last.add_theme_constant_override("separation", 8)
-	var del := UI.button("<", "red", 28, Vector2(72, 64))
-	del.pressed.connect(func(): _code_text = _code_text.left(-1); show_code.call())
-	last.add_child(del)
-	var go := UI.button("JOIN ROOM", "teal", 24, Vector2(310, 64))
-	go.pressed.connect(func():
-		if _code_text.length() == 6:
-			Net.join_room(_code_text)
-		else:
-			_status("Enter all six digits", true))
-	last.add_child(go)
-	v.add_child(last)
-	var note := UI.label("Use the same Wi-Fi or hotspot as your friend.", 16, UI.INK)
-	note.name = "Status"
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(380, 44)
-	v.add_child(note)
-	_place(radio, Vector2(0, 0.5), Vector2(128 + UI.safe_margins(get_viewport()).x, 8))
-	show_code.call()
+	_walkie = Walkie.new()
+	_place(_walkie, Vector2(0, 0.5), Vector2(130 + UI.safe_margins(get_viewport()).x, 4))
+	_walkie.send.connect(func(c: String):
+		_code_text = c
+		Net.join_room(c))
+	_enter(_walkie, Vector2(0, 700))
 
 
-func _status(t: String, bad: bool) -> void:
-	var l := screen.find_child("Status", true, false) as Label if screen else null
-	if l:
-		l.text = t
-		l.add_theme_color_override("font_color", Color(0.72, 0.12, 0.08) if bad else UI.INK)
-	if bad:
-		Sfx.play("wrong")
+## Why something did not work: a picture and a few words instead of a sentence.
+func _why(reason: String) -> Array:
+	for w: Array in [["not valid", "question", "This code does not exist. Check the numbers"], ["Connect to the same", "wifi_off", "This phone has no Wi-Fi"], ["already full", "together", "Two are already playing there"], ["different game", "warning", "Get the newest game on both phones"], ["No room", "phones", "Nobody there. Same code? Same Wi-Fi?"], ["Could not open", "warning", "Close the other game and try again"], ["closed the room", "camp", "Your friend has gone"]]:
+		if reason.contains(w[0]):
+			return [w[1], w[2]]
+	return ["warning", reason]
 
 
 func _on_join_failed(reason: String) -> void:
-	if where == "join":
-		_status(reason, true)
+	var w := _why(reason)
+	Sfx.play("wrong")
+	if where == "join" and _walkie:
+		_walkie.show_state("bad", w[1], w[0])
 	else:
-		_notice("No room", reason, [["OK", "teal", _close_overlay]], _close_overlay)
+		_notice("No room", w[1], [["OK", "teal", _close_overlay, "check"]], _close_overlay, _badged(w[0], "no"))
 
 
 func _leave_room() -> void:
@@ -264,88 +249,213 @@ func _lobby() -> void:
 	_swap("lobby")
 	_back(_leave_room)
 	var m := UI.safe_margins(get_viewport())
-	var sign_ := UI.panel(UI.WOOD, UI.WOOD_D, 16, 7, 5)
-	var sv := VBoxContainer.new()
-	sv.add_theme_constant_override("separation", -4)
-	sv.add_child(UI.label("ROOM CODE", 16, UI.CREAM, true))
-	var digits := UI.label(Net.code, 42, Color.WHITE, true)
-	digits.add_theme_constant_override("outline_size", 8)
-	digits.add_theme_color_override("font_outline_color", UI.WOOD_D)
-	digits.custom_minimum_size = Vector2(260, 50)
-	sv.add_child(digits)
-	sign_.add_child(sv)
-	_place(sign_, Vector2(0.5, 0), Vector2(0, 20))
-	var count := UI.panel(UI.NAVY, Color(0.03, 0.13, 0.16), 14, 5, 4)
-	var cl := UI.label("1 / 2", 26, UI.CREAM, true)
-	cl.custom_minimum_size = Vector2(130, 44)
-	count.add_child(cl)
-	_place(count, Vector2(1, 0), Vector2(-34 - m.z, 30))
 	var btns := {}
 	var tags := {}
+	var since := {"orange": 0, "coral": 0} # when somebody has taken or left them
+	var areas := {}
+	for who: String in ["orange", "coral"]: # the explorers themselves can be tapped too
+		var area := Button.new()
+		area.focus_mode = Control.FOCUS_NONE
+		for st: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+			area.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		area.pressed.connect(func():
+			Sfx.play("click")
+			var o: int = Net.lobby.claims.get(who, 0)
+			if o == 0 or o == Net.AI:
+				Net.toggle_claim(who)
+			else:
+				camp.celebrate(who))
+		screen.add_child(area)
+		areas[who] = area
+	var show_code := _code_plate()
+	var show_heads := _heads_plate()
+	var spare := UI.chip(Net.code, "glass", "radio", 17) # with the AI a friend can still come in
+	_place(spare, Vector2(1, 0), Vector2(-30 - m.z, 108))
 	for who: String in ["orange", "coral"]:
-		var x := 0.27 if who == "orange" else 0.73
-		var b := UI.button("SELECT", "gold", 24, Vector2(250, 70))
-		_place(b, Vector2(x, 1), Vector2(0, -92))
-		b.offset_left = -125
-		b.offset_right = 125
-		b.pressed.connect(func(): Net.toggle_claim(who))
+		var b := UI.button("SELECT", "gold", 25, Vector2(250, 74), "point")
+		_place(b, Vector2(0.5, 1), Vector2(-294 if who == "orange" else 294, -106)) # under the pedestals, on every screen
+		_enter(b, Vector2(0, 260), 0.05)
+		b.pressed.connect(func():
+			if Net.lobby.claims.get(who, 0) != Net.my_id():
+				Net.toggle_claim(who)
+			elif Net.both_claimed() and not Net.has_ai() and Time.get_ticks_msec() - since[who] > 700: # not with the second tap of a double tap
+				Net.swap()) # else it is yours, and stays yours
 		btns[who] = b
-		var tag := UI.panel(Color(0.06, 0.22, 0.26, 0.94), Color(0.03, 0.12, 0.15), 10, 0, 3)
-		var tv := UI.label(who.capitalize(), 22, UI.CREAM, true)
-		tv.custom_minimum_size = Vector2(170, 34)
-		tag.add_child(tv)
+		var tag := NameTag.new(who)
 		screen.add_child(tag)
-		tags[who] = tv
-	var next := UI.button("CHALLENGES  >", "teal", 26, Vector2(360, 72))
-	_place(next, Vector2(0.5, 1), Vector2(0, -14))
+		tags[who] = tag
+	var next := UI.button("CHALLENGES", "teal", 28, Vector2(400, 80), "map")
+	next.go = true
+	_place(next, Vector2(0.5, 1), Vector2(0, -12))
 	next.pressed.connect(_challenges)
-	var wait := UI.label("", 20, UI.CREAM)
-	wait.add_theme_stylebox_override("normal", UI.box(Color(0.06, 0.22, 0.26, 0.92), Color(0.03, 0.12, 0.15), 12, 0, 3))
-	wait.custom_minimum_size = Vector2(500, 52)
-	_place(wait, Vector2(0.5, 1), Vector2(0, -24))
-	var ai := UI.button("PLAY WITH AI", "teal", 24, Vector2(330, 70))
-	_place(ai, Vector2(0.5, 1), Vector2(0, -92))
+	var trip := CodeTrip.new(Net.code)
+	_place(trip, Vector2(0.5, 1), Vector2(0, -10))
+	_enter(trip, Vector2(0, 260), 0.15)
+	var wait := PanelContainer.new() # what is missing, in pictures
+	wait.add_theme_stylebox_override("panel", KitBox.make("glass", Vector4(20, 8, 22, 8), 0.0))
+	wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(wait)
+	var ai := UI.button("PLAY WITH AI", "lila", 24, Vector2(318, 74), "ai_head")
+	_place(ai, Vector2(0.5, 1), Vector2(0, -106))
+	_enter(ai, Vector2(0, 260), 0.10)
 	ai.pressed.connect(func(): Net.set_ai(not Net.has_ai()))
 	var before := {"orange": Net.lobby.claims.get("orange", 0), "coral": Net.lobby.claims.get("coral", 0)}
 	_refresh = func():
 		var mine := Net.my_character()
-		cl.text = "%d / 2" % Net.lobby.peers
+		var alone := not Net.friend_present()
 		for who: String in btns:
 			var o: int = Net.lobby.claims.get(who, 0)
 			if o != before[who]:
 				before[who] = o
+				since[who] = Time.get_ticks_msec()
 				if o != 0:
 					camp.celebrate(who)
 					Sfx.play("chime", 1.0 if who == "orange" else 1.12, -4.0)
-			var b: Button = btns[who]
+			var b: KitButton = btns[who]
 			b.disabled = o != 0 and o != Net.my_id() and o != Net.AI
-			b.text = "DESELECT" if o == Net.my_id() else ("CLAIMED" if o != 0 and o != Net.AI else ("SWITCH" if mine != "" else "SELECT"))
-			(tags[who] as Label).text = who.capitalize() + (" · YOU" if o == Net.my_id() else (" · AI" if o == Net.AI else (" · FRIEND" if o != 0 else "")))
+			var full: bool = o == Net.my_id() and Net.lobby.claims.get("coral" if who == "orange" else "orange", 0) not in [0, Net.AI] # your friend has the other one: now you can only change with each other
+			var look: Array = ["CHANGE", "paper", "swap"] if full else ["YOU", "green", "check"] if o == Net.my_id() else (["TAKEN", "navy", "friend"] if b.disabled else (["CHANGE", "paper", "swap"] if mine != "" else ["SELECT", "gold", "point"]))
+			b.text = look[0]
+			b.pic = look[2]
+			if b.kind != look[1]:
+				b.kind = look[1]
+			UI.wink(b, mine == "" and not alone and not b.disabled)
+			(tags[who] as NameTag).turn("you" if o == Net.my_id() else ("ai" if o == Net.AI else ("friend" if o != 0 else "")))
+		show_code.call()
+		show_heads.call()
+		spare.visible = Net.has_ai() and Net.online
 		var ready_ := Net.both_claimed()
 		next.visible = ready_ and Net.is_host()
-		wait.visible = not next.visible
+		UI.wink(next, next.visible)
 		ai.visible = Net.is_host() and multiplayer.get_peers().is_empty()
-		ai.text = "WAIT FOR FRIEND" if Net.has_ai() else "PLAY WITH AI"
-		if not Net.friend_present():
-			wait.text = "Share the code with a friend, or play with AI" if Net.online else "Friends can't join here right now, but AI can"
+		ai.text = "WITH A FRIEND" if Net.has_ai() else "PLAY WITH AI"
+		ai.pic = "phones" if Net.has_ai() else "ai_head"
+		if ai.kind != ("paper" if Net.has_ai() else "lila"):
+			ai.kind = "paper" if Net.has_ai() else "lila"
+		trip.visible = alone and Net.online
+		var say := []
+		if alone and not Net.online:
+			say = ["No Wi-Fi: play with the AI", "wifi_off", "right", "ai_head"]
+		elif alone:
+			say = []
 		elif mine == "":
-			wait.text = "Pick your explorer"
+			say = ["Who do you want to be?", "orange_head", "question", "coral_head"]
 		elif not ready_:
-			wait.text = "Waiting for your friend to choose"
-		else:
-			wait.text = "Your friend is picking a challenge"
+			say = ["Your friend is choosing", "friend", "wait"]
+		elif not Net.is_host():
+			say = ["Your friend picks a challenge", _other_head(), "map", "wait"]
+		for c in wait.get_children():
+			wait.remove_child(c)
+			c.queue_free()
+		wait.visible = not say.is_empty()
+		if wait.visible:
+			wait.add_child(_picture_line(say[0], say.slice(1), 56, 20, UI.CREAM))
+			_pin(wait, Vector2(0.5, 1), Vector2(0, -14))
+		if _quick and Net.has_ai() and ready_: # the AI has taken the other one: on to the challenges
+			_quick = false
+			var here := screen
+			await get_tree().create_timer(1.1).timeout
+			if screen == here and Net.has_ai() and Net.both_claimed():
+				_challenges()
 	screen.set_meta("tags", tags)
+	screen.set_meta("areas", areas)
 	_refresh.call()
+
+
+## The wooden sign at the top: the code for a friend, or that you play with the AI. Returns what keeps it up to date.
+func _code_plate() -> Callable:
+	var plate := UI.plate("wood", Vector4(40, 5, 40, 13))
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 14)
+	plate.add_child(line)
+	var pic := Icons.rect("radio", 70)
+	line.add_child(pic)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -7)
+	line.add_child(words)
+	var small := UI.label("ROOM CODE", 15, UI.CREAM, true)
+	words.add_child(small)
+	var big := UI.label(Net.code, 44, Color.WHITE, true)
+	words.add_child(big)
+	_place(plate, Vector2(0.5, 0), Vector2(0, 18))
+	_enter(plate, Vector2(0, -140))
+	return func():
+		var ai := Net.has_ai()
+		pic.texture = Icons.tex("ai_head" if ai else "radio")
+		small.visible = not ai
+		big.text = "PLAY WITH AI" if ai else Net.code
+		big.add_theme_font_size_override("font_size", 30 if ai else 44)
+		var w := plate.get_combined_minimum_size().x # in the middle again; it may still be sliding down
+		plate.offset_left = -w * 0.5
+		plate.offset_right = w * 0.5
+
+
+## Who is here: two heads. The empty place is a shadow, and whoever comes jumps into it.
+func _heads_plate() -> Callable:
+	var plate := UI.plate("navy", Vector4(16, 5, 20, 13), false)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 4)
+	plate.add_child(line)
+	var me := Icons.rect("you", 50)
+	var friend := Icons.rect("friend", 50)
+	line.add_child(me)
+	line.add_child(friend)
+	var number := UI.label("1/2", 27, UI.CREAM, true)
+	number.custom_minimum_size = Vector2(66, 50)
+	line.add_child(number)
+	_place(plate, Vector2(1, 0), Vector2(-30 - UI.safe_margins(get_viewport()).z, 24))
+	_enter(plate, Vector2(0, -140), 0.06)
+	var here := [_other_head()]
+	return func():
+		var mine := Net.my_character()
+		var other := _other_head()
+		number.text = "%d/2" % Net.lobby.peers
+		me.texture = Icons.tex(mine + "_head" if mine != "" else "you")
+		friend.texture = Icons.tex(other if other != "" else "friend")
+		friend.modulate = Color.WHITE if other != "" else Color(0.02, 0.10, 0.13, 0.55)
+		if here[0] == "" and other != "":
+			friend.pivot_offset = Vector2(25, 25)
+			friend.create_tween().tween_property(friend, "scale", Vector2.ONE, 0.5).from(Vector2.ONE * 1.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		here[0] = other
+
+
+## Some pictures in a row, and a few words behind them. Signs like arrow, question and hourglass are smaller.
+func _picture_line(text: String, pics: Array, px: float, size: int, col: Color) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 10)
+	for p: String in pics:
+		h.add_child(Icons.rect(p, px * (0.62 if p in ["right", "question", "wait"] else 1.0)))
+	h.add_child(UI.label(text, size, col))
+	return h
+
+
+## The picture of whoever plays with you: "" while there is nobody.
+func _other_head() -> String:
+	if not Net.friend_present():
+		return ""
+	if Net.has_ai():
+		return "ai_head"
+	for who: String in Net.lobby.claims:
+		if Net.lobby.claims[who] != Net.my_id():
+			return who + "_head"
+	return "friend"
 
 
 func _process(_delta: float) -> void:
 	if where == "lobby" and screen and screen.has_meta("tags") and camp:
 		var tags: Dictionary = screen.get_meta("tags")
+		var areas: Dictionary = screen.get_meta("areas")
 		for who: String in tags:
-			var panel: Control = (tags[who] as Label).get_parent()
-			var p := camp.cam.unproject_position((camp.avatars[who] as Avatar).global_position + Vector3(0, 1.98, 0))
-			panel.reset_size()
-			panel.position = p - Vector2(panel.size.x * 0.5, panel.size.y)
+			var at := (camp.avatars[who] as Avatar).global_position
+			var p := camp.cam.unproject_position(at + Vector3(0, 1.98, 0))
+			(tags[who] as Control).position = p - Vector2(98, 90)
+			var foot := camp.cam.unproject_position(at)
+			var h := foot.y - p.y + 26.0
+			(areas[who] as Control).position = Vector2(p.x - h * 0.34, p.y - 14.0)
+			(areas[who] as Control).size = Vector2(h * 0.68, h)
 
 
 func _challenges() -> void:
@@ -360,66 +470,148 @@ func _challenges() -> void:
 	_back(_lobby)
 	book.chosen.connect(func(id: String):
 		_pick = book.pick
-		Net.choose_world(id))
+		if Net.has_ai(): # nobody has to say that they are ready
+			_direct = true
+			Net.choose_world(id)
+			Net.set_ready(true)
+			_direct = false
+			_begin()
+		else:
+			Net.choose_world(id))
 	UI.pop(book)
+
+
+## The picture first, then the work: building a world takes a moment.
+func _begin() -> void:
+	if not Net.can_start():
+		return
+	_show_cover(Net.lobby.world)
+	for i in 2:
+		await get_tree().process_frame
+	Net.start_game(int(get_meta("seed", -1)))
+	if not Net.in_game and _cover: # somebody has left in between
+		_cover.queue_free()
+		_cover = null
+
+
+func _show_cover(id: String) -> void:
+	if _cover:
+		return
+	_cover = Control.new()
+	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cover.mouse_filter = Control.MOUSE_FILTER_STOP
+	_fade.get_parent().add_child(_cover)
+	_cover.add_child(_wallpaper(id))
+	var tag := UI.plate("wood", Vector4(50, 10, 50, 18))
+	var l := UI.label(_world(id).name.to_upper(), 40, UI.CREAM, true)
+	tag.add_child(l)
+	_place(tag, Vector2(0.5, 0.5), Vector2.ZERO, _cover)
+	var way := HBoxContainer.new()
+	way.add_theme_constant_override("separation", 8)
+	for p: String in ["orange_head", "coral_head"]:
+		way.add_child(Icons.rect("ai_head" if Net.character_of(Net.AI) + "_head" == p else p, 92))
+	_place(way, Vector2(0.5, 0.5), Vector2(0, 98), _cover)
+
+
+## The photograph of the first stage behind everything.
+func _wallpaper(id: String) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = WayStrip.view(id, 0)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -4) # its soft edge stays outside
+	pic.material = UI.rounded(Vector2(1280, 720), 0.0, 0.5)
+	pic.modulate = Color(0.86, 0.88, 0.92)
+	return pic
+
+
+func _world(id: String) -> Dictionary:
+	for w: Dictionary in WORLDS:
+		if w.id == id:
+			return w
+	return WORLDS[0]
 
 
 func _ready_screen() -> void:
 	camp.show_view("lobby")
 	_swap("ready")
+	var world := _world(Net.lobby.world)
+	screen.add_child(_wallpaper(world.id)) # there it is
 	_back(func():
 		if Net.is_host():
 			Net.choose_world("")
 		else:
 			Net.set_ready(false)
 			Net.toggle_claim(Net.my_character()))
-	var world: Dictionary = WORLDS[0]
-	for w: Dictionary in WORLDS:
-		if w.id == Net.lobby.world:
-			world = w
-	var tag := UI.panel(UI.WOOD, UI.WOOD_D, 14, 6, 5)
-	var tl := UI.label(world.name.to_upper(), 30, UI.CREAM, true)
-	tl.custom_minimum_size = Vector2(420, 50)
+	var tag := UI.plate("wood", Vector4(46, 8, 46, 16))
+	var tl := UI.label(world.name.to_upper(), 32, UI.CREAM, true)
+	tl.custom_minimum_size = Vector2(340, 48)
 	tag.add_child(tl)
-	_place(tag, Vector2(0.5, 0), Vector2(0, 26))
-	var wood := UI.panel(UI.WOOD, UI.WOOD_D, 18, 8, 5)
-	var v := VBoxContainer.new()
+	_place(tag, Vector2(0.5, 0), Vector2(0, 22))
+	_enter(tag, Vector2(0, -140))
+	var b := UI.frame()
+	var v: VBoxContainer = b[1]
 	v.add_theme_constant_override("separation", 12)
-	wood.add_child(v)
-	var paper := UI.panel(UI.PAPER, Color(0.45, 0.24, 0.14), 10, 0, 3)
+	v.add_child(WayStrip.new(world.id, 104.0, 50.0))
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 26)
+	h.add_theme_constant_override("separation", 14)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	paper.add_child(h)
-	var states := {}
+	v.add_child(h)
+	var ticks := {}
+	var chips := {}
 	for who: String in ["orange", "coral"]:
-		var l := UI.label("", 22, UI.INK)
-		l.custom_minimum_size = Vector2(260, 60)
-		h.add_child(l)
-		states[who] = l
-	v.add_child(paper)
-	var rb := UI.button("I'M READY", "teal", 26, Vector2(520, 70))
-	v.add_child(rb)
-	var sb := UI.button("START CHALLENGE", "gold", 26, Vector2(520, 70))
-	v.add_child(sb)
-	_place(wood, Vector2(0.5, 1), Vector2(0, -22))
-	rb.pressed.connect(func(): Net.set_ready(not Net.lobby.ready.get(Net.my_id(), false)))
-	sb.pressed.connect(func(): Net.start_game(int(get_meta("seed", -1))))
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", KitBox.make("card", Vector4(14, 8, 14, 10), 0.0))
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		card.add_child(row)
+		row.add_child(Icons.rect(who + "_head", 66))
+		var c := UI.chip("", "paper", "", 18)
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var box := Control.new()
+		box.custom_minimum_size = Vector2(104, 60)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(c)
+		row.add_child(box)
+		chips[who] = c
+		var t := UI.check_tile(false, 58)
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(t)
+		ticks[who] = t
+		h.add_child(card)
+	var go := UI.button("I'M READY", "teal", 30, Vector2(566, 82), "check")
+	v.add_child(go)
+	_place(b[0], Vector2(0.5, 1), Vector2(0, -16))
+	_enter(b[0], Vector2(0, 460))
+	go.pressed.connect(func():
+		if Net.is_host() and Net.can_start():
+			_begin()
+		else:
+			Net.set_ready(not Net.lobby.ready.get(Net.my_id(), false)))
 	_refresh = func():
-		for who: String in states:
+		for who: String in ticks:
 			var o: int = Net.lobby.claims.get(who, 0)
-			var ok: bool = Net.lobby.ready.get(o, false)
-			var l: Label = states[who]
-			l.text = "%s\n%s · %s" % [who.capitalize(), "You" if o == Net.my_id() else ("AI" if o == Net.AI else "Friend"), "Ready" if ok else "Not ready"]
-			l.add_theme_color_override("font_color", Color(0.02, 0.45, 0.35) if ok else UI.INK)
-		rb.text = "NOT READY" if Net.lobby.ready.get(Net.my_id(), false) else "I'M READY"
-		sb.visible = Net.is_host()
-		sb.disabled = not Net.can_start()
+			(ticks[who] as KitTick).turn(Net.lobby.ready.get(o, false))
+			var c: KitChip = chips[who]
+			c.kind = "green" if o == Net.my_id() else ("teal" if o == Net.AI else "paper")
+			c.text = "YOU" if o == Net.my_id() else ("AI" if o == Net.AI else "FRIEND")
+			c.size = c.custom_minimum_size
+			c.position = Vector2(0, 30 - c.size.y * 0.5)
+		var me: bool = Net.lobby.ready.get(Net.my_id(), false)
+		var start := Net.is_host() and Net.can_start()
+		go.text = "START" if start else ("WAITING" if me else "I'M READY")
+		go.pic = "play" if start else ("wait" if me else "check")
+		var k := "gold" if start else ("paper" if me else "teal")
+		if go.kind != k:
+			go.kind = k
+		go.go = start
+		UI.wink(go, start or not me)
 	_refresh.call()
 
 
 func _lobby_changed() -> void:
-	if Net.in_game:
+	if Net.in_game or _direct:
 		return
 	if Net.lobby.world != "" and Net.both_claimed():
 		if where in ["lobby", "challenges"]:
@@ -434,8 +626,15 @@ func _lobby_changed() -> void:
 
 # --- Overlays -------------------------------------------------------------------------
 
+## The second tap of a double tap must not hit what has just appeared.
+func _settle() -> void:
+	get_viewport().gui_disable_input = true
+	get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): get_viewport().gui_disable_input = false)
+
+
 func _open_overlay() -> Control:
 	_close_overlay()
+	_settle()
 	overlay = Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
@@ -450,26 +649,67 @@ func _open_overlay() -> Control:
 func _close_overlay() -> void:
 	_out = Callable()
 	if overlay:
+		overlay.hide() # at once, as in _swap
 		overlay.queue_free()
 		overlay = null
 		Sfx.play("close")
 
 
-## A window with buttons; with `close` it also has a cross.
-func _notice(title: String, text: String, buttons: Array, close := Callable()) -> void:
+## A window: one picture that says it, a short line, and buttons with pictures. With `close` it also has a cross.
+## A button is [word, kind, what it does, picture].
+func _notice(title: String, text: String, buttons: Array, close := Callable(), pic: Control = null, icon := "") -> VBoxContainer:
 	var o := _open_overlay()
 	_out = close
-	var b := UI.board(title.to_upper(), 520, close)
+	var b := UI.board(title.to_upper(), 560, close, icon)
 	var v: VBoxContainer = b[1]
+	if pic:
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(pic)
 	if text != "":
 		var l := UI.label(text, 21)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(420, 40)
+		l.custom_minimum_size = Vector2(460, 34)
 		v.add_child(l)
 	for x: Array in buttons:
-		var bt := UI.button(x[0], x[1], 23, Vector2(410, 66))
+		var bt := UI.button(x[0], x[1], 25, Vector2(440, 74), x[3] if x.size() > 3 else "")
+		bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bt.pressed.connect(x[2])
 		v.add_child(bt)
+	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
+	UI.pop(b[0])
+	return v
+
+
+## A big picture with a small one at its corner: a tent with a cross.
+func _badged(pic: String, badge: String, px := 130.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(px * 1.25, px)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		Icons.draw(c, pic, Vector2(px * 0.62, px * 0.5), px)
+		if badge != "" and pic != "warning":
+			Icons.draw(c, badge, Vector2(px * 1.02, px * 0.76), px * 0.46))
+	return c
+
+
+## One more question before something is lost. The pictures say what happens.
+func _sure(title: String, pics: Control, yes: Callable) -> void:
+	var o := _open_overlay()
+	_out = _pause_window
+	var b := UI.board(title.to_upper(), 560, Callable(), "question")
+	var v: VBoxContainer = b[1]
+	v.add_theme_constant_override("separation", 20)
+	v.add_child(pics)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	var no := UI.tile("cross", "NO", "red", Vector2(180, 130), 22)
+	no.pressed.connect(_pause_window)
+	row.add_child(no)
+	var ok := UI.tile("check", "YES", "green", Vector2(180, 130), 22)
+	ok.pressed.connect(yes)
+	row.add_child(ok)
+	v.add_child(row)
 	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
 	UI.pop(b[0])
 
@@ -479,54 +719,72 @@ func _settings(back := Callable()) -> void:
 	var leave := back if back.is_valid() else _close_overlay
 	var o := _open_overlay()
 	_out = leave
-	var b := UI.board("SETTINGS", 580, leave)
+	var b := UI.board("SETTINGS", 850, leave, "gear")
 	var v: VBoxContainer = b[1]
-	for item: Array in [["Music", "music"], ["Sound effects", "sfx"]]:
+	v.add_theme_constant_override("separation", 8)
+	for item: Array in [["Music", "music", ["music_off", "music", "music"]], ["Sounds", "sfx", ["sound_off", "sound_low", "sound"]]]:
 		var row := HBoxContainer.new()
-		var l := UI.label(item[0], 22)
-		l.custom_minimum_size = Vector2(190, 48)
+		row.add_theme_constant_override("separation", 14)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		var seen := func(x: float) -> String: return item[2][0 if x < 0.06 else (1 if x < 0.55 else 2)]
+		var p := Icons.rect(seen.call(Settings.get(item[1])), 60)
+		row.add_child(p)
+		var l := UI.label(item[0], 24, UI.INK, true)
+		l.custom_minimum_size = Vector2(130, 60)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.add_child(l)
-		var blocks: Array[Button] = []
-		var paint := func():
-			for i in blocks.size():
-				var on: bool = Settings.get(item[1]) > (i + 0.5) / 8.0
-				var s := UI.box(UI.TEAL if on else Color(0.72, 0.55, 0.38), Color(0.36, 0.20, 0.12), 5, 0, 2)
-				s.shadow_size = 0
-				for st in ["normal", "hover", "pressed"]:
-					blocks[i].add_theme_stylebox_override(st, s)
-		for i in 8:
-			var c := Button.new()
-			c.custom_minimum_size = Vector2(34, 44)
-			c.focus_mode = Control.FOCUS_NONE
-			c.pressed.connect(func():
-				var val := (i + 1) / 8.0
-				Settings.set(item[1], 0.0 if i == 0 and Settings.get(item[1]) <= 0.13 and Settings.get(item[1]) > 0.0 else val)
-				Settings.save()
-				paint.call()
-				Sfx.play("click"))
-			row.add_child(c)
-			blocks.append(c)
-		paint.call()
-		v.add_child(row)
-	v.add_theme_constant_override("separation", 6)
-	for item: Array in [["Vibration", "vibration"], ["Left-handed controls", "left_handed"], ["Task always on the screen", "task_open"], ["Signs open by themselves", "signs"], ["Speech bubbles of the AI", "bubbles"]]:
-		var row := HBoxContainer.new()
-		var l := UI.label(item[0], 22)
-		l.custom_minimum_size = Vector2(330, 56)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.add_child(l)
-		var t := UI.button("ON" if Settings.get(item[1]) else "OFF", "teal" if Settings.get(item[1]) else "paper", 20, Vector2(120, 54))
-		t.pressed.connect(func():
-			Settings.set(item[1], not Settings.get(item[1]))
+		var bar := KitBar.new(Settings.get(item[1]))
+		bar.custom_minimum_size = Vector2(560, 56)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.changed.connect(func(x: float):
+			Settings.set(item[1], x)
 			Settings.save()
-			_settings(back))
-		row.add_child(t)
+			p.texture = Icons.tex(seen.call(x))
+			Sfx.play("click"))
+		row.add_child(bar)
 		v.add_child(row)
-	var d := UI.button("DONE", "gold", 24, Vector2(300, 64))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	for item: Array in SWITCHES:
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", KitBox.make("card", Vector4(12, 8, 14, 10), 0.0))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+		var on: bool = Settings.get(item[1])
+		var shows := MiniScreen.new(item[1], on)
+		shows.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(shows)
+		var l := UI.label(item[0], 19, UI.INK, true)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(130, 66)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(l)
+		var t := UI.toggle(on, func(x: bool):
+			Settings.set(item[1], x)
+			Settings.save()
+			shows.turn(x)
+			if item[1] == "vibration":
+				Settings.buzz(60))
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(t)
+		for c: Control in [row, shows, l]: # the whole card is the switch
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and Rect2(Vector2.ZERO, card.size).has_point(e.position):
+				t.button_pressed = not t.button_pressed)
+		grid.add_child(card)
+	var d := UI.button("DONE", "teal", 28, Vector2(300, 78), "check")
+	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d.pressed.connect(leave)
-	v.add_child(d)
+	v.add_child(grid)
+	(grid if SWITCHES.size() % 2 == 1 else v).add_child(d) # fills the free place, or gets a row of its own
 	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
+	UI.pop(b[0])
 
 
 # --- Playing ------------------------------------------------------------------------------
@@ -538,8 +796,9 @@ func _on_launch(world: String, seed_value: int) -> void:
 	Sfx.play("whoosh")
 	_close_overlay()
 	get_tree().paused = false
-	_fade.color.a = 1.0
+	_show_cover(world)
 	_refresh = Callable() # it belongs to the screen that goes away here
+	_walkie = null
 	if screen:
 		screen.queue_free()
 		screen = null
@@ -562,10 +821,17 @@ func _on_launch(world: String, seed_value: int) -> void:
 	hud = Hud.new(level)
 	ui.add_child(hud)
 	ui.move_child(hud, 0)
+	Icons.in_game = true
 	hud.controls.pause_pressed.connect(_ask_pause)
 	hud.controls.ask_pressed.connect(hud.toggle_ask)
 	Sfx.place(world)
-	_fade.create_tween().tween_property(_fade, "color:a", 0.0, 0.6)
+	var gone := _cover # the picture melts into the world
+	_cover = null
+	gone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var melt := gone.create_tween()
+	melt.tween_interval(0.25)
+	melt.tween_property(gone, "modulate:a", 0.0, 0.55)
+	melt.tween_callback(gone.queue_free)
 	print("LAUNCH ", world, " seed ", seed_value)
 
 
@@ -588,6 +854,7 @@ func _make_level(world: String) -> Level:
 
 func _close_level() -> void:
 	get_tree().paused = false
+	Icons.in_game = false
 	if hud:
 		hud.queue_free()
 		hud = null
@@ -616,8 +883,71 @@ func _set_pause(on: bool) -> void:
 
 
 func _pause_window() -> void:
+	if level == null: # another finger has just left the game
+		return
 	var on := func(): _set_pause.rpc(false)
-	_notice("Paused", "Both explorers are paused" if level.ai == "" else "The game is paused", [["RESUME", "teal", on], ["RESTART STAGE", "gold", func(): _set_pause.rpc(false); level.restart_stage()], ["SETTINGS", "paper", func(): _settings(_pause_window)], ["RETURN TO CAMP", "paper", func(): _to_camp.rpc()]], on)
+	var o := _open_overlay()
+	_out = on
+	var b := UI.board("PAUSED", 700, on, "pause")
+	var v: VBoxContainer = b[1]
+	v.add_theme_constant_override("separation", 16)
+	var both := HBoxContainer.new() # it is the same pause for both of you
+	both.alignment = BoxContainer.ALIGNMENT_CENTER
+	both.add_theme_constant_override("separation", 10)
+	for who: String in ["orange", "coral"]:
+		both.add_child(Icons.rect("ai_head" if who == level.ai else who + "_head", 58))
+	if level.ai != "" and Net.online: # a friend can come in and take over
+		both.add_child(Icons.rect("plus", 26))
+		var c := UI.chip(Net.code, "gold", "radio", 20)
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		both.add_child(c)
+	v.add_child(both)
+	var go := UI.button("GO ON", "teal", 32, Vector2(620, 92), "play")
+	go.pressed.connect(on)
+	v.add_child(go)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	var tiles := []
+	if level.has_method("bring_back"):
+		tiles.append(["lifebuoy", "BRING ME BACK", "paper", func():
+			_set_pause.rpc(false)
+			level.call("bring_back")])
+	tiles.append_array([["replay", "RESTART STAGE", "gold", func(): _sure("Start again?", _stage_again(), func():
+		_set_pause.rpc(false)
+		level.restart_stage())], ["gear", "SETTINGS", "paper", func(): _settings(_pause_window)], ["camp", "TO CAMP", "paper", func(): _sure("Leave the game?", UI.steps([_two_heads(), "camp"], 96), func(): _to_camp.rpc())]])
+	var w := (620.0 - 12.0 * (tiles.size() - 1)) / tiles.size()
+	for t: Array in tiles:
+		var tb := UI.tile(t[0], t[1], t[2], Vector2(w, 144), 17)
+		tb.pressed.connect(t[3])
+		row.add_child(tb)
+	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
+	UI.pop(b[0])
+
+
+## This stage, from the beginning. In the middle of a boss only the fight begins again: then its head.
+func _stage_again() -> Control:
+	var k := level.pack()
+	var boss: bool = k != null and (k.foes()[0] is Boss or k.foes()[0] is StormEagle)
+	var p := WayStrip.boss(_last_world, 144.0) if boss else UI.photo(WayStrip.view(_last_world, clampi(level.stage, 0, 2)), Vector2(256, 144), 16.0)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var r := Icons.rect("replay", 72 if boss else 104)
+	r.position = Vector2(98, 78) if boss else Vector2(76, 20) # beside its face
+	r.pivot_offset = Vector2(36, 40) if boss else Vector2(52, 58)
+	p.add_child(r)
+	var t := r.create_tween().set_loops()
+	t.tween_interval(0.7)
+	t.tween_property(r, "rotation", -TAU, 0.7).from(0.0).set_trans(Tween.TRANS_CUBIC)
+	return p
+
+
+func _two_heads(px := 78.0) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 2)
+	for who: String in ["orange", "coral"]:
+		h.add_child(Icons.rect("ai_head" if level and who == level.ai else who + "_head", px))
+	return h
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -629,37 +959,74 @@ func _to_camp() -> void:
 
 func _results(seconds: float) -> void:
 	hud.hide_all()
-	var b := UI.board("CHALLENGE COMPLETE", 520)
+	Settings.finish(_last_world)
+	var b := UI.board("DONE!", 560, Callable(), "trophy")
 	var v: VBoxContainer = b[1]
+	v.add_theme_constant_override("separation", 12)
 	v.add_child(UI.label(level.title(), 32, UI.INK, true))
+	var way := WayStrip.new(_last_world, 84.0, 34.0)
+	way.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(way)
 	var ticks := HBoxContainer.new()
 	ticks.alignment = BoxContainer.ALIGNMENT_CENTER
-	ticks.add_theme_constant_override("separation", 14)
-	for i in 3:
-		var p := UI.panel(Color(0.12, 0.72, 0.52), Color(0.04, 0.30, 0.26), 10, 5, 4)
-		var l := UI.label(str(i + 1), 28, UI.CREAM, true)
-		l.custom_minimum_size = Vector2(34, 38)
-		p.add_child(l)
-		ticks.add_child(p)
+	ticks.add_theme_constant_override("separation", 64)
+	for i in 4:
+		var t := UI.check_tile(false, 54)
+		ticks.add_child(t)
+		var w := t.create_tween() # one after the other
+		w.tween_interval(0.35 + i * 0.28)
+		w.tween_callback(func():
+			t.turn(true)
+			Sfx.play("chime", 1.0 + i * 0.12, -6.0))
 	v.add_child(ticks)
-	v.add_child(UI.label("All 3 stages complete", 21))
-	v.add_child(UI.label("%02d:%02d" % [int(seconds) / 60, int(seconds) % 60], 34, UI.NAVY, true))
+	var time := UI.chip("%02d:%02d" % [int(seconds) / 60, int(seconds) % 60], "navy", "clock", 28)
+	time.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(time)
+	var host := Net.both_claimed() and Net.is_host()
 	if not Net.both_claimed():
-		v.add_child(UI.label("Your friend has left", 21))
-	elif Net.is_host():
-		var again := UI.button("PLAY AGAIN", "gold", 24, Vector2(400, 66))
-		again.pressed.connect(func():
-			_replay.rpc(randi() % 100000))
-		v.add_child(again)
-	var c := UI.button("BACK TO CAMP", "teal", 24, Vector2(400, 66))
+		v.add_child(_picture_line("Your friend has left", ["friend", "wifi_off"], 44, 20, UI.INK))
+	elif not host: # the phone with the room chooses what comes next
+		v.add_child(_picture_line("Your friend picks the next one", [_other_head(), "map", "wait"], 48, 20, UI.INK))
+	if host:
+		var n := UI.button("NEXT CHALLENGE", "teal", 25, Vector2(470, 76), "map")
+		n.go = true
+		n.pressed.connect(func():
+			_to_camp.rpc()
+			_challenges())
+		v.add_child(n)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	if host:
+		var again := UI.button("AGAIN", "gold", 24, Vector2(228, 72), "replay")
+		again.pressed.connect(func(): _replay.rpc(randi() % 100000))
+		row.add_child(again)
+	var c := UI.button("CAMP", "paper" if host else "teal", 24, Vector2(228 if host else 470, 72), "camp")
 	c.pressed.connect(func(): _to_camp.rpc())
-	v.add_child(c)
+	row.add_child(c)
 	_close_overlay()
 	overlay = Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(overlay)
-	_place(b[0], Vector2(0, 0.5), Vector2(60 + UI.safe_margins(get_viewport()).x, 0), overlay)
+	_place(b[0], Vector2(0, 0.5), Vector2(56 + UI.safe_margins(get_viewport()).x, 12), overlay)
 	UI.pop(b[0])
+	overlay.add_child(Confetti.new())
+	overlay.move_child(overlay.get_child(-1), 0)
+	for i in 2: # both look over the edge of the board and cheer
+		var h := Icons.rect(["orange_head", "coral_head"][i], 94)
+		overlay.add_child(h)
+		overlay.move_child(h, 0)
+		h.size = Vector2(94, 94)
+		h.pivot_offset = Vector2(47, 85)
+		h.rotation = -0.14 if i == 0 else 0.14
+		var at := Vector2(b[0].position.x + (6.0 if i == 0 else b[0].size.x - 100.0), b[0].position.y - 43.0)
+		h.position = at + Vector2(0, 40)
+		var t := h.create_tween().set_loops()
+		t.tween_interval(0.22 * i + 0.05)
+		t.tween_property(h, "position:y", at.y - 14.0, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(h, "position:y", at.y, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_interval(0.5 - 0.22 * i)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -693,10 +1060,49 @@ func _on_friend_lost(can_rejoin: bool) -> void:
 		if can_rejoin:
 			hud.controls.release_all() # fingers that are lifted during the pause would never be noticed
 			level.friend_gone()
-			_notice("Friend lost", "They can rejoin with code %s. The room stays open for %d seconds." % [Net.code, int(Net.REJOIN_GRACE)], [["GO ON WITH AI", "teal", _ai_steps_in], ["RETURN TO CAMP", "paper", func(): _to_camp()]])
+			var v := _notice("Friend lost", "Your friend can come back with this code", [["GO ON WITH AI", "teal", _ai_steps_in, "ai_head"], ["CAMP", "paper", func(): _to_camp(), "camp"]], Callable(), _lost_picture(), "wifi_off")
+			v.move_child(v.get_child(1), 0)
 			get_tree().paused = true
 		else:
 			_to_camp()
+
+
+## The friend's phone without Wi-Fi, the code it needs, and a clock that runs out.
+func _lost_picture() -> Control:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 16)
+	var who := _other_head() # on the screen of the phone that is gone
+	var gone := Control.new()
+	gone.custom_minimum_size = Vector2(118, 124)
+	gone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gone.draw.connect(func():
+		Icons.draw(gone, "phone", Vector2(54, 62), 124)
+		Icons.draw(gone, who if who != "" and who != "friend" else (level.other(level.active) + "_head"), Vector2(54, 56), 40)
+		Icons.draw(gone, "no", Vector2(92, 96), 48))
+	h.add_child(gone)
+	var c := UI.chip(Net.code, "gold", "radio", 27)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(c)
+	var left := Control.new()
+	left.custom_minimum_size = Vector2(88, 88)
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.draw.connect(func():
+		var m := Vector2(44, 44)
+		var k := clampf(Net._grace_left / Net.REJOIN_GRACE, 0.0, 1.0)
+		left.draw_circle(m, 42, UI.WOOD_D, true, -1.0, true)
+		left.draw_circle(m, 38, UI.CREAM, true, -1.0, true)
+		left.draw_arc(m, 32, -PI * 0.5, -PI * 0.5 + TAU * k, 64, UI.TEAL if k > 0.33 else Color(0.93, 0.35, 0.22), 9.0, true)
+		UI.write(left, str(ceili(maxf(Net._grace_left, 0.0))), Rect2(14, 14, 60, 60), 27, UI.INK))
+	var tick := Timer.new()
+	tick.wait_time = 0.2
+	tick.autostart = true
+	tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	tick.timeout.connect(left.queue_redraw)
+	left.add_child(tick)
+	h.add_child(left)
+	return h
 
 
 func _ai_steps_in() -> void:
@@ -714,7 +1120,14 @@ func _on_room_closed(reason: String) -> void:
 	_close_level()
 	_open_camp()
 	_home()
-	_notice("Room closed", reason, [["OK", "teal", _close_overlay]], _close_overlay)
+	if reason.contains("lost") and _code_text != "": # perhaps only this phone was away for a moment, and the friend is waiting
+		_notice("Connection lost", "", [["COME BACK", "teal", func():
+			_join()
+			_walkie.code = _code_text
+			_walkie.show_state("idle")
+			Net.join_room(_code_text), "radio"]], _close_overlay, _badged("phones", "no"))
+		return
+	_notice("Room closed", _why(reason)[1], [["OK", "teal", _close_overlay, "check"]], _close_overlay, _badged("camp", "no"))
 
 
 # --- Dev and automated checks ------------------------------------------------------------------
@@ -724,6 +1137,9 @@ func _dev_flags() -> void:
 	if a.is_empty():
 		return
 	var shots := a[a.find("--shots") + 1] if a.has("--shots") else ""
+	for f: String in ["--auto-host", "--auto-guest", "--ai-test", "--ai-end", "--rejoin", "--screens-shot", "--menu-shot", "--lobby-shot", "--book-shot"]:
+		if a.has(f): # nobody plays here: the player's settings and finished challenges stay as they are
+			Settings.keep = false
 	if a.has("--seed"):
 		set_meta("seed", int(a[a.find("--seed") + 1]))
 	if a.has("--world"):
@@ -843,6 +1259,10 @@ func _dev_flags() -> void:
 			if (step[2] as Callable).is_valid():
 				step[2].call()
 		get_tree().quit()
+	if a.has("--screens-shot"):
+		await _screens(shots, a)
+		get_tree().quit()
+		return
 	if a.has("--menu-shot"):
 		for n: String in ["home", "join"]:
 			if n == "join":
@@ -866,6 +1286,104 @@ func _dev_flags() -> void:
 	for role: String in ["--auto-host", "--auto-guest"]:
 		if a.has(role):
 			_autotest(role == "--auto-host", a[a.find(role) + 1], shots)
+
+
+## Every screen and every window once, for looking at them: --screens-shot --shots <folder> [--size 2340x1080]
+func _screens(shots: String, a: PackedStringArray) -> void:
+	if a.has("--size"): # bigger than the PC's screen is only possible without a border
+		var s := a[a.find("--size") + 1].split("x")
+		get_window().borderless = true
+		get_window().size = Vector2i(int(s[0]), int(s[1]))
+	var only: PackedStringArray = a[a.find("--only") + 1].split(",") if a.has("--only") else PackedStringArray()
+	var n := [0]
+	var snap := func(name_: String, wait: float):
+		n[0] += 1
+		if not only.is_empty() and not name_ in only:
+			return
+		await get_tree().create_timer(wait).timeout
+		get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [shots, n[0], name_])
+	var friend := func(claims: Dictionary, ready_: Dictionary, world := ""):
+		Net.lobby = {"claims": claims, "ready": ready_, "world": world, "peers": 2, "ai": false}
+		Net.lobby_changed.emit()
+	Settings.finished = ["creek", "grove"]
+	await snap.call("home", 1.4)
+	_settings()
+	await snap.call("settings", 0.6)
+	_join()
+	for d in "4827":
+		_walkie.type(d)
+	await snap.call("join", 0.9)
+	_walkie.type("1")
+	_walkie.type("9")
+	_walkie.show_state("search", "Looking for your friend…", "look")
+	await snap.call("join_search", 0.7)
+	_on_join_failed("No room with that code here. Use the same Wi-Fi as your friend.")
+	await snap.call("join_wrong", 0.7)
+	_create_room()
+	await snap.call("lobby_alone", 1.9)
+	friend.call({}, {})
+	await snap.call("lobby_choose", 0.7)
+	friend.call({"orange": 1, "coral": 99}, {})
+	await snap.call("lobby_friend", 1.4)
+	_challenges()
+	await snap.call("book", 0.8)
+	var book: ChallengeBook = screen.find_children("*", "ChallengeBook", true, false)[0]
+	book.choose(8)
+	await snap.call("book_cliff", 0.8)
+	book.look(3)
+	await snap.call("book_boss", 0.6)
+	friend.call({"orange": 1, "coral": 99}, {}, "creek")
+	await snap.call("ready", 0.7)
+	friend.call({"orange": 1, "coral": 99}, {1: true}, "creek")
+	await snap.call("ready_waiting", 0.7)
+	friend.call({"orange": 1, "coral": 99}, {1: true, 99: true}, "creek")
+	await snap.call("ready_start", 0.9)
+	Net._connecting = true
+	Net.mode = Net.Mode.GUEST # the other phone
+	friend.call({"orange": 99, "coral": 1}, {})
+	await snap.call("lobby_guest", 1.4)
+	Net.mode = Net.Mode.HOST
+	Net.leave()
+	_play_ai()
+	_quick = false
+	await snap.call("lobby_ai", 1.0)
+	Net.toggle_claim("orange")
+	await snap.call("lobby_ai_chosen", 1.4)
+	_direct = true
+	Net.choose_world("creek")
+	Net.set_ready(true)
+	Net.start_game(7)
+	_direct = false
+	await get_tree().create_timer(1.2).timeout
+	_ask_pause()
+	await snap.call("pause", 0.6)
+	_sure("Start again?", _stage_again(), func(): pass)
+	await snap.call("sure_restart", 0.6)
+	_sure("Leave the game?", UI.steps([_two_heads(), "camp"], 96), func(): pass)
+	await snap.call("sure_camp", 0.6)
+	_settings(_pause_window)
+	await snap.call("settings_in_game", 0.6)
+	_set_pause(false)
+	Net._grace_left = 38.0
+	_on_friend_lost(true)
+	await snap.call("friend_lost", 0.6)
+	_ai_steps_in()
+	level.done = true
+	_results(462.0)
+	await snap.call("results", 2.2)
+	Net._connecting = true
+	Net.mode = Net.Mode.GUEST
+	Net.lobby = {"claims": {"orange": 1, "coral": 99}, "ready": {}, "world": "creek", "peers": 2, "ai": false}
+	_results(462.0)
+	await snap.call("results_guest", 2.2)
+	Net.mode = Net.Mode.HOST
+	_on_room_closed("Your friend closed the room.")
+	await snap.call("room_closed", 0.8)
+	_code_text = "482719"
+	_on_room_closed("The connection was lost.")
+	await snap.call("connection_lost", 0.8)
+	_on_join_failed("Could not open a room. Close other copies of the game and try again.")
+	await snap.call("no_room", 0.6)
 
 
 ## Drives the real screens and the level with a bot, over a real connection.

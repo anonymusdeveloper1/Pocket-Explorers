@@ -158,6 +158,12 @@ func _hall() -> void:
 		b.append([Vector3(x, 4.6, -7.88), Vector3(1.9, 1.9, 0.2), Color(0.50, 0.84, 1.0), true])
 		b.append([Vector3(x, 4.6, -7.76), Vector3(0.14, 1.9, 0.1), Props.WOOD_D])
 		b.append([Vector3(x, 4.6, -7.76), Vector3(1.9, 0.14, 0.1), Props.WOOD_D])
+	for x in range(-2, 86, 11): # the timber frame of the hall, between the windows
+		for q: float in [x + 2.5, x + 9.5]:
+			b.append([Vector3(q, 3.5, -7.86), Vector3(0.46, 5.0, 0.34), Props.WOOD_D.lightened(0.05)])
+			b.append([Vector3(q, 1.18, -7.82), Vector3(0.66, 0.36, 0.44), Props.GREY_D])
+	for q: Array in [[11.5, 26.6], [42.5, 30.4], [74.5, 30.4]]:
+		b.append([Vector3(q[0], 5.98, -7.84), Vector3(q[1], 0.42, 0.40), Props.WOOD.darkened(0.08)])
 	for x in range(-2, 111, 2): # rail along the open side
 		b.append([Vector3(x, 1.35, 6.85), Vector3(0.26, 0.8, 0.26), Props.WOOD_D])
 		b.append([Vector3(x + 1, 1.55, 6.85), Vector3(1.8, 0.16, 0.14), Props.WOOD])
@@ -179,6 +185,7 @@ func _hall() -> void:
 		n.position = Vector3(c[0], 1, c[1])
 		add_child(n)
 	trees([[114, -5], [117.4, -5.4], [120.4, -3]])
+	Camp.decorate(self, t, Rect2(111, -8, 10, 15), 0.34, 23, func(x: float, z: float): return x < 114.0 and absf(z) < 2.4 or busy(x, z))
 	for x: float in [12.0, 42.0, 74.0, 100.0]:
 		var m := Fx.motes(Vector3(13, 2.4, 6), 30)
 		m.position = Vector3(x, 3.4, 0)

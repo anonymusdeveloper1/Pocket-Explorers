@@ -1,6 +1,6 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.6.2 (25 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.7.0 (26 December 2026): what exists, why it is the way it
 is, how well it is tested, and what is still open.
 
 ## At a glance
@@ -50,6 +50,14 @@ is, how well it is tested, and what is still open.
    Crossing, the canals and seven other places it now stays far enough away to see the puzzle. On the way some old
    faults came to light and were repaired: six raft mazes that one wrong push made unsolvable, an AI that pressed its button
    although you had just made a move, and a host playing Coral who saw the secret signs of Lighthouse Cove.
+9. **0.7: nobody gets lost, a calm camera, and pictures instead of words.** You played and could walk off the map without a
+   way back, found the camera stiff and much too close in front of things, and wanted better looking blocks, and menus and
+   hints one understands without reading. Now all land beside the way is shut off, the pause menu has a lifebuoy that brings
+   you back, and the camera glides and keeps its distance: what stands in between opens a round window. All blocks are
+   painted anew, livelier than before and yet lighter for the phone. Every menu speaks in pictures, "How it works" explains
+   every stage and boss in three or four photographs, and SHOW ME lights up the next good step in the world. Buttons in the
+   world carry arrows and signs instead of words. On the way more old faults were found and repaired: at the edge of a puzzle you
+   ran out of the picture, Coral hung inside the light stones, orange buttons glowed yellow, and green goals looked white.
 
 ## Decisions worth remembering
 
@@ -62,6 +70,8 @@ is, how well it is tested, and what is still open.
 | Rules and visuals are separate | A solver can check each layout, and the AI and the bots understand every puzzle |
 | The tools never hurt a friend | You asked for weapons with which the two help each other. Animals run away when they are beaten |
 | A boss is a puzzle for two, not a target | Nobody just shoots at it. You work out its trick, and no round can be won while the friend only stands there |
+| What hides you gets a window, the camera stays | You found that it came too close and blocked everything. Before, every wall and tree pushed it forward |
+| Pictures first, a few words below | You wanted menus and hints that explain themselves. Whoever can read still finds everything written |
 | Boss bodies move by springs, not by recorded animations | You found the first eagle stiff. This way every joint swings after, and it costs no Meshy credits |
 | One climbs, one helps from afar, then you swap | You wanted to see each other from another side. The balloon makes that possible at any height |
 | Climbing is free, but the rock decides | You didn't like the steps from block to block. Rough and smooth rock keep the puzzle solvable and checkable |
@@ -72,9 +82,16 @@ is, how well it is tested, and what is still open.
 
 **Checked by programs, on this PC:**
 - Two separate game processes joined by code and finished all thirteen worlds: the first eight on several layouts,
-  the five climbing worlds on one or two. For 0.6.2 this was repeated in all thirteen, once in real windows.
+  the five climbing worlds on one or two. For 0.7.0 this was repeated in all thirteen.
 - A bot that does only its own part finished all thirteen worlds with the AI, as Orange and as Coral, without giving
-  one order, last repeated for 0.6.2. So did a clumsy bot that often makes wrong moves, in at least one role per world.
+  one order, last repeated for 0.7.0. So did a clumsy bot that often makes wrong moves, in at least one role per world.
+- Nobody can leave the map: tried step by step and jump by jump from every place of every world, and by a real explorer
+  running and jumping along the edges. With the edges open the same test finds the ways out.
+- Whoever gets lost or stuck after all comes back, in 13 situations, and never to a place from which no way leads on.
+- The camera was measured on every square metre of every world, straight and turned to both sides: it never comes closer than
+  three quarters of its distance, never loses you in the picture of a puzzle, and whatever hides you gets a window. Running about,
+  at every change and through every gate it makes no jolt.
+- Every sentence of the game has its pictures. Doing only what SHOW ME lights up solves every puzzle.
 - With a player who does nothing, the AI opened no gate in any world.
 - Every boss was beaten by two good bots and by clumsy ones that often do the wrong thing. While one of the two only
   stood somewhere or held on to something, no round of any boss could be won.
@@ -87,12 +104,14 @@ is, how well it is tested, and what is still open.
   and climbs alone.
 - All 847 new layouts were solved again in the game's own rules, and none works without both tools.
 - Moving parts sound while they move and are silent before and after.
-- On every place of every world where one can stand, the camera is only pulled in by something you can see.
 - Every button, lever and sign that can be walked to was in reach on all layouts tried.
-- Rejoining, taking over from the AI and going back to camp work, also while both hang on a wall.
+- Ten reviewers who had not built it went through 0.7: menus, hints, help pictures, map edges, camera, blocks and whole games. They
+  found about 65 faults, others checked most of them again, and all real ones were repaired.
+- Rejoining, taking over from the AI and going back to camp work, also while both hang on a wall. A phone that is silent for up to
+  12 seconds, because it is slow or was put away, stays in the room, in the camp as well as while a challenge loads.
 
-**Tried by people:** you, on the PC, and version 0.1 on the Galaxy S24 (120 frames per second in the camp;
-no levels were measured).
+**Tried by people:** you, on the PC, version 0.1 on the Galaxy S24 (120 frames per second in the camp;
+no levels were measured), and 0.6.2, after which you asked for 0.7.
 
 **Bugs these tests caught** include a puzzle that couldn't be finished because buttons stood behind a wall,
 respawning higher after every fall, rejoining that never worked while the game was paused, and quick taps
@@ -105,8 +124,9 @@ the player waiting for each other because each had a different solution in mind.
 | What | Note |
 |---|---|
 | **Never run on an iPhone** | Needs a Mac with Xcode and an Apple Team ID |
-| **Newer versions never run on a phone** | The S24 still has an old one. That includes the gear button, climbing by thumb and the new tapping. Frame rate inside levels, touch controls and the AI on a phone are untested |
-| **Memory** | Version 0.1 used about 1 GB on the S24. That may be too much for cheaper phones |
+| **0.7 never run on a phone** | How smooth it runs there was never measured. If a phone is too slow, the game draws the world coarser by itself, and that was only tried with invented times |
+| **Nobody has tried the pictures** | Whether a child understands the menus and hints without reading, only a child can show |
+| **Memory** | Version 0.1 used about 1 GB on the S24. The pictures of 0.7 take about 30 MB more. That may be too much for cheaper phones |
 | **Difficulty and length** | The times shown in the game are estimates from before the bosses, which add a few minutes. Only real players can tell |
 | **Sound** | Checked for loudness, gaps and seams, but never listened to by the one who made it |
 | **Four climbing worlds still have the old climbing** | Frozen Falls, Clockwork Tower, Elder Tree and Sleeping Giant follow when you like Eagle Cliff |
@@ -128,5 +148,6 @@ the player waiting for each other because each had a different solution in mind.
 
 ## What comes next
 
-Play a few boss fights on two phones and tell which feel right and which don't. After that the free climbing of Eagle
-Cliff can come to Frozen Falls, the Clockwork Tower, the Elder Tree and the Sleeping Giant.
+Play 0.7 on two phones: does the camera feel right, do the menus and hints explain themselves, does it run smoothly? And tell which
+boss fights feel right and which don't. After that the free climbing of Eagle Cliff can come to Frozen Falls, the Clockwork Tower,
+the Elder Tree and the Sleeping Giant.

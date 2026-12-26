@@ -63,11 +63,11 @@ func _second_room() -> void:
 	add_knob(m, "rail_3", Vector3(33.0, 1, 2.4), 3, "SEND", "orange", "SEND")
 	for i in 3:
 		var names: Array = switches.cfg.sets[i].map(func(v): return Glyphs.NAMES[v])
-		add_knob(m, "rail_%d" % i, Vector3(33.2 + i * 2.3, 1, 6.6), i, ["one", "two", "three"][i], "coral", "SWITCH")
+		add_knob(m, "rail_%d" % i, Vector3(33.2 + i * 2.3, 1, 6.6), i, ["I", "II", "III"][i], "coral", "SWITCH")
 	add_board("b1", Vector3(30.2, 1, -4.4), "Parcel run", "", [["Deliver five parcels, one to each symbol."], ["The order is hidden in your clues."], ["Orange sends the cart. Coral sets the switches."], ["A wrong stop also returns the last parcel."]])
 	add_board("b1o", Vector3(30.2, 1, 2.6), "Orange's clues", "orange", OrderLock.lines(order, "orange", true))
 	add_board("b1c", Vector3(41.4, 1, 7.4), "Coral's clues", "coral", OrderLock.lines(order, "coral", true))
-	add_board("b1s", Vector3(30.4, 1, 6.8), "Switch links", "", range(3).map(func(i): return ["Button %s flips the" % ["one", "two", "three"][i]] + switches.cfg.sets[i] + ["switches"]))
+	add_board("b1s", Vector3(30.4, 1, 6.8), "Switch links", "", range(3).map(func(i): return ["Button %s flips the" % ["I", "II", "III"][i]] + switches.cfg.sets[i] + ["switches"]))
 
 
 func _third_room() -> void:
@@ -214,17 +214,15 @@ func _sky() -> void:
 				if cx + s < DOOR: # behind the boss is nothing but sky
 					t.put(x, z, h)
 	t.build()
+	var sea := [[], [], []]
 	for i in 46: # a sea of clouds below
-		var c := MeshInstance3D.new()
-		c.mesh = Props.cloud_mesh(i % 3)
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		c.position = Vector3(r.randf_range(-40, 140), r.randf_range(-13, -7.5), r.randf_range(-60, 26))
-		c.scale = Vector3(r.randf_range(1.2, 2.4), 1.0, r.randf_range(1.4, 2.6))
-		c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		add_child(c)
+		var at := Vector3(r.randf_range(-40, 140), r.randf_range(-13, -7.5), r.randf_range(-60, 26))
+		sea[i % 3].append(Transform3D(Basis.from_scale(Vector3(r.randf_range(1.2, 2.4), 1.0, r.randf_range(1.4, 2.6))), at))
+	for i in 3:
+		Props.scatter(self, Props.cloud_mesh(i), sea[i], false, "soft")
 	Atmosphere.clouds(self, Vector3(50, 0, 0), 70.0, 8)
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(25.4, 1, 5.6), Vector3(25.4, 1, -6.6), Vector3(29.4, 1, -7.6), Vector3(57.4, 1, 7.6), Vector3(99.4, 1, -7.2), Vector3(102.8, 1, 5.2), Vector3(116.8, 1, 5.2)])
-	trees([[2.0, 5.4], [23.4, 5.6], [22.6, -6.8], [56.8, -7.6], [126.0, -2.4], [130.0, 2.4]])
+	trees([[-2.6, -3.4], [-2.8, 3.6, 0.9], [22.6, -6.8], [56.8, -7.6], [126.0, -2.4], [130.0, 2.4]])
 	Camp.decorate(self, t, Rect2(-6, -11, 140, 21), 0.28, 71, func(x, z): return busy(x, z) or (x > 5.4 and x < 21.0 and z > -6 and z < 5) or (x > 31 and x < 55 and absf(z) < 8.6) or (x > DOOR and x < EAST) or (x > EAST + 3 and x < EAST + 8 and absf(z - DOOR_Z) < 2.0))
 	for x: float in [12.0, 44.0, 80.0, 111.0]:
 		var m := Fx.motes(Vector3(15, 2.4, 6), 30)
