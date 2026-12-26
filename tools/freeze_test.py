@@ -59,7 +59,7 @@ def case(i, name, victim, when, what):
             ps["guest"].kill()
         if what == "kill":
             s = until(lambda: "peers=1" in seen("host") and "paused=true" in seen("host"), 25)
-            out[name] = (s is not None and s < 7, f"host noticed after {s} s"); return
+            out[name] = (s is not None and s < 9, f"host noticed after {s} s"); return  # ENet looks after 1, 2, 4 ... s, so 8 at most
         if what == "back":
             start("again", "--rejoin", digits)
             there = (lambda r: "peers=2" in seen(r)) if when is LOBBY else linked

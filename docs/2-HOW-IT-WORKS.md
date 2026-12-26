@@ -43,7 +43,7 @@ Instead the six-digit code contains the last byte of the host's address (`script
 
 **A slow phone is not a lost phone** (`Net.be_patient`). A phone says nothing while it builds a challenge. So in the
 lobby and while loading, a phone may be silent for 20 seconds before the other one gives it up. Once both have played
-smoothly for 3 seconds, a lost friend is noticed after about 3 to 7 seconds. A friend whose game was closed and who
+smoothly for 3 seconds, a lost friend is noticed after 3 to 5 seconds, at most 8. A friend whose game was closed and who
 joins again from the same address gets in at once, also while the host still waits for the old line (`Net._is_back`).
 
 ## Playing together
