@@ -5,7 +5,7 @@ extends Node
 ## godot --headless --fixed-fps 60 --path . res://tools/gate_test.tscn [-- world ... --yaw 0.8 --list --blind]
 ## --blind is the control run: no window ever opens, and the test must notice that the explorer is hidden.
 
-var ALL := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}
+var ALL := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}
 
 var bad := 0
 var lv: Level

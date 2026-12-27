@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.7.0.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.8.0.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -108,6 +108,39 @@ builds things of boxes, `Props` is the prop kit, `Glyphs` the seven symbols, `At
   Things are drawn first, then the ground, then the water (`render_priority`): nothing hidden is painted.
 - **Look at it.** `res://tools/blocks_view.tscn -- <folder> [ground] [plants] [things] [mood]` takes pictures of everything side by side,
   from the distance of the game and from 3 metres. `tools/look.sh` prints draw calls and triangles for any place in any world.
+
+## The tutorial (since 0.8)
+
+`scripts/world/tutorial.gd` is a `Trail` like most challenges, three small rooms with gates, but it is no challenge: it is
+not in `WORLDS`, not in the book, and not in `Settings.finished`. It needs no room and no network. `main._tutorial`
+leaves whatever room there is and builds it with `level.offline = true`; the person is always Orange, `level.ai` is Coral.
+
+- **Lessons** are the list `LESSONS`: name, stage, picture, and the button that comes with it. `_over` says when the present
+  one is done, `task` what stands on the screen, `goal` where the light is, `gesture` which hand helps right now. Everything
+  follows from how things stand, so nothing breaks when somebody runs ahead, falls or lets go.
+- **The hand** is `scripts/ui/coach.gd`, a `FirstSteps`: it shows the gesture until you make it, brings in the buttons
+  (`TouchControls.later`), puts a tick after every lesson, and holds the SKIP key. Whoever stands still for five seconds sees which way
+  to push the stick, along the footsteps, round posts and over the bridge (`Guide.toward`). The hand always means "do this": where one
+  has to find out something oneself, it waits before it shows the answer. Its rhythm is one that works: the thumb that jumps comes
+  later the farther the water is away. The task is first held up large in the middle (`TaskCard.hold_up`) and then flies to its
+  place, so everybody knows where to look later.
+- **The tests for that:** whoever copies the hand and thinks of nothing else has to get through all ten lessons (part `hand`), also
+  after any nonsense (`silly`), and from every place where one can stand its way has to lead out (`ways`). They found a hand that
+  led into the water beside the bridge, against a lantern and nowhere at all. Whoever puts a new thing into the tutorial runs `ways`:
+  narrow corners behind things are closed with `_shut_behind`.
+- **Coral** plays `Companion._tutorial`. As everywhere she does her own part and waits for yours. A tap only reaches her
+  in the lesson with the sign (`Tutorial.point_at`), because there she really can't know. If you are over a water and she is not,
+  whatever the reason, `_catch_up` brings her after you, and if somebody has pushed her into a corner, `_free_herself` gets her out.
+- **Remembered** is `Settings.tutorial`: empty until somebody has decided, then "skipped" or "done". While it is empty,
+  `main._welcome` offers the tutorial at the start. Whoever finishes it doesn't see the first steps again in a game
+  (`Settings.taught`). In a game with a friend the settings don't offer it, because it would end the game for the friend.
+
+A new lesson needs a line in `LESSONS`, its place in the functions above, sentences with pictures in `phrases.gd`, Coral's part,
+and a function in `tools/tutorial_test.gd`, which plays all of it with fingers on the screen. `ways --fine` looks at twice as many
+places.
+
+**Speech bubbles** choose their place when a sentence begins, over the head of who speaks or beside it, and stay there until
+it really does not fit any more; then they glide (`Hud._side_of`). Worked out anew for every picture they hopped to and fro.
 
 ## Puzzles: rules first, visuals second
 
@@ -277,6 +310,10 @@ higher than what you see of them. All three stop explorers.
 `optional`: `_settle_plants` keeps each one only where it blocks no way and stands clear of gates, levers, buttons
 and starting places. A world can refuse them for a stretch with `plant_fits`.
 
+Small things that lean over, like crystals, get an upright box (`_solid_from`): under the edge of a leaning one explorers got wedged.
+And exactly at the edge of a pillar the physics sometimes hold somebody fast; then `Player._let_loose` steps two centimetres
+aside. `tools/corner_test.tscn` watches over that.
+
 **Trap:** without a window Godot forgets the places inside a `MultiMesh`. `scatter` therefore also writes them to the
 meta `places`. Until 0.6.1 that was missing, and all tests without a window ran in a world without solid plants.
 
@@ -380,6 +417,7 @@ The rule: pictures first, a few words below them, and the thing itself lights up
 | The round buttons | `touch_controls.gd`, `round_key.gd` (all layers lie in `assets/ui/keys.svg`: one draw call for a button) |
 | The AI's menu | `toggle_ask` in `hud.gd`, `pic_tile.gd` |
 | The see-through hand of the first game | `first_steps.gd`, remembered in `Settings.lessons` |
+| The hand of the tutorial, SKIP, the tick after a lesson | `coach.gd`, see "The tutorial" |
 
 `zones()` says in every moment what a finger can close or open, and `touch_controls.gd` asks it first. Only a short tap
 closes; a drag that starts on a message still steers or looks around. Anything new that shows something gets an entry there,
@@ -518,6 +556,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
 "$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
+"$G" --headless --fixed-fps 60 --path . res://tools/tutorial_test.tscn           # the tutorial with nothing but fingers: well, badly, only copying the hand, skipped in every lesson, and again from the settings
 "$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first
 "$G" --headless --fixed-fps 60 --path . res://tools/rock_test.tscn -- swap4 0/2    # climbs every stored section for real, here the first half; with --alone it looks for ways up without help
 "$G" --headless --fixed-fps 60 --path . res://tools/fight_test.tscn              # hearts, helping up, starting over, ram and eagle
@@ -531,6 +570,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --fixed-fps 60 --path . res://tools/gate_test.tscn               # the camera at every gate, from three sides; --blind is the control run
 "$G" --headless --path . res://tools/camera_test.tscn -- creek                   # the camera on every place: what hides you has a window, you are in the picture and behind no button, and it stands in no wall; --long for a long phone
 "$G" --headless --fixed-fps 60 --path . res://tools/window_test.tscn             # what you hold stays whole, letters stay readable, new rounds have windows too
+"$G" --headless --fixed-fps 60 --path . res://tools/corner_test.tscn             # nobody sticks to the edge of a gate pillar; --fast is the control run
 "$G" --headless --fixed-fps 60 --path . res://tools/ride_test.tscn               # raft and carts: nobody is left behind, a hop does no harm, no maze is a trap
 "$G" --headless --path . res://tools/victory_view.tscn -- <folder>               # both explorers can be seen in the final picture; with a window it saves the pictures
 "$G" --headless --fixed-fps 60 --path . res://tools/room_test.tscn               # the third puzzle makes room for its boss, and is back after a restart
@@ -563,7 +603,10 @@ After adding a script with a new `class_name`, run `"$G" --headless --path . --i
 - **iOS:** preset "iOS" writes an Xcode project to `build/ios`. Put the Apple Team ID in the preset
   (`XXXXXXXXXX` is a placeholder), then sign and install it on a Mac with Xcode. The text for the local
   network question is already in the preset.
+- **Virtual phone:** the emulator of Android Studio runs the real app, also on a PC, if its image knows `arm64-v8a`:
+  `emulator -avd <name> -read-only -no-snapshot -no-window -gpu host`, then `adb install`, `adb shell input tap` and
+  `adb exec-out screencap -p`. It takes about 3 GB of memory and is slow, so it says nothing about the speed on a real phone.
 - **Download:** the Android app is offered under Releases on GitHub, only when the owner asks for it:
-  `gh release create v0.7.0 build/PocketExplorers.apk build/LICENSES.txt --target dev`. The link in the README always leads to
+  `gh release create v0.8.0 build/PocketExplorers.apk build/LICENSES.txt --target dev`. The link in the README always leads to
   the newest release, so the file has to keep its name. `tools/licences.gd` writes the licence texts that belong to it.
 - Raise `config/version` in `project.godot`, both version fields of each preset, and `Net.VERSION` if needed.

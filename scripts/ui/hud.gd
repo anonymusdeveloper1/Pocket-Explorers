@@ -13,6 +13,7 @@ var level: Level
 var controls: TouchControls
 var guide: Guide
 var first: FirstSteps
+var coach: Coach ## the same, in the tutorial
 var _card: TaskCard
 var _toast: Toast
 var _toast_left := 0.0
@@ -26,7 +27,10 @@ var _menu: VBoxContainer
 var _bubble := ""
 var _bubble_pics: Array = []
 var _bubble_left := 0.0
+var _bubble_pos := Vector2.INF ## its corner on the screen, it glides after who speaks
+var _bubble_side := 0 ## 0 over the head of who speaks, -1 left of it, 1 right of it
 var _bubble_since := 9.0
+var _voice := "" ## who has not been heard yet: the sound comes with the bubble
 var _bubble_at := Rect2()
 var _hushed := {} ## sentences that were tapped away
 var _hp := 3 ## of the boss, to see when it loses one
@@ -35,6 +39,8 @@ var _asked := -99.0 ## until when a sentence of the AI is an answer to you: thos
 var _look_over := false ## the camera has to look over as soon as it is known where the thing is
 var _to_show := "" ## a new task that has not been lit up in the world yet
 var _news_in := "bulb" ## the tab on which the news is
+var _lesson := -1 ## the lesson whose task has been held up large
+var _lit := 0.0 ## seconds until it looks again whether the way has to be shown
 
 
 func _init(l: Level) -> void:
@@ -54,14 +60,20 @@ func _ready() -> void:
 	controls.zones = zones
 	add_child(controls)
 	_card = TaskCard.new(level)
-	_card.position = Vector2(m.x + 22, 18)
-	_card.open = 1.0 if Settings.task_open else 0.0
+	_card.home = Vector2(m.x + 22, 18)
+	_card.position = _card.home
+	_card.open = 1.0 if _card.pinned() else 0.0
 	add_child(_card)
 	_note = HintCard.new(level)
 	add_child(_note)
 	_toast = Toast.new()
 	add_child(_toast)
-	first = FirstSteps.new(level, controls)
+	if level is Tutorial:
+		coach = Coach.new(level, controls)
+		coach.hud = self
+		first = coach
+	else:
+		first = FirstSteps.new(level, controls)
 	first.compass = _card
 	add_child(first)
 	controls.book_pressed.connect(toggle_book)
@@ -91,6 +103,8 @@ func zones() -> Array:
 	if not is_instance_valid(level) or level.done or not controls.visible:
 		return []
 	var z := []
+	if coach and coach.skip_place().size.x > 0.0:
+		z.append([coach.skip_place().grow(8), func(): coach.leave.emit(), false])
 	if first.cross != Vector2.INF:
 		z.append([_around(first.cross, 30.0), first.skip, true])
 	if _toast_left > 0.0: # it lies on top of the card
@@ -103,15 +117,19 @@ func zones() -> Array:
 			z.append([_note.eye.grow(8), show_me, true])
 		if _note.pin.size.x > 0.0:
 			z.append([_note.pin.grow(6), pin_task, true])
-		z.append([_note.place, close_note, false])
-	if _bubble_at.size.x > 0.0:
+		z.append([_note.place, close_note if coach == null or (level as Tutorial).now() != "help" else func(): pass, false]) # there one has to find SHOW ME on it
+	if _bubble_at.size.x > 0.0 and coach == null: # in the tutorial a tap goes through it to what is behind
 		z.append([_bubble_at.grow(8), close_bubble, false])
-	if _card.covered < 0.5:
+	if coach and _card.is_large() and (level as Tutorial).now() == "help": # the big compass that is held up opens the help as well
+		z.append([_around(_card.position + TaskCard.COMPASS * _card.scale, 54.0 * _card.scale.x), toggle_book, true])
+	if _card.covered < 0.5 and not _card.is_large():
 		var c := _card.position
 		z.append([_around(c + TaskCard.COMPASS, 54.0), toggle_book, true])
-		if Settings.task_open:
-			z.append([_around(c + _card.cross(), 36.0), fold, true])
-			z.append([Rect2(c + Vector2(40, -8), Vector2(_card.wide - 40.0, TaskCard.HIGH + 26.0)), where_is_it, true])
+		if _card.pinned():
+			if coach == null: # there it always stays
+				z.append([_around(c + _card.cross(), 36.0), fold, true])
+			if coach == null or (level as Tutorial).gesture() != "tap": # there one of the signs may be behind it
+				z.append([Rect2(c + Vector2(40, -8), Vector2(_card.wide - 40.0, TaskCard.HIGH + 26.0)), where_is_it, true])
 	if _menu: # anywhere beside it
 		z.append([Rect2(Vector2.ZERO, size), toggle_ask, false])
 	return z
@@ -191,7 +209,7 @@ func close_top() -> void:
 		close_toast()
 	elif _bubble_at.size.x > 0.0:
 		close_bubble()
-	elif Settings.task_open:
+	elif Settings.task_open and coach == null:
 		fold()
 
 
@@ -199,12 +217,16 @@ func close_top() -> void:
 
 ## SHOW ME: the card makes room, and the next good step lights up in the world.
 func show_me() -> void:
+	if level is Tutorial:
+		(level as Tutorial).asked = true
 	_book_open = false
 	_card.helped()
 	Sfx.play("open")
 	for t: String in [level.objective(level.active), level.tip(level.active)]:
 		if _light_up(t, 9.0, true):
 			return
+	if coach: # what to do now has no place: the hand on the screen shows it, or the red ring
+		return
 	var thing := Phrases.thing(Phrases.pictures(level.objective(level.active), level, level.active))
 	for n: String in ["idea", "machine", "wall", "gate", "board", "mate"] if not level.fighting() else ["idea", "boss"]:
 		if guide.show(PackedStringArray(["idea", n]), 7.0, true, thing): # as soon as there is an idea it takes the place of the other
@@ -233,11 +255,35 @@ func _show_task(t: String) -> void:
 	var over := "gate" in places or not level.fighting() and level.puzzle_done(level.stage)
 	if level.has_meta("bot") or guide.left > 0.3 and guide.asked() and not over: # what you have asked for stays, until the puzzle is solved
 		return
+	if places.is_empty(): # what was lit up belongs to the task before
+		guide.stop()
 	if places.is_empty() or not guide.show(places, 5.0, false, Phrases.thing(Phrases.pictures(t, level, level.active))):
 		return
 	var at := guide.first()
 	if at == Vector3.INF or at.distance_to(level.me().global_position) < 2.2:
 		guide.stop()
+
+
+## In the tutorial the place of the task stays lit until you are there.
+func _keep_lit(delta: float) -> void:
+	_lit -= delta
+	if _book_open or coach.cheering() or level.done or not level.started:
+		return
+	var places := Phrases.places(_card.text, "tutorial")
+	if places.is_empty() or "idea" in places: # that would be the answer
+		return
+	if guide.left > 0.0: # it goes on without a flicker
+		if guide.left < 0.6 and guide.is_about(places) and guide.first() != Vector3.INF and guide.first().distance_to(level.me().global_position) > 1.8:
+			guide.left = 6.0
+		return
+	if _lit > 0.0:
+		return
+	_lit = 0.4
+	var there: Array[Guide.Mark] = []
+	for n in places:
+		there.append_array(guide.find(n, level.active))
+	if not there.is_empty() and there[0].at.call().distance_to(level.me().global_position) > 1.8:
+		guide.show(places, 6.0, false, Phrases.thing(_card.pics))
 
 
 # --- The AI's menu -------------------------------------------------------------------------------
@@ -295,6 +341,10 @@ func toggle_ask() -> void:
 
 # --- What is said --------------------------------------------------------------------------------
 
+## In the tutorial: the tick, or the task that is held up in the middle.
+func _something_large() -> bool: return coach != null and (coach.cheering() or _card.is_large() or _card.text != level.objective(level.active))
+
+
 func _on_spoke(who: String, text: String) -> void:
 	if text.contains("behind your compass") and not _book_open: # nothing is lost: the compass says that something is new
 		_card.news = true
@@ -309,14 +359,24 @@ func _on_spoke(who: String, text: String) -> void:
 			say(text)
 			_toast_left = 3.2 + text.length() * 0.035
 		return
+	if text != _bubble: # the same once more stays where it is
+		_bubble_pos = Vector2.INF
 	_bubble = text
 	_bubble_pics = Phrases.pictures(text, level, level.active)
 	_bubble_left = 3.2 + text.length() * 0.035
 	_bubble_since = 0.0
-	Sfx.play("talk", 1.15 if who == "coral" else 0.92)
+	_voice = who
+
+
+## What was said is over: in the tutorial a new lesson begins.
+func drop_bubble() -> void:
+	_bubble_left = 0.0
+	_voice = ""
 
 
 func say(t: String) -> void:
+	if coach and Phrases.pictures(t, level, level.active) == Phrases.pictures(level.objective(level.active), level, level.active): # the task says it already
+		return
 	_toast.put(t, Phrases.pictures(t, level, level.active))
 	_toast.position = Vector2((size.x - _toast.size.x) * 0.5, 156)
 	_toast_left = 2.4 + t.length() * 0.012
@@ -334,17 +394,27 @@ func hide_all() -> void:
 
 
 func _on_stage(n: int) -> void:
-	if n > 0:
+	if n > 0 and coach == null:
 		say("Stage %d complete!" % n)
 		Sfx.jingle("stage", 2.6)
 	_refresh()
 
 
 func _refresh() -> void:
+	if coach and coach.cheering(): # the next task comes when the tick is gone, see _process
+		return
 	var t := level.objective(level.active)
 	if not _card.put(t):
 		return
-	if not Settings.task_open and not _book_open:
+	if coach:
+		var n := (level as Tutorial).lesson if (level as Tutorial).here() else 100 + level.stage
+		var what := (level as Tutorial).now()
+		if what == "rescue" and level.friend().down: # this is what counts, not the apple before
+			n = 200
+		if n != _lesson and what != "carry" and (what != "rescue" or n == 200): # carry: there the camera looks over at what SHOW ME has found
+			_card.hold_up(0.9 if _lesson < 0 else 0.0)
+		_lesson = n
+	if not _card.pinned() and not _book_open:
 		_card.news = true
 		_news_in = "bulb"
 		_card.jump()
@@ -355,11 +425,19 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(level) or not level.is_inside_tree(): # it is being taken down
 		return
 	_toast_left -= delta
-	_bubble_since += delta
-	_bubble_left = _bubble_left - (0.0 if _book_open else delta) if Settings.bubbles else 0.0 # what the AI says waits until you have closed the card
+	var waits := _book_open or _something_large() # what the AI says waits until you can see it
+	if _voice != "" and not waits:
+		Sfx.play("talk", 1.15 if _voice == "coral" else 0.92)
+		_voice = ""
+	_bubble_since += delta if not waits else 0.0
+	_bubble_left = _bubble_left - (0.0 if waits else delta) if Settings.bubbles else 0.0
 	if _toast_left < 0.0:
 		_toast.modulate.a = maxf(_toast.modulate.a - delta * 3.0, 0.0)
 	_notes()
+	if coach:
+		if not coach.cheering() and _card.text != level.objective(level.active):
+			_refresh()
+		_keep_lit(delta)
 	if _to_show != "" and level.started:
 		_show_task(_to_show)
 		_to_show = ""
@@ -374,10 +452,10 @@ func _process(delta: float) -> void:
 		_warm = _note.stage()
 		How.warm(How.world_of(level), _warm)
 	_card.offer = "info" if not _known.has(_note.stage()) and How.has(How.world_of(level), _note.stage()) else "" # how it works, not seen yet
-	controls.meant = guide.button if guide.left > 0.0 else ""
+	controls.meant = coach.button() if coach else (guide.button if guide.left > 0.0 else "")
 	if _look_over and guide.thinking() and guide.left < 8.4 and _toast_left <= 0.0: # a hard one on a slow phone
 		say("One moment...")
-	if _look_over and guide.first() != Vector3.INF:
+	if _look_over and guide.first() != Vector3.INF and not (coach and coach.cheering()):
 		_look_over = false
 		var at: Array = _edge(guide.first() + Vector3(0, 1.0, 0), 190.0)
 		if (guide.first().distance_to(level.me().global_position) > FAR or not at[0]) and not level.fighting():
@@ -400,10 +478,10 @@ func _notes() -> void:
 	if b == null or b.id != _reading:
 		_reading = ""
 	if _book_open:
-		_note.book(not Settings.task_open)
+		_note.book(not _card.pinned())
 		if _note.tab == "info":
 			_known[_note.stage()] = true
-	elif b and level.me().carrying == "" and (_reading == b.id or Settings.signs and not level.fighting() and _shut.get(b.id, 0) != hash(_says(b))): # with a new rule on it a closed sign opens again
+	elif b and level.me().carrying == "" and (_reading == b.id or ((level as Tutorial).now() == "sign" if coach else Settings.signs) and not level.fighting() and _shut.get(b.id, 0) != hash(_says(b))): # with a new rule on it a closed sign opens again
 		_note.sign(b, _says(b))
 		if HintCard.stage_of(b) > 0:
 			_known[HintCard.stage_of(b)] = true
@@ -466,6 +544,9 @@ func _draw() -> void:
 		_hearts(Vector2(size.x * 0.5, 44), level.hearts[level.active], 44.0)
 	if _note.seen() < 0.1:
 		_boss_plate()
+	var talks := _bubble_left > 0.0 and _menu == null and not _book_open and not _something_large()
+	if not talks:
+		_bubble_pos = Vector2.INF
 	var at := f.get_global_transform_interpolated().origin + Vector3(0, 2.15, 0)
 	var col := Props.who_color(f.who)
 	var e := _edge(at)
@@ -474,17 +555,17 @@ func _draw() -> void:
 		var name_t := f.who.capitalize()
 		var w := UI.title_font().get_string_size(name_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var r := Rect2(p - Vector2(w * 0.5 + 12, 28), Vector2(w + 24, 28))
-		if _bubble_left <= 0.0 or _book_open: # the bubble shows who it is
+		if _bubble_left <= 0.0 or _book_open or _something_large(): # the bubble shows who it is
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -3), p + Vector2(7, -3), p + Vector2(0, 7)]), RoundKey.LINE)
 			KitBox.stamp(get_canvas_item(), "chip_navy", r)
 			UI.write(self, name_t, Rect2(r.position, r.size - Vector2(0, 2)), 16, col.lightened(0.45), Color(0, 0, 0, 0.4))
 		if danger:
 			_hearts(r.position + Vector2(r.size.x * 0.5, -12 if _bubble_left <= 0.0 else 14), level.hearts[f.who], 21.0)
-		if _bubble_left > 0.0 and _menu == null and not _book_open:
+		if talks:
 			_talk(p + Vector2(0, -16 if not danger else -30), col, f.who)
 	else:
 		_pointer(p, e[2], col, f.who + "_face")
-		if _bubble_left > 0.0 and _menu == null and not _book_open:
+		if talks:
 			_talk(p + Vector2(0, -44), col, f.who)
 	if guide.left > 0.3 and guide.first() != Vector3.INF:
 		var g := _edge(guide.first() + Vector3(0, 0.8, 0), 60.0)
@@ -534,7 +615,27 @@ func _hearts(mid: Vector2, n: int, px: float) -> void:
 
 
 func _show_hearts() -> bool:
-	return level.fighting() or level.hearts.values().any(func(n): return n < Level.HEARTS) or level.parts.values().any(func(p): return p is Swooper and p.state.mode != "away")
+	return level.fighting() or coach and (level as Tutorial).now() in ["red", "rescue"] or level.hearts.values().any(func(n): return n < Level.HEARTS) or level.parts.values().any(func(p): return p is Swooper and p.state.mode != "away")
+
+
+## Where the speech bubble is: over the head of who speaks, or beside it when there is no room. That is settled when a sentence
+## begins and stays, until it really does not fit any more: nobody can read a bubble that hops to and fro.
+func _side_of(foot: Vector2, box: Vector2, top: float) -> int:
+	var m := controls._m
+	var fits := func(side: int, slack: float) -> bool: return foot.x - box.x - 64.0 > 22.0 + m.x - slack if side < 0 else foot.x + box.x + 64.0 < size.x - 130.0 - m.z + slack
+	var begins := _bubble_pos == Vector2.INF
+	if not begins and (_bubble_side == 0 and foot.y - box.y > top - 46.0 or _bubble_side != 0 and fits.call(_bubble_side, 32.0)):
+		return _bubble_side
+	if foot.y - box.y > top - 10.0:
+		return 0
+	var you := level.cam.unproject_position(level.me().get_global_transform_interpolated().origin + Vector3(0, 1.2, 0))
+	var roomy := -1 if foot.x > size.x * 0.5 else 1 # there it can stay when the speaker runs on
+	for free: bool in [true, false]: # rather not on your own explorer
+		for side: int in [roomy, -roomy]:
+			var r := Rect2(Vector2(foot.x + side * (box.x * 0.5 + 64.0) - box.x * 0.5, maxf(foot.y - box.y * 0.5 + 26.0, top)), box)
+			if fits.call(side, 0.0) and not (free and r.grow(24.0).has_point(you)):
+				return side
+	return 0
 
 
 ## A speech bubble with the head of who speaks, its pictures and the words. It keeps clear of the buttons.
@@ -563,7 +664,8 @@ func _talk(foot: Vector2, col: Color, who: String) -> void:
 	var top := 158.0
 	if _toast_left > 0.0: # below a message
 		top = _toast.position.y + _toast.size.y + 14.0
-	var at := Vector2(clampf(foot.x - box.x * 0.5, 22 + m.x, size.x - box.x - 130 - m.z), clampf(foot.y - box.y, top, size.y - box.y - 12))
+	_bubble_side = _side_of(foot, box, top)
+	var at := Vector2(clampf(foot.x - box.x * 0.5 + _bubble_side * (box.x * 0.5 + 64.0), 22 + m.x, size.x - box.x - 130 - m.z), clampf(foot.y - (box.y if _bubble_side == 0 else box.y * 0.5 - 26.0), top, size.y - box.y - 12))
 	for i in 2:
 		for b: Array in controls.busy():
 			var c: Vector2 = b[0]
@@ -572,10 +674,17 @@ func _talk(foot: Vector2, col: Color, who: String) -> void:
 				var up := at.y + box.y - c.y + r
 				var aside := at.x + box.x - c.x + r if c.x > size.x * 0.5 else c.x + r - at.x
 				at += Vector2(0, -up) if up < aside else Vector2(-aside if c.x > size.x * 0.5 else aside, 0)
+	_bubble_pos = at if _bubble_pos == Vector2.INF else _bubble_pos.lerp(at, 1.0 - exp(-15.0 * get_process_delta_time()))
+	at = _bubble_pos
 	var r := Rect2(at, box)
 	if foot.y > r.end.y - 4.0 and foot.x > r.position.x + 20.0 and foot.x < r.end.x - 20.0: # a tail to who speaks
 		var t := Vector2(foot.x, r.end.y)
 		draw_colored_polygon(PackedVector2Array([t + Vector2(-15, -6), t + Vector2(15, -6), t + Vector2(0, 17)]), Color(RoundKey.LINE, a))
+	elif foot.x > r.end.x or foot.x < r.position.x: # the same at the side
+		var out := 1.0 if foot.x > r.end.x else -1.0
+		var t := Vector2(r.end.x if out > 0.0 else r.position.x, clampf(foot.y + 30.0, r.position.y + 24.0, r.end.y - 24.0))
+		if out > 0.0 or t.y > r.position.y + 58.0: # at the left upper corner is the head of who speaks
+			draw_colored_polygon(PackedVector2Array([t + Vector2(-6 * out, -14), t + Vector2(-6 * out, 14), t + Vector2(18 * out, 0)]), Color(RoundKey.LINE, a))
 	KitBox.stamp(get_canvas_item(), "paper", r, Color(1, 1, 1, a))
 	var x := at.x + 50.0
 	var y := at.y + 9.0
@@ -589,5 +698,6 @@ func _talk(foot: Vector2, col: Color, who: String) -> void:
 		y += 22.0
 	RoundKey.body(self, at + Vector2(15, 26), 29.0, col)
 	Icons.draw(self, who + "_face", at + Vector2(15, 26), 41.0)
-	RoundKey.cross(self, at + Vector2(box.x - 20, 20), 11.0, Color(0.45, 0.24, 0.14), a)
+	if coach == null:
+		RoundKey.cross(self, at + Vector2(box.x - 20, 20), 11.0, Color(0.45, 0.24, 0.14), a)
 	_bubble_at = Rect2(at - Vector2(14, 4), box + Vector2(14, 4))

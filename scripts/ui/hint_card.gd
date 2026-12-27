@@ -190,7 +190,8 @@ func _process(delta: float) -> void:
 	var m := UI.safe_margins(get_viewport())
 	var room := size.x - m.x - m.z - 136.0 # the buttons at the right stay free
 	_box.size = _box.get_combined_minimum_size()
-	_box.position = Vector2(m.x + 8.0 + maxf((room - _box.size.x) * 0.5, 0.0), 12.0 - 26.0 * (1.0 - _alpha))
+	var aside := 0.04 if level is Tutorial and _key.begins_with("sign") else 0.5 # there the signs to be tapped stand beside it
+	_box.position = Vector2(m.x + 8.0 + maxf((room - _box.size.x) * aside, 0.0), 12.0 - 26.0 * (1.0 - _alpha))
 	_box.modulate.a = _alpha
 	place = Rect2(_box.position, _box.size)
 	cross = _box.position + _spot(_hold.cross).get_center()
@@ -378,7 +379,7 @@ func _clues(v: VBoxContainer, boards: Array) -> void:
 				top.add_child(Icons.rect("robot", 32))
 			c.add_child(top)
 		var wide := 440.0 if boards.size() < 3 else 320.0
-		var fs := 22
+		var fs := 22 if not b.has_meta("large") else 30
 		while fs > 13 and ClueText.high(lines, wide, fs) > most:
 			fs -= 1
 		var need := 0.0 # not wider than its longest line

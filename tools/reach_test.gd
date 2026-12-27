@@ -8,7 +8,7 @@ func _ready() -> void:
 	var bad := {}
 	var checked := 0
 	for sd in int(a[1]):
-		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}[a[0]].new()
+		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}[a[0]].new()
 		lv.world_seed = sd * 37 + 1
 		lv.offline = true
 		add_child(lv)
@@ -24,6 +24,11 @@ func _ready() -> void:
 		add_child(c)
 		while not c._ready_to_walk:
 			await get_tree().physics_frame
+		if lv is Tutorial: # one jumps over the brooks, or walks over a bridge
+			for b: Array in Tutorial.BROOKS:
+				for cx in range(b[0] * 2, b[1] * 2):
+					for cz in range(-2, 2):
+						c.nav.set_point_solid(Vector2i(cx, cz), false)
 		for id: String in lv.parts:
 			var p: Part = lv.parts[id]
 			var k: int = p.get_meta("stage", 0)

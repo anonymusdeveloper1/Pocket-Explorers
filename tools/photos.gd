@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -20,7 +20,7 @@ func _ready() -> void:
 			for who: String in ["orange", "coral"]:
 				lv.set_state("tool_" + who, {"taken": true})
 		await wait(0.4)
-		for k in (4 if lv is Cliff else 3): # a fourth one where there is a boss
+		for k in (1 if lv is Tutorial else 4 if lv is Cliff else 3): # a fourth one where there is a boss
 			lv.stage = mini(k, 2)
 			if k == 3:
 				await _boss(lv)
@@ -45,6 +45,19 @@ func _pose(lv: Level, w: String, k: int) -> void:
 		if p is Machine and p.get_meta("stage", -1) == k and m == null:
 			m = p
 	lv.cam_yaw = [0.32, -0.12, 0.42][k]
+	if lv is Tutorial: # both at the camp, waving at whoever has just started the game
+		lv.cam_yaw = 0.10
+		lv.players.orange.teleport(Vector3(2.3, 1.05, -0.3))
+		lv.players.coral.teleport(Vector3(4.3, 1.05, -0.7))
+		lv.players.orange.facing = 0.35
+		lv.players.coral.facing = -0.25
+		for who: String in lv.players:
+			lv.players[who].do_emote("wave" if who == "coral" else "cheer", 9.0)
+		lv.set_process(false) # a closer look than the game takes
+		await get_tree().process_frame
+		lv.cam.global_position = Vector3(3.1, 3.0, 5.1)
+		lv.cam.look_at(Vector3(3.25, 1.95, -0.6))
+		return
 	if lv is Cliff:
 		if k == 1:
 			lv.set_state("pack", {"on": true, "wave": 1})

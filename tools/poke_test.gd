@@ -13,7 +13,7 @@ func _ready() -> void:
 	var worlds := Array(a).filter(func(w): return ALL.has(w))
 	var bad := 0
 	for w: String in (worlds if not worlds.is_empty() else ALL):
-		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}[w].new()
+		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}[w].new()
 		lv.world_seed = 5
 		lv.offline = true
 		add_child(lv)

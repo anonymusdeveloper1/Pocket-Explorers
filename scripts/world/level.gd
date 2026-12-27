@@ -19,7 +19,7 @@ const BUMP := SOLID | UNSEEN | THIN ## everything that stops an explorer
 const BEAST := 16 ## bodies of animals: they stop explorers and nothing else
 
 var world_seed := 0
-var offline := false ## automated checks only: a level without a room
+var offline := false ## a level without a room: the tutorial, and automated checks
 var ai := "" ## explorer played by the companion, if any
 var companion: Companion
 var terrain: Terrain
@@ -707,7 +707,14 @@ func _solid_from(boxes: Array, t: Transform3D, thick: StaticBody3D, thin: Static
 		shape.size = s
 		var c := CollisionShape3D.new()
 		c.shape = shape
-		c.transform = Transform3D(t.basis.orthonormalized(), t * (b[0] as Vector3))
+		var turn := t.basis.orthonormalized()
+		if turn.y.y < 0.999 and maxf(s.x, s.z) < 3.0 and s.y < 1.2: # small and leaning over, like a crystal: an upright box, or explorers get wedged under its edge
+			var all_ := t * AABB((b[0] as Vector3) - (b[1] as Vector3) * 0.5, b[1])
+			shape.size = all_.size
+			c.position = all_.get_center()
+			thin.add_child(c)
+			continue
+		c.transform = Transform3D(turn, t * (b[0] as Vector3))
 		(thin if maxf(s.x, s.z) < 0.75 else thick).add_child(c)
 
 

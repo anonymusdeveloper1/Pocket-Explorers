@@ -4,7 +4,7 @@ extends Node
 
 const DIR := "res://assets/audio"
 const WORLDS := { # ambience, music, room size, echo
-	"camp": ["amb_camp", "camp", 0.30, 0.05], "creek": ["amb_creek", "calm", 0.35, 0.06],
+	"camp": ["amb_camp", "camp", 0.30, 0.05], "tutorial": ["amb_creek", "camp", 0.32, 0.05], "creek": ["amb_creek", "calm", 0.35, 0.06],
 	"switchworks": ["amb_workshop", "camp", 0.55, 0.14], "lighthouse": ["amb_coast", "calm", 0.35, 0.05],
 	"floodworks": ["amb_flood", "calm", 0.60, 0.14], "skyrail": ["amb_sky", "calm", 0.40, 0.06],
 	"grove": ["amb_grove", "deep", 0.55, 0.12], "mine": ["amb_mine", "deep", 0.85, 0.24],

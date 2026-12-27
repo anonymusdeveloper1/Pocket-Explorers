@@ -5,7 +5,7 @@ extends Node
 ## While nothing is marked it sleeps.
 ##
 ## It gets names of parts (with * for many), or: mate, gate, gold (the golden thing of a boss), boss, wall, clue (my sign),
-## board (the sign that explains), machine, restart, balloon, carts, and idea: the next good move. That one is worked
+## board (the sign that explains), machine, restart, balloon, carts, goal (a place in the tutorial), and idea: the next good move. That one is worked
 ## out on another thread, at a boss it comes from the boss's own plan. It shows one step and never the whole solution.
 
 ## One marked thing.
@@ -24,6 +24,7 @@ const STEPS := 14
 const GAP := 0.60
 const MOST := 5 ## so many things at once
 const INK := Color(0.23, 0.10, 0.07)
+const CORNERS: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 
 static var _shapes := {} ## the meshes by name and colour
 static var _late: Array[int] = [] ## thinking that was still going on when its level was left
@@ -55,6 +56,8 @@ var _step_key: Array = [] ## the state for which a step is shown...
 var _step_move := -1 ## ...which one that is...
 var _step_mine := false ## ...and if it is yours to make
 var _shut: Array[Vector2i] = [] ## squares of the way on which something solid stood last time
+var _planks := {} ## squares over the water, where a bridge lies now
+var _boxes: Array[Rect2] = [] ## everything solid that stands on the ground, seen from above
 var _solids: Array = [] ## everything solid, looked up when something begins to light up
 
 
@@ -110,6 +113,7 @@ func stop() -> void: left = minf(left, 0.25)
 
 func thinking() -> bool: return _job >= 0 and marks.is_empty()
 func asked() -> bool: return _deep ## SHOW ME, and not only the light for a new task
+func is_about(names: PackedStringArray) -> bool: return _names == names
 
 
 ## Where the first marked thing is, or Vector3.INF.
@@ -199,6 +203,9 @@ func _look() -> void:
 				found.append_array(find(n, who))
 	if found.size() > MOST:
 		found.resize(MOST)
+	if found.size() == 2 and _names.has("h1"): # the footsteps lead to the handle that is closer
+		var me := level.me().global_position
+		found.sort_custom(func(a, b): return a.at.call().distance_to(me) < b.at.call().distance_to(me))
 	marks = found
 
 
@@ -231,6 +238,10 @@ func find(n: String, who: String) -> Array[Mark]:
 			var g := _gate()
 			if g:
 				out.append(_part(g, UI.GOLD))
+		"goal":
+			var t := level as Tutorial
+			if t and t.goal() != Vector3.INF:
+				out.append(_spot(t.goal, 1.8, 1.1, UI.GOLD))
 		"machine":
 			var m := machine()
 			if m:
@@ -262,6 +273,8 @@ func find(n: String, who: String) -> Array[Mark]:
 		_:
 			n = n.replace("_me", "_" + who).replace("_mate", "_" + mate)
 			for id: String in p:
+				if id in ["h1", "h2"] and p[id].state.get("by", "") == mate: # your friend has that handle, you need the other one
+					continue
 				if out.size() < MOST and id.match(n) and not p[id].has_meta("gone") and not (p[id] is GearStand and p[id].state.get("taken", false)):
 					out.append(_part(p[id], _colour(p[id], who)))
 	return out
@@ -314,6 +327,8 @@ func machine() -> Machine:
 
 ## Where the puzzle of this stage is, without saying anything about it.
 func _place_of_puzzle(who: String) -> Array[Mark]:
+	if level is Tutorial: # an arrow in the middle of three signs would look like the answer
+		return []
 	if level is Creek and level.stage == 0:
 		return find("scale_*", who)
 	if level is Creek and level.stage == 1:
@@ -362,7 +377,7 @@ func _spot(at: Callable, high: float, wide: float, col: Color) -> Mark:
 
 func _explorer(who: String) -> Mark:
 	var p: Player = level.players[who]
-	return _spot(func(): return p.get_global_transform_interpolated().origin if is_instance_valid(p) else Vector3.INF, 2.7, 0.0 if p.mount or p.cling else 0.75, Props.who_color(who))
+	return _spot(func(): return p.get_global_transform_interpolated().origin if is_instance_valid(p) else Vector3.INF, 2.7, 0.0 if p.mount or p.cling else 0.75, Props.who_color(who) if not level is Tutorial else UI.GOLD) # there red has to mean danger and nothing else
 
 
 func _part(q: Part, col: Color) -> Mark:
@@ -843,8 +858,8 @@ func _walk(me: Vector3, to: Vector3, grow: float) -> void:
 		_steps.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)).scaled(Vector3(k, 1.0, k)), at + side + Vector3(0, 0.05 + 0.08 * wave, 0)))
 
 
-## Places for the feet along the ground that belongs to the way.
-func _way(from: Vector3, to: Vector3) -> PackedVector3Array:
+## The squares of the way from here to there. Empty when there is none now. open: it begins with one you can walk straight to.
+func _route(from: Vector3, to: Vector3, open := false) -> Array[Vector2i]:
 	if _grid == null:
 		_grid = AStarGrid2D.new()
 		var r := Rect2i()
@@ -857,12 +872,86 @@ func _way(from: Vector3, to: Vector3) -> PackedVector3Array:
 		for c: Vector2i in level._way:
 			_grid.set_point_solid(c, false)
 	_mark_solid()
-	var out := PackedVector3Array()
-	var a := _free_cell(from, from)
+	var a := _open_cell(from) if open else _free_cell(from, from)
 	var b := _free_cell(to, from)
-	if a == Vector2i.MAX or b == Vector2i.MAX:
-		return out
-	var cells := _grid.get_id_path(a, b)
+	return [] as Array[Vector2i] if a == Vector2i.MAX or b == Vector2i.MAX else _grid.get_id_path(a, b)
+
+
+## As far as one can walk on the way there in a straight line, round posts and over bridges: that is where the hand of the
+## tutorial pushes the stick. The thing itself when nothing is in between.
+func toward(from: Vector3, to: Vector3) -> Vector3:
+	var cells := _route(from, to, true)
+	if cells.size() < 2 or _clear(from, to):
+		return to
+	var middle := Vector2(cells[0]) + Vector2(0.5, 0.5) # right behind a stone it goes to the middle of the free square first
+	var least := 1 if middle.distance_to(Vector2(from.x, from.z)) < 0.35 else 0
+	for i in range(cells.size() - 1, least - 1, -1):
+		var q := Vector3(cells[i].x + 0.5, to.y, cells[i].y + 0.5)
+		if i == least or _clear(from, q):
+			return q
+	return to
+
+
+## The closest free square one can walk straight to. Between two crates the closest of all may be behind one of them.
+func _open_cell(from: Vector3) -> Vector2i:
+	var own := Vector2i(floori(from.x), floori(from.z))
+	if _grid.is_in_boundsv(own) and not _grid.is_point_solid(own):
+		return own
+	var near := []
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			var c := own + Vector2i(dx, dz)
+			if _grid.is_in_boundsv(c) and not _grid.is_point_solid(c):
+				near.append([Vector2(c.x + 0.5 - from.x, c.y + 0.5 - from.z).length(), c])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for q: Array in near:
+		if _clear(from, Vector3(q[1].x + 0.5, from.y, q[1].y + 0.5)):
+			return q[1]
+	return near[0][1] if not near.is_empty() else Vector2i.MAX
+
+
+## Can one run straight to the right from here, jump over the water and land? before: so far it is to the water
+func free_run(from: Vector3, before: float, over: float) -> bool:
+	if _boxes.is_empty():
+		_route(from, from)
+	var edge := from + Vector3(before, 0, 0)
+	return _clear(from, edge, false) and _clear(edge, edge + Vector3(over, 0, 0), false)
+
+
+func _clear(from: Vector3, to: Vector3, dry := true) -> bool:
+	var a := Vector2(from.x, from.z)
+	var d := Vector2(to.x, to.z) - a
+	var side := d.normalized().orthogonal() * 0.3
+	for i in range(1, ceili(d.length() / 0.3) if dry else 0):
+		for s: float in [-1.0, 1.0]:
+			var q := a + d * i * 0.3 / d.length() + side * s * minf(i * 0.4, 1.0) # whoever begins on the very edge has water beside him
+			var c := Vector2i(floori(q.x), floori(q.y))
+			if not level._way.has(c) and not _planks.has(c): # water
+				return false
+	for r in _boxes: # where the explorer would bump into something, except into the thing itself
+		if dry and r.grow(0.15).has_point(a + d):
+			continue
+		var wide := r.grow(0.34)
+		if wide.has_point(a): # already at it: along it and away from it is fine
+			var off := a - a.clamp(r.position, r.end)
+			if off != Vector2.ZERO:
+				if d.normalized().dot(off.normalized()) < -0.2:
+					return false
+			elif from.y < level.terrain.height(a.x, a.y) + 0.25 and d.dot(r.get_center() - a) > 0.0: # who stands on top gets down on every side
+				return false
+			continue
+		for i in 4:
+			var p := wide.position + wide.size * CORNERS[i]
+			var q := wide.position + wide.size * CORNERS[(i + 1) % 4]
+			if Geometry2D.segment_intersects_segment(a, a + d, p, q) != null:
+				return false
+	return true
+
+
+## Places for the feet along the ground that belongs to the way.
+func _way(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var cells := _route(from, to)
 	if cells.size() < 2: # there is no way there now: better no footsteps than some that end at the water
 		return out
 	var line := PackedVector2Array([Vector2(from.x, from.z)])
@@ -894,12 +983,16 @@ func _mark_solid() -> void:
 	for c in _shut:
 		_grid.set_point_solid(c, false)
 	_shut.clear()
-	if level is Creek:
-		var down: bool = level.parts.bridge.state.down
-		for x in range(7, 15):
-			for z in range(-1, 1):
-				if not level._way.has(Vector2i(x, z)):
-					_grid.set_point_solid(Vector2i(x, z), not down)
+	_boxes.clear()
+	_planks.clear()
+	for b: Bridge in level.parts.values().filter(func(p): return p is Bridge):
+		var at := Vector2i(floori(b.position.x), floori(b.position.z))
+		for x in range(at.x - 1, at.x + ceili(b.length) + 1):
+			for z in range(at.y - 1, at.y + 1):
+				if _grid.is_in_bounds(x, z) and not level._way.has(Vector2i(x, z)):
+					_grid.set_point_solid(Vector2i(x, z), not b.state.down)
+					if b.state.down:
+						_planks[Vector2i(x, z)] = true
 	if _solids.is_empty():
 		_solids = level.find_children("*", "CollisionShape3D", true, false).filter(func(s): return not level.terrain.is_ancestor_of(s))
 	for s: CollisionShape3D in _solids:
@@ -907,6 +1000,9 @@ func _mark_solid() -> void:
 		if s.disabled or s.shape == null or body == null or body.collision_layer & (Level.BUMP | Level.BEAST) == 0:
 			continue
 		var box := s.global_transform * _box_of(s.shape)
+		var ground := level.terrain.height(box.get_center().x, box.get_center().z)
+		if box.position.y < ground + 1.3 and box.end.y > ground + 0.3:
+			_boxes.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
 		for x in range(ceili(box.position.x - 0.85), floori(box.end.x - 0.15) + 1): # the middle of the square is within 35 cm of it
 			for z in range(ceili(box.position.z - 0.85), floori(box.end.z - 0.15) + 1):
 				var c := Vector2i(x, z)

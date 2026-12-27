@@ -5,8 +5,9 @@ Two players, two phones, one challenge. Godot 4.7.2, Mobile renderer, GDScript o
 ## Download
 **Android, test build:** [PocketExplorers.apk](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) (all versions: [Releases](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases))
 
-For 64-bit phones with Android 7 or newer. Open the link on the phone, open the file, and allow your browser to install
-it. Both phones need the same version. So far this version has only been tested on a PC, not on a phone.
+For 64-bit phones with Android 7 or newer. Open the link on the phone. When the download is finished, open the file and allow
+your browser to install it. It is best to have the newest version on both phones: 0.8.0 can still play together with 0.7.0, but
+not with older ones. So far this version has only been tested on a PC and on a virtual Android phone, not on a real one.
 There is no download for the iPhone yet: that needs a Mac and an Apple account.
 
 Made with the [Godot Engine](https://godotengine.org/license) (MIT licence). Fonts: Montserrat and Nunito Sans (SIL Open Font
@@ -18,6 +19,11 @@ texts: [LICENSES.txt](https://github.com/anonymusdeveloper1/Pocket-Explorers/rel
 - [How it works inside](docs/2-HOW-IT-WORKS.md): network, puzzles, companion, sound, tests, builds
 - [What was built](docs/3-WHAT-WAS-BUILT.md): history, decisions, test status, and what is still open
 - [Guide for AI agents](AGENTS.md): what the game is about, the owner's rules, and how to work on it
+
+## The tutorial
+The game offers it at the first start, also after an update from a version without it: ten small lessons in about three minutes,
+with the AI as the second explorer and without Wi-Fi. SKIP ends it at any time, and it can be played again from the settings. See `scripts/world/tutorial.gd` and
+`scripts/ui/coach.gd`; `tools/tutorial_test.tscn` plays it with nothing but fingers on the screen.
 
 ## Play it on this PC
 Start the game twice: create a room in one window and type the code in the other. Or press PLAY WITH AI

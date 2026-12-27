@@ -1,13 +1,14 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.7.0 (26 December 2026): what exists, why it is the way it
-is, how well it is tested, and what is still open.
+The story of Pocket Explorers up to version 0.8.0 (27 December 2026): what exists, why it is the way it
+is, how well it is tested, and what is still open. It is written for the owner of the game: "you" means the owner.
 
 ## At a glance
 
 | | |
 |---|---|
 | Challenges | 13, each with 3 stages and a boss |
+| Tutorial | Ten lessons in about three minutes, at the first start and in the settings |
 | Bosses | 13, each a trick for two in three rounds |
 | Puzzle types with checked layouts | 32, with 2,541 layouts |
 | Tools | 6: hammer, bow, shield, frost staff, grapple hook, sun blade |
@@ -59,6 +60,12 @@ is, how well it is tested, and what is still open.
    world carry arrows and signs instead of words. On the way more old faults were found and repaired: at the edge of a puzzle you
    ran out of the picture, Coral hung inside the light stones, orange buttons glowed yellow, and green goals looked white.
 
+10. **0.8: a tutorial.** You called the game great and asked for a tutorial that comes with the first start, can be skipped, and
+   can be played again from the settings. It is a place of its own that one really plays in: ten small lessons together with
+   Coral, from pushing the stick to holding both handles of a gate. A hand shows every move until you make it yourself, and the
+   buttons come in one after the other. On the way an old fault came to light that every challenge had: whoever slid along the
+   pillar of a gate could stick to its corner for more than a second. That is over.
+
 ## Decisions worth remembering
 
 | Decision | Why |
@@ -72,6 +79,7 @@ is, how well it is tested, and what is still open.
 | A boss is a puzzle for two, not a target | Nobody just shoots at it. You work out its trick, and no round can be won while the friend only stands there |
 | What hides you gets a window, the camera stays | You found that it came too close and blocked everything. Before, every wall and tree pushed it forward |
 | Pictures first, a few words below | You wanted menus and hints that explain themselves. Whoever can read still finds everything written |
+| The tutorial is played, not read | One remembers what one has done oneself. It uses the same screen, the same signs and the same friend as the real game |
 | Boss bodies move by springs, not by recorded animations | You found the first eagle stiff. This way every joint swings after, and it costs no Meshy credits |
 | One climbs, one helps from afar, then you swap | You wanted to see each other from another side. The balloon makes that possible at any height |
 | Climbing is free, but the rock decides | You didn't like the steps from block to block. Rough and smooth rock keep the puzzle solvable and checkable |
@@ -82,9 +90,25 @@ is, how well it is tested, and what is still open.
 
 **Checked by programs, on this PC:**
 - Two separate game processes joined by code and finished all thirteen worlds: the first eight on several layouts,
-  the five climbing worlds on one or two. For 0.7.0 this was repeated in all thirteen.
+  the five climbing worlds on one or two. For 0.7.0 and again for 0.8.0 this was repeated in all thirteen. A phone with 0.7.0
+  and one with 0.8.0 can play together, tried both ways round.
 - A bot that does only its own part finished all thirteen worlds with the AI, as Orange and as Coral, without giving
-  one order, last repeated for 0.7.0. So did a clumsy bot that often makes wrong moves, in at least one role per world.
+  one order, last repeated for 0.8.0. So did a clumsy bot that often makes wrong moves, in at least one role per world.
+- The tutorial was played by a program with nothing but fingers on the screen: well, badly (into the water, letting go too early,
+  the wrong sign, the wrong weight, hit by every apple), by one who only copies the hand, skipped in each of its ten lessons,
+  started again from the settings, right- and left-handed, on a small phone, a long one and a tablet. The one who only copies the
+  hand needs a little over two and a half minutes.
+- Four AI reviewers who had not built the tutorial looked for faults, as somebody who can't read, as somebody who wants to break it, at
+  the place and at the rest of the game, and four others checked what they found. They found about 30 things, among them four ways
+  to get stuck for good. After the repairs three new AI reviewers looked once more and found about fifteen: a hand that led into the water
+  beside the bridge, Coral stuck on a bridge for ever, speech bubbles that hopped to and fro. All were repaired.
+- A program that does nonsense at random and after that only what the hand shows found a dozen more. Shortly before the
+  end it got through in 208 of 210 games. The two places where it did not, between two crates and on a stone at the front edge, were
+  repaired too, and with the finished version it got through in 36 of 36. And from every place in the tutorial where one can stand,
+  about 9000 of them, the way of the hand leads out.
+- The app itself ran on a virtual phone on this PC, with Android 17 and touches: first start, the first three lessons, SKIP, the
+  settings, and a second start. That showed one more fault, which was repaired: on the very edge of a bank the hand pointed back
+  into the water.
 - Nobody can leave the map: tried step by step and jump by jump from every place of every world, and by a real explorer
   running and jumping along the edges. With the edges open the same test finds the ways out.
 - Whoever gets lost or stuck after all comes back, in 13 situations, and never to a place from which no way leads on.
@@ -96,7 +120,7 @@ is, how well it is tested, and what is still open.
 - Every boss was beaten by two good bots and by clumsy ones that often do the wrong thing. While one of the two only
   stood somewhere or held on to something, no round of any boss could be won.
 - A friend who drops out in the middle of a fight comes back into it, and both can still win.
-- All twelve new fights were also read line by line by reviewers who had not written them. They found about 180
+- All twelve new fights were also read line by line by AI reviewers who had not written them. They found about 180
   faults, most of them in situations that bots never get into and some in older parts of the game. These were repaired.
 - Taps and drags work on both halves of the screen, right- and left-handed. The same test fails with the old code.
 - A cheating bot that runs and jumps everywhere got past no closed gate. With the barriers switched off
@@ -105,13 +129,14 @@ is, how well it is tested, and what is still open.
 - All 847 new layouts were solved again in the game's own rules, and none works without both tools.
 - Moving parts sound while they move and are silent before and after.
 - Every button, lever and sign that can be walked to was in reach on all layouts tried.
-- Ten reviewers who had not built it went through 0.7: menus, hints, help pictures, map edges, camera, blocks and whole games. They
+- Ten AI reviewers who had not built it went through 0.7: menus, hints, help pictures, map edges, camera, blocks and whole games. They
   found about 65 faults, others checked most of them again, and all real ones were repaired.
 - Rejoining, taking over from the AI and going back to camp work, also while both hang on a wall. A phone that is silent for up to
   12 seconds, because it is slow or was put away, stays in the room, in the camp as well as while a challenge loads.
 
 **Tried by people:** you, on the PC, version 0.1 on the Galaxy S24 (120 frames per second in the camp;
-no levels were measured), and 0.6.2, after which you asked for 0.7.
+no levels were measured), 0.6.2, after which you asked for 0.7, and 0.7, which you called great before you asked for the
+tutorial.
 
 **Bugs these tests caught** include a puzzle that couldn't be finished because buttons stood behind a wall,
 respawning higher after every fall, rejoining that never worked while the game was paused, and quick taps
@@ -124,8 +149,8 @@ the player waiting for each other because each had a different solution in mind.
 | What | Note |
 |---|---|
 | **Never run on an iPhone** | Needs a Mac with Xcode and an Apple Team ID |
-| **0.7 never run on a phone** | How smooth it runs there was never measured. If a phone is too slow, the game draws the world coarser by itself, and that was only tried with invented times |
-| **Nobody has tried the pictures** | Whether a child understands the menus and hints without reading, only a child can show |
+| **Never measured on a phone** | How smooth it runs there since 0.7. If a phone is too slow, the game draws the world coarser by itself. That worked on the slow virtual phone |
+| **Nobody new has tried it** | Whether somebody who has never seen the game, or a child who can't read, understands the tutorial, the menus and the hints, only they can show |
 | **Memory** | Version 0.1 used about 1 GB on the S24. The pictures of 0.7 take about 30 MB more. That may be too much for cheaper phones |
 | **Difficulty and length** | The times shown in the game are estimates from before the bosses, which add a few minutes. Only real players can tell |
 | **Sound** | Checked for loudness, gaps and seams, but never listened to by the one who made it |
@@ -148,6 +173,6 @@ the player waiting for each other because each had a different solution in mind.
 
 ## What comes next
 
-Play 0.7 on two phones: does the camera feel right, do the menus and hints explain themselves, does it run smoothly? And tell which
-boss fights feel right and which don't. After that the free climbing of Eagle Cliff can come to Frozen Falls, the Clockwork Tower,
+Let somebody play the tutorial who has never seen the game, best of all a child, and just watch: where do they stop, what do they
+do with their fingers? Then play on two phones: does it run smoothly, and which boss fights feel right? After that the free climbing of Eagle Cliff can come to Frozen Falls, the Clockwork Tower,
 the Elder Tree and the Sleeping Giant.

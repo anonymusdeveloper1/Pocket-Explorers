@@ -65,6 +65,8 @@ var _act := ""
 var _act_left := 0.0
 var _ask := 0.0
 var _bumped := -1
+var _held_fast := 0 ## pictures in which it did not move, although it has speed and nothing seems to be in the way...
+var _aside := 1.0 ## ...and the side to which it steps then
 var _net_pos := Vector3.ZERO
 var _net_vel := Vector3.ZERO
 var _net_floor := true
@@ -510,6 +512,8 @@ func _simulate(delta: float) -> void:
 	if want.length() > 0.3:
 		facing = lerp_angle(facing, atan2(want.x, want.z), 1.0 - exp(-14.0 * delta))
 	move_and_slide()
+	if platform_id == "":
+		_let_loose()
 	platform_id = ""
 	if is_on_floor() and level:
 		for i in get_slide_collision_count():
@@ -537,6 +541,17 @@ func _simulate(delta: float) -> void:
 			_safe_wait = 0.25
 		if global_position.y < level.fall_y(global_position):
 			fell.emit(who)
+
+
+## Exactly at the edge of a pillar the physics sometimes hold somebody fast: no way leads on or back. It still has all
+## its speed then and touches no wall, as far as the physics know. Two centimetres to the side, and it goes on.
+func _let_loose() -> void:
+	var v := Vector3(velocity.x, 0, velocity.z)
+	_held_fast = _held_fast + 1 if v.length() > 1.0 and not is_on_wall() and get_position_delta().length() < 0.0005 else 0
+	if _held_fast > 2:
+		_held_fast = 0
+		_aside = -_aside
+		global_position += v.normalized().rotated(Vector3.UP, PI * 0.5) * 0.02 * _aside - v.normalized() * 0.01
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")

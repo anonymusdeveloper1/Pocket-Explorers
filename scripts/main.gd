@@ -1,6 +1,7 @@
 extends Node
 ## Screen flow: home > room > lobby > challenge > ready > level > results. With the AI nobody has to say
 ## that they are ready: home > explorer > challenge > level.
+## The tutorial needs no room: it is offered at the first start and waits in the settings: home > level > home.
 ## Dev flags after "--": --auto-host <file>, --auto-guest <file>, --fast, --shots <dir>
 
 ## pics: what it is about. The first picture that exists is taken: "bridge|hold" is the photographed thing, or else the symbol.
@@ -19,6 +20,7 @@ const WORLDS := [
 	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "pics": ["bow|shoot", "shield|block", "climb"], "open": true},
 	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "pics": ["blade|sparkle", "hook|throw", "climb"], "open": true},
 ]
+const TUTORIAL := {"id": "tutorial", "name": "Tutorial"} ## it is no challenge, so it is not in the book
 ## The switches in the settings: name, what it is called in Settings.
 const SWITCHES := [["Vibration", "vibration"], ["Left hand", "left_handed"], ["Show the task", "task_open"], ["Signs pop up", "signs"], ["AI talks", "bubbles"]]
 
@@ -72,6 +74,8 @@ func _ready() -> void:
 	Net.launch.connect(_on_launch)
 	_open_camp()
 	_home()
+	if Settings.tutorial == "" and (Settings.keep and OS.get_cmdline_user_args().is_empty() or has_meta("first")): # the first start on this phone
+		_welcome()
 	_dev_flags()
 
 
@@ -508,8 +512,9 @@ func _show_cover(id: String) -> void:
 	_place(tag, Vector2(0.5, 0.5), Vector2.ZERO, _cover)
 	var way := HBoxContainer.new()
 	way.add_theme_constant_override("separation", 8)
+	var robot := "coral" if id == TUTORIAL.id else Net.character_of(Net.AI)
 	for p: String in ["orange_head", "coral_head"]:
-		way.add_child(Icons.rect("ai_head" if Net.character_of(Net.AI) + "_head" == p else p, 92))
+		way.add_child(Icons.rect("ai_head" if robot + "_head" == p else p, 92))
 	_place(way, Vector2(0.5, 0.5), Vector2(0, 98), _cover)
 
 
@@ -526,7 +531,7 @@ func _wallpaper(id: String) -> TextureRect:
 
 
 func _world(id: String) -> Dictionary:
-	for w: Dictionary in WORLDS:
+	for w: Dictionary in WORLDS + [TUTORIAL]:
 		if w.id == id:
 			return w
 	return WORLDS[0]
@@ -778,11 +783,19 @@ func _settings(back := Callable()) -> void:
 			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and Rect2(Vector2.ZERO, card.size).has_point(e.position):
 				t.button_pressed = not t.button_pressed)
 		grid.add_child(card)
+	v.add_child(grid)
 	var d := UI.button("DONE", "teal", 28, Vector2(300, 78), "check")
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d.pressed.connect(leave)
-	v.add_child(grid)
-	(grid if SWITCHES.size() % 2 == 1 else v).add_child(d) # fills the free place, or gets a row of its own
+	if level is Tutorial or level and level.ai == "": # fills the free place. A friend would be thrown out of the game by the tutorial
+		grid.add_child(d)
+	else: # the tutorial once more; in a game it asks first
+		var again := UI.button("TUTORIAL", "lila", 24, Vector2(300, 78), "learn")
+		again.go = true
+		again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		again.pressed.connect(_tutorial if level == null else func(): _sure("Leave the game?", UI.steps([_two_heads(), "learn"], 96), _tutorial))
+		grid.add_child(again)
+		v.add_child(d)
 	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
 	UI.pop(b[0])
 
@@ -791,6 +804,10 @@ func _settings(back := Callable()) -> void:
 
 func _on_launch(world: String, seed_value: int) -> void:
 	Net.be_patient(true) # both phones are silent now until their level stands
+	_enter_level(world, seed_value, Net.character_of(Net.AI) if Net.has_ai() else "")
+
+
+func _enter_level(world: String, seed_value: int, ai: String) -> void:
 	print("LOADS ", world)
 	_last_seed = seed_value
 	Sfx.play("whoosh")
@@ -814,7 +831,8 @@ func _on_launch(world: String, seed_value: int) -> void:
 	level = _make_level(world)
 	_last_world = world
 	level.world_seed = seed_value
-	level.ai = Net.character_of(Net.AI) if Net.has_ai() else ""
+	level.ai = ai
+	level.offline = level is Tutorial
 	level.process_mode = PROCESS_MODE_PAUSABLE
 	add_child(level)
 	level.finished.connect(_results)
@@ -824,6 +842,8 @@ func _on_launch(world: String, seed_value: int) -> void:
 	Icons.in_game = true
 	hud.controls.pause_pressed.connect(_ask_pause)
 	hud.controls.ask_pressed.connect(hud.toggle_ask)
+	if hud.coach:
+		hud.coach.leave.connect(_ask_skip)
 	Sfx.place(world)
 	var gone := _cover # the picture melts into the world
 	_cover = null
@@ -849,6 +869,7 @@ func _make_level(world: String) -> Level:
 		"clockwork": return Clockwork.new()
 		"tree": return ElderTree.new()
 		"giant": return Giant.new()
+		"tutorial": return Tutorial.new()
 	return Creek.new()
 
 
@@ -891,12 +912,13 @@ func _pause_window() -> void:
 	var b := UI.board("PAUSED", 700, on, "pause")
 	var v: VBoxContainer = b[1]
 	v.add_theme_constant_override("separation", 16)
+	var teaches := level is Tutorial
 	var both := HBoxContainer.new() # it is the same pause for both of you
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
 	both.add_theme_constant_override("separation", 10)
 	for who: String in ["orange", "coral"]:
 		both.add_child(Icons.rect("ai_head" if who == level.ai else who + "_head", 58))
-	if level.ai != "" and Net.online: # a friend can come in and take over
+	if level.ai != "" and Net.online and not teaches: # a friend can come in and take over
 		both.add_child(Icons.rect("plus", 26))
 		var c := UI.chip(Net.code, "gold", "radio", 20)
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -914,9 +936,12 @@ func _pause_window() -> void:
 		tiles.append(["lifebuoy", "BRING ME BACK", "paper", func():
 			_set_pause.rpc(false)
 			level.call("bring_back")])
-	tiles.append_array([["replay", "RESTART STAGE", "gold", func(): _sure("Start again?", _stage_again(), func():
-		_set_pause.rpc(false)
-		level.restart_stage())], ["gear", "SETTINGS", "paper", func(): _settings(_pause_window)], ["camp", "TO CAMP", "paper", func(): _sure("Leave the game?", UI.steps([_two_heads(), "camp"], 96), func(): _to_camp.rpc())]])
+	if teaches:
+		tiles.append_array([["gear", "SETTINGS", "paper", func(): _settings(_pause_window)], ["skip", "SKIP TUTORIAL", "paper", _ask_skip]])
+	else:
+		tiles.append_array([["replay", "RESTART STAGE", "gold", func(): _sure("Start again?", _stage_again(), func():
+			_set_pause.rpc(false)
+			level.restart_stage())], ["gear", "SETTINGS", "paper", func(): _settings(_pause_window)], ["camp", "TO CAMP", "paper", func(): _sure("Leave the game?", UI.steps([_two_heads(), "camp"], 96), func(): _to_camp.rpc())]])
 	var w := (620.0 - 12.0 * (tiles.size() - 1)) / tiles.size()
 	for t: Array in tiles:
 		var tb := UI.tile(t[0], t[1], t[2], Vector2(w, 144), 17)
@@ -959,6 +984,9 @@ func _to_camp() -> void:
 
 func _results(seconds: float) -> void:
 	hud.hide_all()
+	if level is Tutorial:
+		_learned_all()
+		return
 	Settings.finish(_last_world)
 	var b := UI.board("DONE!", 560, Callable(), "trophy")
 	var v: VBoxContainer = b[1]
@@ -1005,22 +1033,27 @@ func _results(seconds: float) -> void:
 	var c := UI.button("CAMP", "paper" if host else "teal", 24, Vector2(228 if host else 470, 72), "camp")
 	c.pressed.connect(func(): _to_camp.rpc())
 	row.add_child(c)
+	_show_result(b[0])
+
+
+## The board at the left, confetti behind it, and two who look over its edge and cheer.
+func _show_result(board: Control) -> void:
 	_close_overlay()
 	overlay = Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(overlay)
-	_place(b[0], Vector2(0, 0.5), Vector2(56 + UI.safe_margins(get_viewport()).x, 12), overlay)
-	UI.pop(b[0])
+	_place(board, Vector2(0, 0.5), Vector2(56 + UI.safe_margins(get_viewport()).x, 12), overlay)
+	UI.pop(board)
 	overlay.add_child(Confetti.new())
 	overlay.move_child(overlay.get_child(-1), 0)
-	for i in 2: # both look over the edge of the board and cheer
+	for i in 2:
 		var h := Icons.rect(["orange_head", "coral_head"][i], 94)
 		overlay.add_child(h)
 		overlay.move_child(h, 0)
 		h.size = Vector2(94, 94)
 		h.pivot_offset = Vector2(47, 85)
 		h.rotation = -0.14 if i == 0 else 0.14
-		var at := Vector2(b[0].position.x + (6.0 if i == 0 else b[0].size.x - 100.0), b[0].position.y - 43.0)
+		var at := Vector2(board.position.x + (6.0 if i == 0 else board.size.x - 100.0), board.position.y - 43.0)
 		h.position = at + Vector2(0, 40)
 		var t := h.create_tween().set_loops()
 		t.tween_interval(0.22 * i + 0.05)
@@ -1033,6 +1066,138 @@ func _results(seconds: float) -> void:
 func _replay(seed_value: int) -> void:
 	Net._launch_data = {"world": _last_world, "seed": seed_value} # a friend who drops out now has to come back to this one
 	_on_launch(_last_world, seed_value)
+
+
+# --- The tutorial ------------------------------------------------------------------------------
+
+## The first start: nobody knows yet how this works. It can be skipped at once.
+func _welcome() -> void:
+	var o := _open_overlay()
+	_out = _skip_tutorial
+	var b := UI.board("WELCOME!", 640, Callable(), "learn")
+	var v: VBoxContainer = b[1]
+	v.add_theme_constant_override("separation", 16)
+	var pic := UI.photo(WayStrip.view(TUTORIAL.id, 0), Vector2(448, 252), 18.0)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(pic)
+	v.add_child(UI.label("Learn to play in three minutes", 24, UI.INK, true))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var no := UI.button("SKIP", "paper", 24, Vector2(170, 84), "skip")
+	no.pressed.connect(_skip_tutorial)
+	row.add_child(no)
+	var go := UI.button("START", "teal", 32, Vector2(370, 84), "play")
+	go.go = true
+	go.pressed.connect(_tutorial)
+	row.add_child(go)
+	UI.wink(go)
+	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
+	UI.pop(b[0])
+
+
+## Begins the tutorial, from wherever one is: nobody else can be in it, so a room is left.
+func _tutorial() -> void:
+	if _cover: # it is coming already
+		return
+	get_tree().paused = false
+	Net.leave()
+	_show_cover(TUTORIAL.id)
+	for i in 2:
+		await get_tree().process_frame
+	_enter_level(TUTORIAL.id, randi() % 100000, "coral")
+
+
+## SKIP in the tutorial, asked once more so that nobody loses it by a wrong tap.
+func _ask_skip() -> void:
+	if level == null or level.done:
+		return
+	var on := func(): _set_pause(false)
+	if not get_tree().paused:
+		hud.controls.release_all()
+		get_tree().paused = true
+	var o := _open_overlay()
+	_out = on
+	var b := UI.board("SKIP THE TUTORIAL?", 640, Callable(), "question")
+	var v: VBoxContainer = b[1]
+	v.add_theme_constant_override("separation", 16)
+	v.add_child(UI.steps(["gear", "learn"], 96))
+	v.add_child(UI.label("You can find it again in the settings", 22))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	v.add_child(row)
+	for q: Array in [["play", "GO ON", "teal", on], ["skip", "SKIP", "paper", _skip_tutorial]]:
+		var t := UI.tile(q[0], q[1], q[2], Vector2(210, 140), 23)
+		t.pressed.connect(q[3])
+		row.add_child(t)
+	_place(b[0], Vector2(0.5, 0.5), Vector2.ZERO, o)
+	UI.pop(b[0])
+
+
+func _skip_tutorial() -> void:
+	Settings.taught(false)
+	if level:
+		_leave_room()
+	else:
+		_settle() # the second tap of a double tap must not hit the boards behind it
+		_close_overlay()
+	_where_it_is()
+
+
+## A small sign at the gear: here you find the tutorial again.
+func _where_it_is() -> void:
+	var m := UI.safe_margins(get_viewport())
+	var tip := UI.plate("navy", Vector4(16, 8, 22, 16), false)
+	tip.add_child(_picture_line("Tutorial", ["up", "learn"], 46, 22, UI.CREAM))
+	_place(tip, Vector2(1, 0), Vector2(-30 - m.z, 122))
+	_enter(tip, Vector2(0, -60))
+	var t := tip.create_tween()
+	t.tween_interval(6.0)
+	t.tween_property(tip, "modulate:a", 0.0, 0.5)
+	t.tween_callback(tip.queue_free)
+
+
+## All ten lessons are done: what you can do now, and on into the game.
+func _learned_all() -> void:
+	Settings.taught(true)
+	var b := UI.board("WELL DONE!", 600, Callable(), "trophy")
+	var v: VBoxContainer = b[1]
+	v.add_theme_constant_override("separation", 14)
+	v.add_child(UI.label("Now you know how to play", 25, UI.INK, true))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for i in Tutorial.LESSONS.size():
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", KitBox.make("card", Vector4(9, 7, 9, 9), 0.0))
+		card.add_child(PicRow.new([Tutorial.LESSONS[i][2]], 80.0))
+		grid.add_child(card)
+		var t := UI.check_tile(false, 34)
+		t.visible = false
+		card.add_child(t)
+		t.size_flags_horizontal = Control.SIZE_SHRINK_END
+		t.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var w := t.create_tween() # one after the other
+		w.tween_interval(0.4 + i * 0.13)
+		w.tween_callback(func():
+			t.visible = true
+			t.turn(true)
+			Sfx.play("chime", 1.0 + i * 0.05, -8.0))
+	v.add_child(_picture_line("Now with a friend, or with the AI", ["phones", "ai_head"], 54, 21, UI.INK))
+	var go := UI.button("LET'S PLAY", "teal", 30, Vector2(500, 88), "play")
+	go.go = true
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.pressed.connect(func():
+		_leave_room()
+		_where_it_is())
+	v.add_child(go)
+	UI.wink(go)
+	_show_result(b[0])
 
 
 # --- Friend comes and goes -----------------------------------------------------------------

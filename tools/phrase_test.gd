@@ -77,7 +77,7 @@ func _files(t: String, where: String) -> void:
 
 
 static func make(world: String) -> Level:
-	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}[world].new()
+	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}[world].new()
 
 
 static func _worlds() -> Dictionary:
@@ -198,7 +198,28 @@ func _levels() -> void:
 		remove_child(lv)
 		lv.queue_free()
 		await get_tree().process_frame
-	print("  %d different sentences in the 13 worlds" % seen.size())
+	await _lessons(seen)
+	print("  %d different sentences in the 13 worlds and the tutorial" % seen.size())
+
+
+## The tutorial has lessons instead of stages.
+func _lessons(seen: Dictionary) -> void:
+	var lv := Tutorial.new()
+	lv.world_seed = 7
+	lv.offline = true
+	lv.ai = "coral"
+	add_child(lv)
+	await get_tree().create_timer(0.3).timeout
+	for k in Tutorial.LESSONS.size():
+		lv.lesson = k
+		lv.stage = Tutorial.LESSONS[k][1]
+		for x: float in [0.0, 13.0, 25.0, 45.0, 57.0, 70.0, 78.0]:
+			lv.players.orange.teleport(Vector3(x, 1.05, 0.0))
+			for t: String in [lv.objective("orange"), lv.tip("orange"), lv.hint("orange")]:
+				_shown(t, "tutorial", seen, "lesson " + Tutorial.LESSONS[k][0])
+	remove_child(lv)
+	lv.queue_free()
+	await get_tree().process_frame
 
 
 func _shown(t: String, w: String, seen: Dictionary, where: String) -> void:

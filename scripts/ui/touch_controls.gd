@@ -45,6 +45,7 @@ var _last := "hold" ## the picture on the hand button; it stays while the button
 var _keys := {} ## the round buttons by name
 var _pad: Control ## the ring round the stick
 var _pad_look := []
+var later := {} ## buttons that are not there yet: the tutorial brings them in one after the other
 var _busy := false ## something moves in the drawing on top
 var _m := Vector4.ZERO
 var zones := Callable() ## what can be closed or opened: [place, what to do, at once or only on a short tap]
@@ -116,9 +117,10 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and not e.echo:
 		match e.physical_keycode:
 			KEY_SPACE:
-				_jump(e.pressed)
+				if not later.has("jump") or not e.pressed:
+					_jump(e.pressed)
 			KEY_E:
-				if e.pressed != _keys_use:
+				if e.pressed != _keys_use and not (later.has("use") and e.pressed):
 					_keys_use = e.pressed
 					level.press_use(e.pressed)
 			KEY_F:
@@ -132,10 +134,10 @@ func _input(e: InputEvent) -> void:
 				if e.pressed:
 					close_pressed.emit()
 			KEY_Q:
-				if e.pressed:
+				if e.pressed and not later.has("pin"):
 					level.ping()
 			KEY_T:
-				if e.pressed:
+				if e.pressed and not later.has("ask"):
 					ask_pressed.emit()
 			KEY_ESCAPE:
 				if e.pressed:
@@ -160,21 +162,21 @@ func _press(i: int, p: Vector2) -> void:
 		return
 	if not under.is_empty(): # a drag that starts here still steers or looks; only a tap closes
 		_taps[i] = under[0][1]
-	if level.ai != "" and p.distance_to(_ask_center()) < 52.0:
+	if level.ai != "" and not later.has("ask") and p.distance_to(_ask_center()) < 52.0:
 		ask_pressed.emit()
 		return
 	if p.distance_to(_pause_center()) < 52.0:
 		pause_pressed.emit()
-	elif p.distance_to(_ping_center()) < 52.0:
+	elif not later.has("pin") and p.distance_to(_ping_center()) < 52.0:
 		level.ping()
 	elif level.me().gear != "" and p.distance_to(_gear_center()) < 66.0:
 		_gear_id = i
 		_gear_from = p
 		level.press_gear(true)
-	elif p.distance_to(_use_center()) < 88.0:
+	elif not later.has("use") and p.distance_to(_use_center()) < 88.0:
 		_use_id = i
 		level.press_use(true)
-	elif p.distance_to(_jump_center()) < 70.0:
+	elif not later.has("jump") and p.distance_to(_jump_center()) < 70.0:
 		_jump_id = i
 		_jump(true)
 	elif p.distance_to(_stick_center()) < 110.0 and _stick_id < 0:
@@ -289,11 +291,14 @@ func _show_keys() -> void:
 	if level.me().aim_on: # nothing but the aim and the tool while aiming
 		return
 	_show_stick()
-	if level.me().mount == null: # nothing to jump from on a climbing wall
+	if level.me().mount == null and not later.has("jump"): # nothing to jump from on a climbing wall
 		_keys.jump.put(_jump_center(), 59.0, RoundKey.CREAM, "jump", "", 1.0, _jump_id >= 0)
-	_keys.pin.put(_ping_center(), 42.0, RoundKey.CREAM, "pin")
-	if level.ai != "": # the head of the AI, and that it can be asked
+	if not later.has("pin"):
+		_keys.pin.put(_ping_center(), 42.0, RoundKey.CREAM, "pin")
+	if level.ai != "" and not later.has("ask"): # the head of the AI, and that it can be asked
 		_keys.ask.put(_ask_center(), 42.0, Props.who_color(level.ai), level.ai + "_face")
+	if later.has("use"):
+		return
 	var on := clampf((_use_scale - 0.72) / 0.28, 0.0, 1.0)
 	_keys.use.put(_use_center(), 80.0 * _use_scale + _pulse * 9.0, UI.GOLD if _label != "" else RoundKey.CREAM.darkened(0.2), _last, _label, on, _use_id >= 0 or _keys_use, RoundKey.FACE.lerp(Color(0.05, 0.44, 0.42), snappedf(on, 0.125)))
 
@@ -329,7 +334,7 @@ func _draw() -> void:
 	if level.me().aim_on:
 		_draw_aim(RoundKey.CREAM)
 	else:
-		if _pulse > 0.0:
+		if _pulse > 0.0 and not later.has("use"):
 			RoundKey.wave(self, _use_center(), 80.0, UI.GOLD, _pulse)
 		_draw_meant("use", _use_center(), 80.0 * _use_scale, UI.GOLD)
 		_draw_meant("jump", _jump_center(), 59.0, UI.GOLD)

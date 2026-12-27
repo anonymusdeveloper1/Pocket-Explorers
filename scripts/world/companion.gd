@@ -22,6 +22,9 @@ var _token := 0 ## changes with every order, which stops the running one
 var _ready_to_walk := false
 var _stay := false ## told to wait, or standing where an order sent it
 var _spoken := {}
+var _laid := {} ## bridges that are on the map now
+var _wedged := 0 ## so often in a row she has found no way out of where she is
+var _looks_at := 0.0 ## the next time she looks
 var _shared := {}
 var _stage := -1
 var _quiet := 0.0
@@ -396,6 +399,9 @@ func take(job: Callable) -> void:
 func order(id: String, at: Vector3) -> void:
 	if not _ready_to_walk or level.done:
 		return
+	if level is Tutorial:
+		(level as Tutorial).point_at(id, at)
+		return
 	if id == "" and me().mount: # you pointed at where you hang
 		take(_climb_near)
 		return
@@ -544,7 +550,7 @@ func options() -> Array:
 	var out := []
 	if not _ready_to_walk:
 		return [["One moment...", _wait_here]]
-	if level.boss():
+	if level.boss() or level is Tutorial:
 		return [["Do you have an idea?", _idea, "gold"]]
 	if me().mount:
 		return _wall_options()
@@ -614,7 +620,7 @@ func _idea() -> void:
 	if beast:
 		say(beast.task(level.other(who)) if beast is Shroomshell and not (beast as Shroomshell).turning() else level.tip(level.other(who)))
 		return
-	if level.fighting():
+	if level.fighting() or level is Tutorial:
 		say(level.tip(level.other(who)))
 		return
 	if me().mount:
@@ -687,7 +693,8 @@ func _button(m: Machine, mv: int) -> Knob:
 # --- Life -------------------------------------------------------------------------------
 
 func _live() -> void:
-	say("Hi! I do my part by myself and wait when it is your turn", "hello")
+	if not level is Tutorial:
+		say("Hi! I do my part by myself and wait when it is your turn", "hello")
 	while is_inside_tree() and not level.done:
 		if not is_inside_tree():
 			return
@@ -718,8 +725,11 @@ func _duty() -> bool:
 	if me().down:
 		me().move = Vector2.ZERO
 		return true
+	if level is Tutorial:
+		_lay_bridges()
+		_free_herself()
 	if you().down and not level.fighting():
-		say("Hold on, I help you up!", "rescue%d" % int(level.clock / 20.0))
+		say("Hold on, I'll help you up!", "rescue%d" % int(level.clock / 20.0))
 		if await walk(you().global_position.x, you().global_position.z + 0.8, 0.9) or flat(me().global_position, you().global_position) < 1.6:
 			_use("rescue_" + level.other(who))
 			await nap(0.4)
@@ -737,6 +747,8 @@ func _duty() -> bool:
 	var door: Part = level.parts.get("gate_boss")
 	if door and k == 2 and door.state.open:
 		gate = door
+	if level is Tutorial and await _catch_up():
+		return true
 	if gate and gate.state.open:
 		if me().holding != "":
 			release()
@@ -751,7 +763,17 @@ func _duty() -> bool:
 			await go(gx + 3.4, gate.global_position.z + (0.8 if who == "orange" else -0.8), 0.4)
 			return true
 		return you().global_position.x > gx - 3.0 and you().global_position.x < gx + 1.6 # and there it waits, instead of coming back for you
+	if level is Tutorial and (level as Tutorial).now() == "gate" and not _spoken.has("t_up"): # you have helped her up
+		if (level as Tutorial).since < 3.5: # when the tick and the large task are gone, so that you see it
+			_face_you()
+			return true
+		say("Thank you!", "t_up")
+		await nap(1.4)
+		return true
 	if level.parts.has("h1") and k == 2 and await _handles():
+		return true
+	if level is Tutorial:
+		await _tutorial()
 		return true
 	if level is Creek:
 		if k == 0: return await _creek_bridge()
@@ -1084,7 +1106,7 @@ func _my_water() -> bool:
 
 
 func _follow() -> void:
-	if _stay or me().holding != "":
+	if _stay or me().holding != "" or level is Tutorial: # there she knows where to wait, and you may be over a brook
 		return
 	var p := you().global_position
 	var m := _machine()
@@ -1113,7 +1135,7 @@ func _handles() -> bool:
 	if flat(y, h1.global_position) > 14.0:
 		return false
 	var mine := h2 if h1.state.by != "" or h2.state.by == "" and flat(y, h1.global_position) <= flat(y, h2.global_position) else h1
-	say("I take one handle, you take the other!", "handles")
+	say("I'll take one handle, you take the other!", "handles")
 	await hold(mine.id)
 	return true
 
@@ -1127,7 +1149,7 @@ func _fight() -> void:
 		await _boss(level.pack().foes()[0])
 		return
 	if you().down:
-		say("Hold on, I help you up!", "rescue%d" % int(level.clock / 20.0))
+		say("Hold on, I'll help you up!", "rescue%d" % int(level.clock / 20.0))
 		if await walk(you().global_position.x, you().global_position.z + 0.8, 0.9) or flat(me().global_position, you().global_position) < 1.6:
 			_use("rescue_" + level.other(who))
 			await nap(0.4)
@@ -1515,6 +1537,231 @@ func _wall_idea() -> void:
 		say("Your turn: use your %s %s" % [you().gear, way])
 
 
+# --- Tutorial ------------------------------------------------------------------------------
+
+## The friend shows how it is done, does their own part as in every challenge, and waits for you at every step.
+func _tutorial() -> void:
+	var lv := level as Tutorial
+	var pt := level.parts
+	var x := me().global_position.x
+	var yours := you().global_position.x
+	if not lv.here(): # only the way to the gate is left, and that is not open yet
+		return
+	match lv.now():
+		"walk":
+			if level.clock > 0.8:
+				say("Hi! Come over to me!", "t_walk")
+				_face_you("wave")
+		"look":
+			_face_you()
+		"jump":
+			for i in 2:
+				var b: Array = Tutorial.BROOKS[i]
+				if x < b[1]: # she jumps when you can see it: the tick and the big task are gone, and you are not far away
+					await _at(b[0] - 1.9, -0.6)
+					if i == 0 and lv.since < (3.6 if yours > b[0] - 5.0 else 14.0) or i == 1 and yours < b[0] - 3.2:
+						_face_you("wave" if i == 1 else "")
+						return
+					if i == 0 and not _spoken.has("t_jump"):
+						say("Jump, like me!", "t_jump")
+						await nap(0.9)
+					await _leap(b[0], b[1], -0.6)
+					return
+			await _at(Tutorial.BROOKS[1][1] + 2.4, -1.5)
+			_face_you("wave")
+		"hold":
+			await _t_bridge(lv)
+		"sign":
+			if x < 45.0:
+				await walk(49.6, 0.9, 0.5)
+			elif lv.pointed != "" and pt.lock.state.s[0] < 0: # the last one you have tapped, also when you change your mind
+				var id := lv.pointed
+				var done := await press(id, func() -> bool: return lv.pointed == id)
+				if not done and lv.pointed != id:
+					return
+				if lv.pointed == id:
+					lv.pointed = ""
+				await nap(0.6)
+				level.objective_changed.emit()
+				if not done:
+					return
+				var right: bool = pt.lock.solved() or pt.lock.state.get("won", 0) > 0
+				lv.wrong += 0 if right else 1
+				if not right: # for the right one there is the big tick
+					say("Not this one. Look at your sign again")
+			else:
+				if yours > 42.0:
+					say("I can't read your sign. Show me which one!", "t_sign")
+				await _at(49.6, 0.9) # in front, so that nothing she says is before the signs
+				_face_you()
+		"help":
+			await _at(57.0, -1.5)
+			say("Hm, what now? Ask the compass!", "t_help")
+			_face_you()
+		"carry":
+			if pt.plate.state.filled == "":
+				if me().holding == "":
+					say("I'll hold the bridge for you!", "t_hold")
+					await hold("lever_b")
+		"red":
+			if x < 66.0: # you may still be standing at the plate: she comes in any case
+				release()
+				await walk(68.6, 0.2, 0.5)
+				return
+			if pt.apples.busy():
+				say("Careful, apples!", "t_red")
+				if pt.apples.ring.has(me().global_position, 0.4): # shows how it is done
+					var to: Vector3 = pt.apples.ring.way_out(me().global_position, 0.8)
+					await go(to.x, to.z, 0.3, 2.0)
+				_face_you()
+				return
+			if x < 78.0 and yours > 71.0: # round you, not through you
+				var side := -2.4 if you().global_position.z > 0.4 else 3.0
+				if await walk(72.4, side, 0.6):
+					await walk(79.8, side, 0.6)
+			await _at(80.6, 1.8)
+			_face_you("wave" if not lv.on_meadow() else "")
+		"rescue": # she stands there and does not see the big apple
+			if not pt.apples.busy() and not Tutorial.MEADOW.grow(-0.4).has_point(Vector2(x, me().global_position.z)):
+				await walk(80.6, 1.8, 0.6)
+
+
+## Runs over a bridge as long as it lies there. When somebody lets go of the lever, it stops at once instead of running into
+## the water. True when it has arrived.
+func _cross(b: Bridge, x: float, z: float) -> bool:
+	var t := _token
+	var time := 0.0
+	while is_inside_tree() and t == _token and not level.done and time < 9.0:
+		var d := Vector2(x - me().global_position.x, z - me().global_position.z)
+		if d.length() < 0.4:
+			break
+		var fell := me().global_position.y < b.global_position.y - 0.5
+		if fell or b.open < 0.96 and absf(me().global_position.x - x) > 0.8:
+			me().move = Vector2.ZERO
+			return false
+		me().move = d.normalized() * clampf(d.length() * 1.7, 0.35, 1.0)
+		await tick()
+		time += get_physics_process_delta_time()
+	me().move = Vector2.ZERO
+	return absf(me().global_position.x - x) < 0.6
+
+
+## You are over a water already and she is not, for example because both of you began this room again: she comes after
+## you, whatever the lesson is by now.
+func _catch_up() -> bool:
+	var x := me().global_position.x
+	var yours := you().global_position.x
+	var pt := level.parts
+	for i in 2:
+		var b: Array = Tutorial.BROOKS[i]
+		if x < b[1] and yours > b[1] + 0.3 and (level as Tutorial).lesson > 1:
+			await _leap(b[0], b[1], -0.6)
+			return true
+	for q: Array in [[pt.bridge_a, Tutorial.BROOKS[2]], [pt.bridge_b, Tutorial.BROOKS[3]]]:
+		if q[0].state.latched and x < q[1][1] + 0.4 and yours > q[1][1] + 0.3:
+			release()
+			await walk(q[1][1] + 1.3, 0.2, 0.5)
+			return true
+	return false
+
+
+## Somebody may have pushed her behind the tent or into another corner without a way out. Then she hops onto the path, in the
+## same part of the place: never over a water or through a gate.
+func _free_herself() -> void:
+	if level.clock < _looks_at or not me().is_on_floor():
+		return
+	_looks_at = level.clock + 1.0
+	var x := me().global_position.x
+	var path_at := Vector3.INF
+	for q: Array in [[9.9, 3.5], [16.0, 13.5], [22.5, 19.4], [36.0, 26.4], [53.5, 42.6], [64.0, 56.6], [88.5, 70.6], [999.0, 91.0]]: # up to here: a free place
+		if x < q[0]:
+			path_at = Vector3(q[1], 1.05, 0.2)
+			break
+	var way := nav.get_point_path(_cell(x, me().global_position.z), _cell(path_at.x, path_at.z), true)
+	if not way.is_empty() and way[-1].distance_to(Vector2(path_at.x, path_at.z)) < 1.2:
+		_wedged = 0
+		return
+	_wedged += 1
+	if _wedged > 2:
+		_wedged = 0
+		Fx.dust(level, me().global_position, 14)
+		me().teleport(path_at)
+		Fx.dust(level, path_at, 14)
+
+
+## A bridge that stays down for good is a way like any other, also for her when she already stands on it.
+func _lay_bridges() -> void:
+	for id: String in ["bridge_a", "bridge_b"]:
+		var b: Bridge = level.parts[id]
+		if not b.state.latched or _laid.has(id):
+			continue
+		_laid[id] = true
+		for cx in range(int(b.position.x) * 2 - 1, int(b.position.x + b.length) * 2 + 1):
+			for cz in range(-2, 2):
+				nav.set_point_solid(Vector2i(cx, cz), false)
+
+
+## Goes there if she is not there already.
+func _at(x: float, z: float) -> void:
+	if flat(me().global_position, Vector3(x, 0, z)) > 0.8:
+		await walk(x, z, 0.5)
+
+
+## Stands and looks at you, and waves now and then when you have to come.
+func _face_you(emote := "") -> void:
+	var d := you().global_position - me().global_position
+	me().move = Vector2.ZERO
+	me().facing = lerp_angle(me().facing, atan2(d.x, d.z), 0.12)
+	if emote != "" and me()._emote_left <= -1.6:
+		me().do_emote(emote, 1.7)
+
+
+## Runs up and jumps over the water between two banks.
+func _leap(from: float, to: float, z: float) -> void:
+	if me().global_position.x < from - 1.7 and not await walk(from - 1.9, z, 0.35):
+		return
+	var t := _token
+	var time := 0.0
+	while is_inside_tree() and t == _token and not level.done and time < 2.6 and me().global_position.x < to + 0.8:
+		var p := me().global_position
+		me().move = Vector2(1.0, clampf(z - p.z, -0.4, 0.4))
+		me().jump_held = true
+		if p.x > from - 0.5 and p.x < from + 0.1 and me().is_on_floor():
+			me().press_jump()
+		await tick()
+		time += get_physics_process_delta_time()
+	me().move = Vector2.ZERO
+
+
+## You hold the lever, Coral runs across and puts a weight on the plate. Now the bridge stays down.
+func _t_bridge(lv: Tutorial) -> void:
+	var pt := level.parts
+	var b: Array = Tutorial.BROOKS[2]
+	if me().global_position.x < b[1]:
+		if pt.lever_a.held():
+			await _at(b[0] - 1.0, 0.2)
+			if await wait_for(func(): return pt.bridge_a.open >= 1.0 or not pt.lever_a.held(), 4.0) and pt.lever_a.held():
+				say("Thanks! I'm going across", "t_cross")
+				if not await _cross(pt.bridge_a, b[1] + 1.4, 0.2):
+					say("Don't let go while I am on it!")
+			return
+		await _at(b[0] - 1.3, 0.3)
+		if you().global_position.x > 25.0:
+			say("Hold it, then I can cross!", "t_lever")
+		_face_you()
+		return
+	if pt.latch.state.filled == "":
+		if me().carrying == "" and not await grab("w_latch"):
+			return
+		await walk(pos("latch").x, pos("latch").z + 1.15, 0.4)
+		_use("w_latch")
+		await nap(0.3)
+		return
+	say("Done! The bridge stays down", "t_done")
+	await _at(b[1] + 3.0, -1.2)
+	_face_you("wave")
+
+
 # --- Creek Crossing ------------------------------------------------------------------------
 
 func _creek_bridge() -> bool:
@@ -1543,8 +1790,8 @@ func _creek_bridge() -> bool:
 	if pt.lever_a.state.by == level.other(who): # you hold it, so I cross
 		await walk(6.9, 0.4, 0.4)
 		if await wait_for(func(): return (pt.bridge as Bridge).open >= 1.0, 5.0):
-			say("Thanks! I go across", "cross")
-			await go(15.6, 0.3, 0.4)
+			say("Thanks! I'm going across", "cross")
+			await _cross(pt.bridge, 15.6, 0.3)
 		return true
 	if me().holding == "lever_a":
 		return true

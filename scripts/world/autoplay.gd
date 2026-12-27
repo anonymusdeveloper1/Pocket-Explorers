@@ -1044,8 +1044,11 @@ func _floodworks() -> void:
 		moves += 1
 		if moves == 5:
 			shot.emit("machine1")
-		if l.canals.who(plan[0]) == who:
-			var e: int = plan[0] % 10
+		var k := 0 if l.canals.who(plan[0]) == who else -1
+		if k < 0 and shares() and level.companion._lead >= Companion.LEAD: # it is three moves ahead and waits: one of mine is possible as well
+			k = l.canals.early(s, plan, who)
+		if k >= 0:
+			var e: int = plan[k] % 10
 			var at: int = s[0 if who == "orange" else 1]
 			if e == 9:
 				await push("canal_v%d" % at)

@@ -6,14 +6,40 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.7.0.
+This guide describes version 0.8.0.
 
 ## Get the game
 
-- **Android:** open [this link](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) on the phone, open the file and allow your browser
-  to install it. It is a test build that is not in the Play Store, so Android asks if you are sure. So far it has only been
-  tested on a PC. A new version installs over the old one.
+- **Android:** you need a 64-bit phone with Android 7 or newer. Open [this link](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) on the phone. When the
+  download is finished, open the file and allow your browser to install it. It is a test build that is not in the Play Store, so
+  Android asks if you are sure. So far it has only been tested on a PC and on a virtual Android phone. A new version installs over
+  the old one.
 - **iPhone:** not yet, that needs a Mac and an Apple account.
+
+## The tutorial
+
+![The tutorial: a hand shows what to do](images/tutorial.jpg)
+
+When you open the game for the first time it offers a tutorial, also after an update from a version without it. It asks again at the
+next start until you have skipped or finished it. The tutorial takes about three minutes, needs no Wi-Fi, and you really play it: you are Orange, and Coral, played by the AI, comes along. Ten small lessons, one thing at a time:
+
+| Lesson | What you learn |
+|---|---|
+| Walk, look around, jump | The stick, dragging on the free side, the jump button |
+| Hold the lever | **One holds, the other goes.** You keep the hand button pressed, Coral crosses the bridge |
+| Your sign | Only you can read it, only Coral can press the button. Tap on a thing to show what you mean |
+| Stuck? | The compass, and **SHOW ME**, which lights up the next step |
+| Carry | Now Coral holds the bridge, and you fetch the weight with the right sign |
+| Red ring | Step out of it before the apple lands |
+| Help up | If your friend has no hearts left, you help them up |
+| Both handles | The last gate opens when both of you hold a handle at the same time |
+
+A hand on the screen shows each move until you make it yourself, and the buttons come in one after the other. Nothing can
+go wrong: if you fall into the water, you come back, and a wrong try shows what is wrong.
+
+- **Skip it:** press **SKIP**, at the very beginning or at any moment later.
+- **Play it again:** Settings (the gear on the first screen), **Tutorial**. In a game with the AI you also find it in the
+  settings of the pause menu, but it ends that game.
 
 ## Start a game
 
@@ -34,8 +60,8 @@ in later: the code is in the pause menu, and they take over from the AI.
 
 ## The first steps
 
-In your first game a see-through hand shows how to walk, look around, jump and use the hand button, and where the help is.
-Each one goes away as soon as you have done it once, and never comes back.
+If you have skipped the tutorial, a see-through hand shows in your first game how to walk, look around, jump and use the hand
+button, and where the help is. Each one goes away as soon as you have done it once, and never comes back.
 
 ## Controls
 
@@ -348,7 +374,6 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 
 | Problem | Try this |
 |---|---|
-| "No room with that code here" | Check that both phones are on the same Wi-Fi. Guest networks in cafés, hotels and schools often block phones from finding each other; a hotspot works. |
-| iPhone asks about the local network | Tap **Allow**. Without it the phones can't talk to each other. |
-| "Different game versions" | Install the same version on both phones. The newest one is always behind the link under "Get the game". |
+| "Nobody there. Same code? Same Wi-Fi?" | Check the code, and that both phones are on the same Wi-Fi. Guest networks in cafés, hotels and schools often block phones from finding each other; a hotspot works. |
+| "Get the newest game on both phones" | The two versions are too different to play together. The newest one is always behind the link under "Get the game". |
 | The friend lost the connection | The game pauses and waits 45 seconds. The friend taps **COME BACK**, or joins again with the same code, and is back where they were. |

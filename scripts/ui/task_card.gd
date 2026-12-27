@@ -9,6 +9,8 @@ const LEFT := 106.0
 const HIGH := 104.0
 const COMPASS := Vector2(46, 50)
 const LONG := 80.0 ## seconds with the same task until the compass offers help
+const HELD := [0.24, 1.75, 0.5] ## seconds: it pops up in the middle, stays there, and flies to its place
+const LARGE := 1.65
 
 var level: Level
 var text := ""
@@ -24,6 +26,8 @@ var _stuck := 0.0
 var _hop := 0.0
 var _seen := [] ## what it looked like when it was painted last
 var offer := "" ## a small picture on the compass: there is something to see
+var home := Vector2.ZERO ## its place
+var _held := 99.0 ## seconds since it was held up large in the middle, see `hold_up`
 
 
 func _init(l: Level) -> void:
@@ -51,6 +55,11 @@ func put(t: String) -> bool:
 	return true
 
 
+## In the tutorial the task always stays on the screen, whatever the settings say.
+func pinned() -> bool: return Settings.task_open or level is Tutorial
+## A new lesson: the task is shown large in the middle, then it flies to where it always is.
+func hold_up(late := 0.0) -> void: _held = -late
+func is_large() -> bool: return _held < HELD[1] + HELD[2] * 0.7
 func helped() -> void: _stuck = 0.0
 func offers_help() -> bool: return _stuck > LONG
 ## Places inside the card, for fingers.
@@ -62,13 +71,19 @@ func jump() -> void: _hop = 1.0
 
 
 func _process(delta: float) -> void:
-	open = move_toward(open, 1.0 if Settings.task_open else 0.0, delta * 5.0)
+	open = move_toward(open, 1.0 if pinned() else 0.0, delta * 5.0)
+	if _held < 9.0:
+		_held = _held + delta if is_large() or _held < HELD[1] + HELD[2] else 99.0
+		var k := 1.0 - smoothstep(0.0, 1.0, (_held - HELD[1]) / HELD[2])
+		var pop := sin(clampf(_held / HELD[0], 0.0, 1.0) * PI * 0.62) / sin(PI * 0.62)
+		scale = Vector2.ONE * lerpf(1.0, LARGE * maxf(pop, 0.01), k)
+		position = home.lerp(Vector2((get_parent_control().size.x - (wide + 6.0) * scale.x) * 0.5, 262.0 - 60.0 * scale.y), k)
 	_since += delta
 	_hop = maxf(_hop - delta * 1.8, 0.0)
-	_stuck += delta
+	_stuck += delta if not level is Tutorial else 0.0
 	if offers_help() and fmod(_stuck, 6.0) < delta:
 		_hop = 1.0
-	var look := [open, covered, level.stage, level.fighting(), level.solved(2) if level.stage == 2 else false, offer]
+	var look := [open, covered, level.stage, level.fighting(), level.solved(2) if level.stage == 2 else false, offer, (level as Tutorial).lesson if level is Tutorial else 0]
 	if look != _seen or _since < 1.6 or _hop > 0.0 or news or offers_help(): # otherwise nothing moves
 		_seen = look
 		queue_redraw()
@@ -90,7 +105,8 @@ func _draw() -> void:
 		draw_string(f, Vector2(LEFT + 1, 88.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Color(0.02, 0.10, 0.12, 0.7 * k * a))
 		draw_string(f, Vector2(LEFT, 86), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Color(UI.CREAM, k * a))
 		_stages(k * a)
-		RoundKey.cross(self, cross(), 14.0, Color(0.13, 0.36, 0.41), k * a)
+		if not level is Tutorial:
+			RoundKey.cross(self, cross(), 14.0, Color(0.13, 0.36, 0.41), k * a)
 		draw_set_transform(Vector2.ZERO)
 	var s := 94.0 * (lerpf(0.90, 1.0, k) + 0.16 * absf(sin(_hop * TAU)) * _hop)
 	RoundKey.disc(self, COMPASS + Vector2(0, 5), s * 0.49, Color(0.03, 0.02, 0.03, 0.34 * a))
@@ -105,8 +121,22 @@ func _draw() -> void:
 		Icons.draw(self, offer, COMPASS + Vector2(33, 31), 38.0, Color(1, 1, 1, a))
 
 
+## The tutorial has no boss and no stages that matter, but one small tile for every lesson.
+func _lessons(a: float) -> void:
+	var now := (level as Tutorial).lesson
+	var w := minf(29.0, (wide - LEFT - 30.0) / Tutorial.LESSONS.size())
+	for i in Tutorial.LESSONS.size():
+		var r := Rect2(LEFT + i * w, HIGH - 9.0, w - 3.0, 25)
+		KitBox.stamp(get_canvas_item(), "chip_green" if i < now else ("chip_gold" if i == now else "chip_grey"), r, Color(1, 1, 1, a))
+		if i < now:
+			Icons.draw(self, "check", r.get_center() - Vector2(0, 1), 17.0, Color(1, 1, 1, a))
+
+
 ## Done, now, later. The last one is the boss.
 func _stages(a: float) -> void:
+	if level is Tutorial:
+		_lessons(a)
+		return
 	var fight: bool = level.stage == 2 and (level.fighting() or level.puzzle_done(2) or level is Cliff and (level as Cliff).section() == null)
 	var now := 3 if fight else level.stage
 	for i in 4:

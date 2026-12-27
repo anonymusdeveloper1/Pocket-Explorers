@@ -277,6 +277,19 @@ def next(): return body(pg([(32, 24), (50, 8), (104, 64), (50, 120), (32, 104), 
 
 
 @icon
+def skip(): # past all of this
+	two = [(pg([(12, 26), (62, 64), (12, 102)], 9), CREAM, low(66, CREAM_D)), (pg([(58, 26), (108, 64), (58, 102)], 9), CREAM, low(66, CREAM_D)), (rr(100, 24, 16, 80, 5), CREAM, low(66, CREAM_D))]
+	return "".join(body(d, c, i) for d, c, i in two) + shine(line((23, 42), (23, 52)), 5, 1)
+
+
+@icon
+def learn(): # a graduation cap
+	s = body(pg([(30, 58), (98, 58), (98, 90), (64, 108), (30, 90)], 9), NAVY_L, low(88, NAVY))
+	s += body(pg([(64, 16), (122, 46), (64, 76), (6, 46)], 7), TEAL, fill("M6 46L64 76L122 46V60L64 90L6 60Z", TEAL_D) + shine(line((34, 42), (58, 30)), 5))
+	return s + ink(line((64, 46), (104, 58), (104, 84)), 12) + ink(line((64, 46), (104, 58), (104, 84)), 5, GOLD) + body(rr(95, 82, 18, 28, 5), GOLD, low(98, GOLD_D), 6)
+
+
+@icon
 def close(): return body(el(64, 64, 55), RED, low(74, RED_D) + shine(arc(64, 64, 43, 198, 236), 6)) + body(plus_(64, 64, 34, 9.5, 45, 4), CREAM, "", 6)
 
 

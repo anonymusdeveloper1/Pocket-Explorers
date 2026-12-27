@@ -15,6 +15,7 @@ var signs := true ## signs open by themselves when you stand near them
 var bubbles := true ## you see what the AI says
 var finished: Array = [] ## the challenges you have won before
 var lessons: Array = [] ## the first steps you have done once: walk, look, jump... (FirstSteps)
+var tutorial := "" ## "" as long as nobody has decided: then it is offered at the start. Then "skipped" or "done"
 var keep := true ## tests switch this off, so they don't change what the player chose
 
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 		bubbles = cfg.get_value("screen", "bubbles", bubbles)
 		finished = cfg.get_value("play", "finished", finished)
 		lessons = cfg.get_value("play", "lessons", lessons)
+		tutorial = cfg.get_value("play", "tutorial", tutorial)
 
 
 func save() -> void:
@@ -45,6 +47,7 @@ func save() -> void:
 	cfg.set_value("screen", "bubbles", bubbles)
 	cfg.set_value("play", "finished", finished)
 	cfg.set_value("play", "lessons", lessons)
+	cfg.set_value("play", "tutorial", tutorial)
 	if keep:
 		cfg.save(PATH)
 	changed.emit()
@@ -54,6 +57,18 @@ func finish(world: String) -> void:
 	if not world in finished:
 		finished.append(world)
 		save()
+
+
+## The tutorial is over. Who has played it to the end knows the first steps, nobody shows them again in the first game.
+func taught(all: bool) -> void:
+	if all:
+		tip_seen = true
+		for n: String in ["walk", "look", "jump", "use", "help"]:
+			if not n in lessons:
+				lessons.append(n)
+	if tutorial != "done":
+		tutorial = "done" if all else "skipped"
+	save()
 
 
 func buzz(ms := 25) -> void:
