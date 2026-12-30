@@ -12,6 +12,7 @@ signal joined
 signal lobby_changed
 signal friend_connected
 signal friend_lost ## host: the friend's phone is gone. Their place stays free for as long as it takes
+signal heir_found ## host: the friend goes on without this phone and has the game now. It comes again and again
 signal line_lost ## guest: the host's phone is gone. This phone looks for the room by itself until it is back
 signal page_turned ## the owner looks at something else in the book, or the friend does
 signal finger(zone: String, at: Vector2, down: bool) ## guest: where the owner's finger is in the book
@@ -64,6 +65,14 @@ var _host_ip := ""
 var _inside := false ## guest: the host has let it in
 var _number := 0 ## guest: the one it had in this room
 var _bye := false ## host: the friend has said goodbye
+var heir := false ## this phone was the guest and has taken the game over, because the host didn't come back
+var heir_at := [] ## where the friend goes on with this phone's game: address and port
+var _heir_seen := 0 ## when it answered last
+var _friend_ip := "" ## where the friend was last time
+var _scout: PacketPeerUDP ## looks for an heir
+var _scout_code := ""
+var _scout_wait := 0.0
+var _scout_round := 0
 var _stale := false ## host: the phone was put away. Its lines may be dead without anybody noticing
 var _launch_data := {}
 var _parting: MultiplayerPeer ## the line of the room just closed stays open a moment longer, so the goodbye arrives
@@ -225,6 +234,68 @@ func join_room(room_code: String) -> void:
 	join_progress.emit("Looking for your friend…")
 
 
+# --- The guest goes on without the host -------------------------------------------------
+
+## The guest can take the game over, with the AI in the host's place (main._carry_on). It then has a room with the same
+## code. A host who comes back must not wait there for ever: it asks around with PXS whether somebody has inherited its
+## game, and only an heir answers that.
+func scout(room: String) -> void:
+	stop_scout()
+	_scout_code = room
+	_scout = PacketPeerUDP.new()
+	_scout.bind(0)
+	_scout_wait = 0.0
+	_scout_round = 0
+
+
+func stop_scout() -> void:
+	if _scout:
+		_scout.close()
+		_scout = null
+	heir_at = []
+
+
+func _look_for_heir(delta: float) -> void:
+	while _scout.get_available_packet_count() > 0:
+		var parts := _scout.get_packet().get_string_from_utf8().split("|")
+		if parts.size() == 4 and parts[0] == "PXR" and parts[1] == _scout_code and parts[2] == "OK":
+			var ip := _scout.get_packet_ip()
+			if mode == Mode.HOST and parts[3].to_int() == open_port and ip in RoomCode.local_addresses(): # that was this phone itself
+				continue
+			heir_at = [ip, parts[3].to_int()]
+			_heir_seen = Time.get_ticks_msec()
+			heir_found.emit()
+			return
+	_scout_wait -= delta
+	if _scout_wait > 0.0:
+		return
+	_scout_wait = 0.5 if _scout_round < 20 else 1.0
+	if _scout_round % 12 == 11: # this phone's own Wi-Fi may have been away
+		_scout.close()
+		_scout.bind(0)
+	var msg := ("PXS|%s|%d" % [_scout_code, VERSION]).to_utf8_buffer()
+	var to := PackedStringArray([_friend_ip] if _friend_ip != "" else [])
+	if _scout_round % 6 == 1: # it may have another address by now
+		for addr in RoomCode.local_addresses():
+			for host in range(1, 255):
+				to.append("%s.%d" % [addr.substr(0, addr.rfind(".")), host])
+	for ip in to:
+		_scout.set_dest_address(ip, probe_port)
+		_scout.put_packet(msg)
+	_scout_round += 1
+
+
+## Is somebody there who goes on with this game?
+func heir_ready() -> bool: return not heir_at.is_empty() and Time.get_ticks_msec() - _heir_seen < 3500
+
+
+## The host becomes the guest of its friend, who has its game now.
+func join_heir() -> void:
+	var at := heir_at.duplicate()
+	come_back(_scout_code)
+	_connect_to(at[0], at[1])
+
+
 func _look_out() -> void:
 	if _probe:
 		_probe.close()
@@ -279,6 +350,8 @@ func leave() -> void:
 	seeking = false
 	_inside = false
 	_number = 0
+	heir = false
+	stop_scout()
 	_bye = false
 	_stale = false
 	_friend = 0
@@ -302,7 +375,13 @@ func _process(delta: float) -> void:
 			_hang_up()
 	if mode == Mode.HOST:
 		_answer_probes()
-	elif mode == Mode.GUEST:
+		if _scout == null and in_game and friend_away():
+			scout(code)
+		elif _scout and not friend_away():
+			stop_scout()
+	if _scout:
+		_look_for_heir(delta)
+	if mode == Mode.GUEST:
 		if seeking:
 			_sought += delta
 			_knocks -= delta
@@ -318,7 +397,7 @@ func _answer_probes() -> void:
 		var parts := _probe.get_packet().get_string_from_utf8().split("|")
 		var ip := _probe.get_packet_ip()
 		var port := _probe.get_packet_port()
-		if parts.size() != 3 or parts[0] != "PXQ" or parts[1] != code:
+		if parts.size() != 3 or parts[1] != code or parts[0] != "PXQ" and not (parts[0] == "PXS" and heir):
 			continue
 		var status := "OK"
 		if parts[2].to_int() != VERSION:
@@ -534,7 +613,9 @@ func _hello(their_code: String, finished: Array) -> void:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 		return
 	_friend = id
+	_friend_ip = (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).get_remote_address()
 	_stale = false
+	heir = false # from now on it is a room like any other
 	lobby.peers = 2
 	lobby.done = {"host": Settings.finished.duplicate(), "guest": _names(finished)}
 	if has_ai(): # a real friend takes over from the companion

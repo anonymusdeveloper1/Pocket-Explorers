@@ -13,6 +13,7 @@ var lane_target := 0.0
 var _body: AnimatableBody3D
 var _sent := Vector2.INF
 var _wait := 0.0
+var _again := 0.0 ## also at rest it says now and then where it is: the last news may have got lost
 var hum := "loop_lift"
 var stop := "thunk"
 
@@ -85,8 +86,10 @@ func _physics_process(delta: float) -> void:
 		goal.y = move_toward(goal.y, lane_target, delta * 2.6)
 		at = goal
 		_wait -= delta
-		if at != _sent and _wait <= 0.0 and level.linked():
+		_again -= delta
+		if (at != _sent or _again <= 0.0) and _wait <= 0.0 and level.linked():
 			_wait = 0.05
+			_again = 0.5
 			_sent = at
 			_stream.rpc(at)
 	else:
