@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.8.0.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.8.1.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -300,6 +300,27 @@ tools/clock_test.sh 55000 1500 guest           # one phone stops for 1.5 seconds
 The raw models come from Meshy (`tools/source_models/bosses`), `tools/build_bosses.py` (Blender) gives them bones, and
 `tools/boss_audio.py` makes their voices and noises.
 
+## Only for fun (since 0.8.1)
+
+| Class | Task |
+|---|---|
+| `HighFive` (`scripts/puzzle/high_five.gd`) | one part, `five`, that always stands in the middle between the two. State: whose hand is up, and how many claps there were. `fits` says whether both have their hands free on the same floor, without water between them |
+| `Pal` (`scripts/puzzle/pal.gd`) | an animal, `pal_0` to `pal_2`, one for each stage. `LIVES` says which kind lives in which world, `COATS` its colours, and one function for each kind builds it from boxes. State: where it stands, how often it was petted, how often by both |
+| `ArmReach` (`scripts/player/arm_reach.gd`) | points the right arm at something, on top of the running clip. `Player.reach_for`, `step_to` and `hop_to` use it |
+
+- **They come last.** `Level.usable` does not know them. Only when it finds nothing and there is no sign to read, the hand button
+  asks `Level.toy`. So nothing that is only for fun can take the button away from a lever.
+- **Where an animal stands** the host decides once the bushes are settled (`Level._place_pals`), and tells the guest: on the floor
+  where the stage begins, away from everything that is used, from tiles and from fights, not behind a sign, and never where it
+  would narrow a way. Floodworks 2 and Star Observatory 3 have no such place and no animal.
+- **The AI** claps in `Companion._clap`, which can interrupt anything it is doing, offers its hand after a solved stage
+  (`_celebrate`) and pets along (`_pet_too`).
+- **Grass** gets the feet of both explorers as `tread_a` and `tread_b`, see `shaders/foliage.gdshaderinc`.
+- `Level.playful` switches all of it off, as in the tutorial.
+
+`tools/toy_test.tscn` tries everything, `tools/toy_view.tscn` takes pictures of every animal, and `ARGS=--toys tools/playtest.sh creek:3`
+lets two phones clap and pet together.
+
 ## Nothing goes through anything
 
 `Level._solidify` makes every decoration solid from the boxes it is built of, so a new prop needs no collision
@@ -316,6 +337,22 @@ aside. `tools/corner_test.tscn` watches over that.
 
 **Trap:** without a window Godot forgets the places inside a `MultiMesh`. `scatter` therefore also writes them to the
 meta `places`. Until 0.6.1 that was missing, and all tests without a window ran in a world without solid plants.
+
+**Nobody stands on signs, buttons, levers, machines, posts and animals** (`Level._slippery`, since 0.8.1). Their bodies carry the
+meta `slip`; whoever lands on one slides off (`Player._slips`), back to where
+they came from, and can't jump before they are at the bottom. If somebody can't get off within half a second, nothing is slippery for
+a moment. Bosses are left out: they are all slopes. Before that one could
+jump from a button on top of a whole puzzle: in Glow Grove 338 places on the flower rings. What carries somebody has the meta
+`platform` and stays as it is. `tools/slip_test.tscn` drops an explorer on every such thing, and `edge_test` with `--high` lists what
+one can still stand on. A new thing that is built as a `Knob`, `Lever`, `Board` or `Machine` is slippery by itself.
+
+**No plant grows through a thing.** `_note_things` remembers the boxes of everything before anything has moved, and
+`_settle_plants` leaves out every bush and stone that would stand in one of them.
+
+**No two faces in the same plane.** They flicker. Inside of one mesh `Vox.EVEN` makes every box a hair larger than the one before
+it; between two things it has to be looked after by hand. `tools/overlap_test.tscn -- creek` finds things that stick in each other,
+flicker, hover or are sunk, with `--shots <folder>` it takes a picture of each, and `tools/walk_view.tscn` walks through a world and
+takes a picture every few metres.
 
 ## The edge of the map (since 0.7)
 
@@ -359,6 +396,9 @@ one. It is only put on where a window is open, because `discard` costs phones ti
 
 **You are always in the picture.** A puzzle is shown as a whole, and the picture moves over as far as it takes to keep you in it
 (`_with_you`), also out from behind the stick and the buttons (`thumbs`). Where a high wall is in the way, the camera looks more steeply from above, at the same distance (`_steep`).
+
+**The finger** (since 0.8.1): while it turns the camera, and a moment after, nothing glides, the camera sticks to it (`by_hand`).
+Every part of a swipe turns it equally far, up to `Level.TURN` to each side. In a fight the camera belongs to the animal.
 
 A level can say: `camera_back` (where it stands), `camera_for` (a view of its own), `_lift`. A finger turns and tilts it with
 `turn_camera`. `eye.glance(at)` looks over at something and comes back.
@@ -457,6 +497,18 @@ solution. While a card covers the upper half of the screen, the picture moves do
 stick comes to the thumb. Only the drawn stick itself reacts at once. Before 0.5.1 every touch on the left became
 the stick, so nothing there could be tapped.
 
+Since 0.8.1:
+
+- **The stick goes along** with the thumb (`REACH`). Before, whoever had pushed far out had to come all the way back to turn round.
+- **A thumb that slides off** the jump or the hand button turns the camera, without letting go of the button.
+- **Aiming** (`Level.aim_finger`): slow movements count about a quarter, quick ones fully. Over a target the look gets a little
+  heavier, and a gentle help keeps it there, but only when the thumb goes there anyway or rests. The first version of that help held
+  the look on the wrong target against the thumb: it must never be stronger than the finger.
+- **On a climbing wall** the direction stays the same while a thumb trembles between two (`Player.stick_dir`).
+- `Settings.look` is the slider "Camera" for turning and aiming.
+
+`tools/feel_test.tscn` measures all of it with a finger that is late and trembles like a real one; `--old` aims as before 0.8.1.
+
 ## The AI companion
 
 `scripts/world/companion.gd`, on the host only, offline. It uses the same movement, reach and rules as a
@@ -493,9 +545,9 @@ and for hanging on a wall. New poses are written as directions of the limbs (`re
 
 `tools/make_audio.py` creates nearly every sound with NumPy. Steps on stone, sand and snow, animals and some hits are
 free recordings (CC0), fitted by `tools/pack_audio.py` and listed in `assets/audio/CREDITS.txt`. The sounds of the storm eagle
-come from `tools/storm_audio.py`, those of the other bosses from `tools/boss_audio.py`. **`make_audio.py` first deletes all
-sounds, so run the three others again after it**, or the old sounds are back and all bosses are silent. They need the
-unpacked recordings from the pages in that list. There are 440 files for 240 sounds (ffmpeg packs the long ones). `x_1`, `x_2` are variations of `x`; `Sfx.play` picks one, never the same twice in a
+come from `tools/storm_audio.py`, those of the other bosses from `tools/boss_audio.py`, the clap and the small animals from
+`tools/play_audio.py`. **`make_audio.py` first deletes all sounds, so run the four others again after it**, or the old sounds are
+back and all bosses are silent. All but the last need the unpacked recordings from the pages in that list. There are 456 files for 246 sounds (ffmpeg packs the long ones). `x_1`, `x_2` are variations of `x`; `Sfx.play` picks one, never the same twice in a
 row. `Sfx.place(world)` sets ambience, music and echo. `Sfx.jingle` lowers the music for a moment. Debug
 builds print `NO SOUND name` when a sound is missing.
 
@@ -553,6 +605,10 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --fixed-fps 60 --path . res://tools/reach_test.tscn -- mine 16   # everything can be walked to, on 16 layouts
 "$G" --headless --path . -s tools/solve_test.gd -- all                           # every wall and tool puzzle, in the game's own rules
 "$G" --headless --path . res://tools/touch_test.tscn                             # taps and drags with one and two fingers
+"$G" --headless --fixed-fps 60 --path . res://tools/feel_test.tscn              # how the controls feel, in numbers: camera, stick, climbing, aiming
+"$G" --headless --fixed-fps 60 --path . res://tools/slip_test.tscn -- creek     # nobody can stand on signs, buttons, levers, machines, posts and animals
+"$G" --headless --fixed-fps 60 --path . res://tools/monkey_test.tscn -- creek 3  # random fingers for minutes: never stuck, never where nobody may be, nothing sticks to the hand
+"$G" --headless --path . res://tools/overlap_test.tscn -- creek 7               # things that stick in each other, flicker, hover or are sunk
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
 "$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
@@ -579,6 +635,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/cling_test.tscn                             # climbers hang in front of holds, ice, leaves and stones, never inside them
 "$G" --headless --path . res://tools/pace_test.tscn                              # a slow phone gets a coarser picture
 "$G" --headless --fixed-fps 60 --path . res://tools/guide_test.tscn -- grove    # doing only what SHOW ME lights up solves every puzzle
+"$G" --headless --fixed-fps 60 --path . res://tools/toy_test.tscn               # high five and animals: they work, take both, come last, and stand in nobody's way
 "$G" --headless --path . res://tools/phrase_test.tscn                            # every sentence has its pictures
 "$G" --headless --path . res://tools/think_test.tscn                             # how long the companion thinks after odd moves
 "$G" --headless --path . res://tools/hum_test.tscn -- creek cliff                # moving parts sound while they move, and only then

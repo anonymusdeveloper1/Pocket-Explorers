@@ -177,8 +177,8 @@ func _hall() -> void:
 	rc.position = Vector3(54, 3, 7.0)
 	rail.add_child(rc)
 	add_child(rail)
-	for g: Array in [[7.5, 5.2, 2.0, Props.GOLD, 0.35], [10.4, 4.0, 1.2, Color(0.70, 0.40, 0.96), -0.58], [38.0, 5.0, 1.9, Props.TEAL, 0.35], [40.8, 4.0, 1.2, Props.GOLD, -0.55], [68.0, 5.4, 1.6, Color(0.70, 0.40, 0.96), 0.4], [79.0, 5.2, 2.0, Props.GOLD, -0.32]]:
-		_gear(Vector3(g[0], g[1], -7.5), g[2], g[3], g[4])
+	for g: Array in [[7.5, 5.2, 2.0, Props.GOLD, 0.35], [10.4, 4.0, 1.2, Color(0.70, 0.40, 0.96), -0.58], [38.0, 5.0, 1.9, Props.TEAL, 0.35], [40.8, 4.0, 1.2, Props.GOLD, -0.55], [68.0, 6.0, 1.3, Color(0.70, 0.40, 0.96), 0.4], [79.0, 6.0, 1.4, Props.GOLD, -0.42]]:
+		_gear(Vector3(g[0], g[1], -7.5 if g[2] > 1.5 else -7.06), g[2], g[3], g[4]) # the small ones in front, or the teeth would run through each other
 	lanterns([Vector3(1.2, 1, -6.8), Vector3(24.6, 1, -6.8), Vector3(24.4, 1, 5.8), Vector3(28.6, 1, -6.8), Vector3(56.4, 1, 5.8), Vector3(60.4, 1, -6.8), Vector3(86.0, 1, -6.8)])
 	for c: Array in [[1.4, 5.6, 1.0], [2.6, 5.9, 0.7], [29.0, 5.6, 0.9], [55.8, -6.4, 1.0], [61.0, 5.4, 0.9]]:
 		var n := Props.crate(c[2])

@@ -28,6 +28,7 @@ var _string: Array[Node3D] = [] ## upper and lower half of the bow string
 var _nocked: Node3D ## the arrow on it
 var _pull := 0.0
 var head: HeadTurn
+var arm: ArmReach
 
 
 static func create(character: String) -> Avatar:
@@ -48,6 +49,8 @@ func _ready() -> void:
 		mi.extra_cull_margin = 1.0
 	head = HeadTurn.new()
 	skeleton.add_child(head)
+	arm = ArmReach.new()
+	skeleton.add_child(arm)
 	_add_springs()
 	play("idle", 0.0)
 

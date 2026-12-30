@@ -6,7 +6,7 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.8.0.
+This guide describes version 0.8.1.
 
 ## Get the game
 
@@ -67,7 +67,7 @@ button, and where the help is. Each one goes away as soon as you have done it on
 
 | | Phone | PC |
 |---|---|---|
-| Walk | Left thumb stick. It comes to your thumb when you drag anywhere on the left | W A S D |
+| Walk | Left thumb stick. It comes to your thumb when you drag anywhere on the left, and goes along with it | W A S D |
 | Climb (on a climbing wall) | The same stick, one block at a time | W A S D |
 | Jump | Arrow button | Space |
 | Use, grab, push, hold | Hand button (it shows what it will do) | E |
@@ -79,11 +79,14 @@ button, and where the help is. Each one goes away as soon as you have done it on
 | Where is that? | Tap the pictures of your task | Click them |
 | Close a text | Tap it, or its X | X |
 | Read a closed sign again | Hand button, it says READ | E |
-| Turn the camera | Drag on the free right side, also up and down | Drag with the mouse |
+| Turn the camera | Drag on the free right side, also up and down. Or slide your thumb off the jump or hand button | Drag with the mouse |
 | Ask the AI | Button with its head and a bulb | T |
 | Pause | Pause button | Esc |
 
-Levers and wheels work only **while you hold** the hand button. In Settings you can change the
+When you aim, a slow finger aims finely and a quick one turns far. **Camera** in the settings makes turning and aiming calmer or
+quicker.
+
+Levers and wheels work only **while you hold** the hand button. In Settings you can also change the
 volume, switch off vibration, and swap the controls for left-handed players.
 
 ### Pictures first
@@ -113,6 +116,22 @@ Everything that is written on the screen has an X, and what you close **stays cl
 
 In Settings (also in the pause menu) you can switch off the task, the signs and the speech bubbles altogether. The small
 phone in front of each switch shows what it changes.
+
+## Just for fun
+
+![A high five, and a somersault](images/toys.jpg)
+
+When there is nothing else to do for the hand button, it can do this:
+
+- **High five.** Stand next to each other and press **HIGH FIVE**: your hand goes up, and a sign over your head tells your
+  friend. When your friend presses **CLAP**, you both jump and clap hands in the air. It takes both of you. A hand that nobody
+  claps goes down again after five seconds.
+- **Pet an animal.** Nearly every stage has a small friendly animal: ducks, frogs, mice, hedgehogs, owls, bunnies and penguins.
+  It looks at you when you come near. Press **PET**. If your friend pets it too, right after you, it turns a somersault.
+- **Grass and flowers** bend away from your feet.
+
+The AI joins in: it claps your hand, comes along to pet the animal, and holds up its own hand when you have solved a stage.
+None of this changes a puzzle, and levers, crates and signs always go first. In a fight and in the tutorial there is none of it.
 
 ## How the puzzles work
 

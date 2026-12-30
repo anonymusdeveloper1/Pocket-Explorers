@@ -58,7 +58,7 @@ func _build() -> void:
 	var n := func(): return ["Every symbol once in each row and column"] if not (g.logic() as Puzzles2.Grid).blocks else ["Every symbol once in each row, column and gold block."]
 	add_board("b2", Vector3(62.6, 1, -4.0), "Star grid", "", [], func(): return [n.call(), ["Framed symbols are fixed. Each of you sees only"], ["the ones in your own colour. The other shows '?'."], ["Read your fixed symbols to each other."], ["Orange changes orange tiles, Coral coral ones."]])
 	add_board("b2o", Vector3(62.6, 1, 3.8), "Orange's fixed symbols", "orange", [], func(): return Machines2.StarGrid.lines(g.logic(), "orange"))
-	add_board("b2c", Vector3(82.0, 1, 3.8), "Coral's fixed symbols", "coral", [], func(): return Machines2.StarGrid.lines(g.logic(), "coral"))
+	add_board("b2c", Vector3(80.4, 1, 3.8), "Coral's fixed symbols", "coral", [], func(): return Machines2.StarGrid.lines(g.logic(), "coral"))
 	_ursa()
 	_heights()
 

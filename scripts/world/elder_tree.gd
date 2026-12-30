@@ -124,7 +124,7 @@ func _after_ground() -> void:
 		add_child(n)
 	trees([[-4.6, -2.0], [-4.4, 1.2, 0.9], [-6.0, 3.4, 1.2]]) # none between the camera and the start
 	Camp.decorate(self, t, Rect2(-3, -5, 27, 13), 0.42, 19, func(x: float, z: float): return not free_spot(x, z, 1.2) or z > -0.4 and z < 3.2 and x < 9)
-	lanterns([Vector3(1.0, 1, -4.0), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -8.6), Vector3(53.0, 46, -22.0), Vector3(80.4, 46, -30.0)])
+	lanterns([Vector3(2.1, 1, -4.2), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -8.6), Vector3(53.0, 46, -22.0), Vector3(80.4, 46, -30.0)])
 	for q: Vector3 in [Vector3(14, 7, 0), Vector3(38, 20, -11), Vector3(66, 26, -13), Vector3(68, 49, -24)]:
 		var m := Fx.motes(Vector3(12, 4, 6), 44)
 		m.position = q

@@ -9,6 +9,10 @@ for t in touch close leave menu post pace; do [ -f tools/${t}_test.tscn ] && add
 for t in back room ride fight balloon mate plants poke cling corner; do [ -f tools/${t}_test.tscn ] && add $t --fixed-fps 60 --path . res://tools/${t}_test.tscn; done
 for g in "creek switchworks floodworks" "skyrail mine cliff falls" "clockwork tree giant"; do add "hum-${g%% *}" --path . res://tools/hum_test.tscn -- $g; done
 add victory --path . res://tools/victory_view.tscn
+for g in "creek switchworks lighthouse" "floodworks skyrail grove" "mine observatory tutorial" "cliff falls clockwork tree giant"; do add "slip-${g%% *}" --fixed-fps 60 --path . res://tools/slip_test.tscn -- $g; done
+for g in "creek 3" "switchworks 4" "lighthouse 5" "floodworks 6" "skyrail 7" "grove 8" "mine 9" "cliff 10" "tree 11"; do add "monkey-${g%% *}" --fixed-fps 60 --path . res://tools/monkey_test.tscn -- $g --seconds 30; done
+for g in look stick climb aim; do add "feel-$g" --fixed-fps 60 --path . res://tools/feel_test.tscn -- $g; done
+for g in "hands none" "pet ai" "places creek switchworks lighthouse floodworks" "places skyrail grove mine observatory" "places cliff falls clockwork tree giant"; do n=${g#places }; add "toy-${n%% *}" --fixed-fps 60 --path . res://tools/toy_test.tscn -- $g; done
 P=47800; for g in play clumsy hand ways silly skip again stuck; do add "tutorial-$g" --fixed-fps 60 --path . res://tools/tutorial_test.tscn -- $g --port $((P += 4)); done
 [ -f tools/phrase_test.tscn ] && add phrase --path . res://tools/phrase_test.tscn
 for g in "creek switchworks" "lighthouse floodworks" "skyrail grove" "mine" "observatory" "cliff falls" "clockwork tree giant"; do

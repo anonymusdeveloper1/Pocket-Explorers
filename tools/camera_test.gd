@@ -70,7 +70,7 @@ func _look(w: String, lv: Level, list: bool) -> void:
 			p.teleport(at)
 			if not lv.camera_for(p, at).is_empty(): # a boss has a camera of its own
 				continue
-			for yaw: float in [0.0, -1.1, 1.1]:
+			for yaw: float in [0.0, -Level.TURN, Level.TURN]:
 				lv.cam_yaw = yaw
 				lv.eye.snap()
 				for i in 3:

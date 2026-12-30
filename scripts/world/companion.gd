@@ -52,6 +52,65 @@ func tick() -> void:
 		await get_tree().physics_frame
 	while is_inside_tree() and get_tree().paused: # a pause stops the companion too
 		await get_tree().process_frame
+	if level.five and level.five.asks(who):
+		await _clap()
+
+
+## You hold up a hand: whatever it is doing, it turns to you and claps it.
+func _clap() -> void:
+	var time := 0.0
+	while is_inside_tree() and level.five.asks(who):
+		_face_you()
+		me().jump_held = false
+		time += get_physics_process_delta_time()
+		if time > 0.45:
+			_use("five")
+		await get_tree().physics_frame
+
+
+## A stage is solved: it comes over, holds up its hand and gives you a moment. If you are already on your way, it leaves it.
+func _celebrate(gate_x: float) -> bool:
+	var key := "five%d" % level.stage
+	if level.five == null or _spoken.has(key) or _pause:
+		return false
+	_spoken[key] = true
+	var y := you().global_position
+	if you().platform_id != "" or me().platform_id != "" or absf(y.y - me().global_position.y) > 0.8 or flat(y, me().global_position) > 8.0 or y.x > gate_x - 3.0:
+		return false
+	release()
+	if me().carrying != "":
+		_drop()
+	var from := (me().global_position - y) * Vector3(1, 0, 1)
+	var at := y + from.normalized() * 1.3
+	if from.length() > 1.8 and not await walk(at.x, at.z, 0.4) or level.five.prompt(who) != "HIGH FIVE":
+		return true
+	_face_you()
+	_use("five")
+	say("High five!")
+	await wait_for(func(): _face_you(); return level.five.state.up != who, HighFive.WAITS + 1.0)
+	return true
+
+
+## You have petted an animal: it wants to do that too, and then the animal turns a somersault.
+func _pet_too() -> bool:
+	for a: Pal in level.pals:
+		if not a.calls(who) or flat(a.global_position, me().global_position) > 12.0:
+			continue
+		await _pet(a)
+		return true
+	return false
+
+
+func _pet(a: Pal) -> void:
+	var p := a.global_position
+	var from := (p - you().global_position) * Vector3(1, 0, 1)
+	for turn: float in [0.5, -0.5, 0.0, 0.25, -0.25]: # beside you, or across from you
+		var at := p + from.normalized().rotated(Vector3.UP, turn * PI) * 1.05
+		if not nav.is_point_solid(_cell(at.x, at.z)) and await walk(at.x, at.z, 0.35):
+			break
+	if flat(p, me().global_position) < a.reach and a.prompt(who) != "":
+		_use(a.id)
+		await nap(1.0)
 
 
 func say(t: String, once := "") -> void:
@@ -450,6 +509,11 @@ func order(id: String, at: Vector3) -> void:
 			take(_freight.bind(int(id.substr(1))))
 		else:
 			take(_pick.bind(id))
+	elif p is Pal:
+		if me().carrying != "" or me().holding != "":
+			say("I can't do that right now")
+		else:
+			take(_pet.bind(p))
 	elif p is Machines.Scale or p is Slot or p is Socket:
 		if me().carrying == "":
 			say("I am not carrying anything")
@@ -748,6 +812,10 @@ func _duty() -> bool:
 	if door and k == 2 and door.state.open:
 		gate = door
 	if level is Tutorial and await _catch_up():
+		return true
+	if not _pause and me().holding == "" and me().carrying == "" and await _pet_too():
+		return true
+	if gate and gate.state.open and k < 2 and await _celebrate(gate.global_position.x):
 		return true
 	if gate and gate.state.open:
 		if me().holding != "":

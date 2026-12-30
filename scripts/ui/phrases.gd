@@ -688,6 +688,7 @@ const RULES := [
 	["It is your turn: put the lowest* on top", "me {tool} > totem/up", "idea"],
 	["It is your turn: try *", "me {rest}", "idea"],
 	["Hold on, I'll help you up!", "mate help > me", ""],
+	["High five!", "mate highfive me", ""],
 	["Your turn! I wait for you", "swap_turns > me", "idea"],
 	["Still your turn. Tap my button if you want an idea", "swap_turns > me/bulb", "idea"],
 	["I think the * belongs somewhere else", "{crate}/question swap", ""],
@@ -1041,7 +1042,7 @@ const RULES := [
 
 ## The word on a button, and its picture.
 const WORDS := {
-	"HOLD": "hold", "GRAB": "grab", "DROP": "drop", "PLACE": "place", "PUSH": "push", "USE": "push", "TURN": "turn", "PULL": "pull", "PUMP": "pull", "CLIMB": "climb", "READ": "read", "TAKE": "grab", "HELP UP": "help",
+	"HOLD": "hold", "GRAB": "grab", "DROP": "drop", "PLACE": "place", "PUSH": "push", "USE": "push", "TURN": "turn", "PULL": "pull", "PUMP": "pull", "CLIMB": "climb", "READ": "read", "TAKE": "grab", "HELP UP": "help", "HIGH FIVE": "highfive", "CLAP": "highfive", "PET": "pet",
 	"LET GO": "down", "START OVER": "replay", "CHECK": "check", "NEXT": "swap_turns", "CHANGE": "swap_turns", "MOVE": "disc", "POUR": "tank", "SHIFT": "tank", "ROTATE": "mirror", "SWITCH": "switch", "SEND": "cart", "ROLL": "snowball", "GO": "play", "TOUCH": "point", "DRAW": "star_tile",
 	"EAST": "right", "WEST": "left", "NORTH": "up", "SOUTH": "down", "WIPE": "rag", "STEER": "swap", "WAIT": "wait", "FLIP": "gold_switch", "BOP": "hit", "OFF": "helmet_lamp", "STUCK": "lock",
 	"HAMMER": "hammer", "SHOOT": "bow", "SHIELD": "shield", "FREEZE": "staff", "HOOK": "hook", "LIGHT": "blade", "LOWER": "down", "BAT": "shield", "BASH": "bell_falls", "CALL": "shield",

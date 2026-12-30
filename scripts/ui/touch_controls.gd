@@ -14,6 +14,8 @@ signal close_pressed ## key X: closes whatever is open
 
 const DEAD := 0.12
 const TAP_TIME := 450 ## ms; longer touches are not a tap
+const REACH := 84.0 ## the thumb never has to come back further than this: the stick goes along with it
+const PULL := 22.0 ## so far a thumb slides off a button before it turns the camera
 const TAP_MOVE := 16.0 ## a finger always wobbles a little
 
 var level: Level
@@ -32,6 +34,8 @@ var _gear_word := ""
 var _gear_pulse := 0.0
 var _gear_scale := 0.8
 var _keys_gear := false
+var _key_from := {} ## finger on the jump or hand button -> where it came down; once it has slid away, INF
+var _aimed := Vector2.ZERO ## how far a finger has moved since the last picture while aiming
 var _look_id := -1
 var _look_from := Vector2.ZERO
 var _look_time := 0
@@ -106,8 +110,15 @@ func _input(e: InputEvent) -> void:
 			_maybe_id = -1
 		if e.index == _stick_id:
 			_stick_at = e.position
+			if _stick_at.distance_to(_stick_home) > REACH:
+				_stick_home = _stick_at + (_stick_home - _stick_at).normalized() * REACH
 		elif level.me().aim_on and (e.index == _gear_id or e.index == _look_id):
-			level.aim_by(e.relative)
+			_aimed += e.relative
+		elif _key_from.has(e.index): # the same thumb jumps and looks round
+			if _key_from[e.index] == Vector2.INF:
+				level.turn_camera(e.relative)
+			elif e.position.distance_to(_key_from[e.index]) > PULL:
+				_key_from[e.index] = Vector2.INF
 		elif e.index == _gear_id:
 			var d: Vector2 = e.position - _gear_from
 			if d.length() > 26.0 and level.me().aiming:
@@ -175,9 +186,11 @@ func _press(i: int, p: Vector2) -> void:
 		level.press_gear(true)
 	elif not later.has("use") and p.distance_to(_use_center()) < 88.0:
 		_use_id = i
+		_key_from[i] = p
 		level.press_use(true)
 	elif not later.has("jump") and p.distance_to(_jump_center()) < 70.0:
 		_jump_id = i
+		_key_from[i] = p
 		_jump(true)
 	elif p.distance_to(_stick_center()) < 110.0 and _stick_id < 0:
 		_stick_id = i
@@ -194,6 +207,7 @@ func _press(i: int, p: Vector2) -> void:
 
 
 func _release(i: int) -> void:
+	_key_from.erase(i)
 	if i == _stick_id:
 		_stick_id = -1
 	if i == _maybe_id:
@@ -253,9 +267,12 @@ func _process(delta: float) -> void:
 		if level.me().aim_on: # keys and the stick aim too
 			level.me().move = Vector2.ZERO
 			if v != Vector2.ZERO:
-				level.aim_by(v * 330.0 * delta)
+				level.aim_stick(v, delta)
+			if _aimed != Vector2.ZERO:
+				level.aim_finger(_aimed, delta)
 		else:
 			level.me().move = level.steer(v)
+	_aimed = Vector2.ZERO
 	var l := level.use_label(level.active)
 	if l != _label:
 		if l != "":

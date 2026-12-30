@@ -3,6 +3,8 @@ extends Ascent
 ## Challenge 9, Eagle Cliff. Orange has a hammer and two pegs, Coral a bow with
 ## one rope. In between, snowballs roll over planks into marked baskets.
 
+const LAMPS := [Vector3(1.0, 1, -4.0), Vector3(22.6, 1, 6.4), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -5.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)]
+
 var _eagle: Node3D
 var _wings: Array[Node3D] = []
 var _air := 0.0
@@ -290,13 +292,15 @@ func _after_ground() -> void:
 		if not is_nan(walk_height(x, z)) and (not free_spot(x, z, 2.4) or z > 0.0 or x > 26 and z > -16):
 			continue
 		var size := r.randf_range(0.8, 1.35)
+		if LAMPS.any(func(q: Vector3): return Vector2(q.x - x, q.z - z).length() < 3.2 and absf(q.y - h) < 3.0): # a tree would swallow the light
+			continue
 		if h == high[1] and x > 11.0 and x < 25.0 and z > -16.0: # here you land and walk to the gate
 			continue
 		pines[int(h > 14) + (2 if z < (-23 if x < 52 else -34) else 0)].append(Transform3D(Basis(Vector3.UP, x).scaled(Vector3.ONE * size), Vector3(x, h, z)))
 	for i in 4:
 		Props.scatter(self, Props.pine_mesh(i % 2 == 1, i > 1), pines[i], i < 2)
 	Camp.decorate(self, t, Rect2(-3, -5, 27, 13), 0.30, 17, func(x: float, z: float): return not free_spot(x, z, 1.2) or z > -0.4 and z < 3.2 and x < 9)
-	lanterns([Vector3(1.0, 1, -4.0), Vector3(22.6, 1, 6.4), Vector3(26.4, 16, -18.6), Vector3(49.6, 16, -5.6), Vector3(53.4, 16, -15.4), Vector3(76.2, 16, -5.6), Vector3(54, 46, -22.4), Vector3(80.4, 46, -30.0)])
+	lanterns(LAMPS)
 	_nest(Vector3(85.5, 46, -29.0))
 	_eagle = _bird()
 	add_child(_eagle)
@@ -347,6 +351,9 @@ func _process(delta: float) -> void:
 		c = Vector3(84, 50, -27)
 	var a := _air * 0.42
 	var to := c + Vector3(cos(a) * 13.0, sin(_air * 0.7) * 1.4, sin(a) * 4.0)
+	for at: Vector3 in [to, _eagle.global_position]: # over the rock, never through it
+		for x: float in [-2.0, 2.0]:
+			to.y = maxf(to.y, terrain.height(at.x + x, at.z) + 2.6)
 	_eagle.global_position = _eagle.global_position.lerp(to, 1.0 - exp(-1.6 * delta))
 	_eagle.rotation = Vector3(0, atan2(-sin(a) * 13.0, cos(a) * 4.0), 0.25)
 	var glide := maxf(sin(_air * 0.9), 0.0)

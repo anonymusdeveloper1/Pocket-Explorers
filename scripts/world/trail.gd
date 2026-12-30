@@ -209,6 +209,7 @@ var leaves: Array[Color] = Props.LEAVES ## of the trees in this world: below, mi
 func trees(spots: Array) -> void:
 	var by := [[], [], []]
 	var solid := StaticBody3D.new()
+	solid.set_meta("slip", true)
 	add_child(solid)
 	for p: Array in spots:
 		var y := terrain.height(p[0], p[1])

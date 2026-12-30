@@ -51,7 +51,7 @@ func _next() -> String:
 			continue
 		match q[0]:
 			"use":
-				if controls._label == "" or controls._label == "READ" or level.me().holding != "":
+				if controls._label == "" or controls._label in ["READ", "HIGH FIVE", "CLAP", "PET"] or level.me().holding != "":
 					continue
 			"gear":
 				if controls._gear_word == "":

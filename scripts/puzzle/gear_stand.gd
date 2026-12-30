@@ -25,8 +25,8 @@ func _ready() -> void:
 	add_child(_tool)
 	_light = Props.light(Vector3(0, 1.7, 0.6), Gear.color(kind), 1.6, 4.0)
 	add_child(_light)
-	var l := Glyphs.label(Gear.KINDS[kind].name, 0.36, c.lightened(0.45))
-	l.position.y = 2.75
+	var l := Glyphs.label(Gear.KINDS[kind].name, 0.33, c.lightened(0.45))
+	l.position.y = 2.62
 	l.name = "Name"
 	add_child(l)
 

@@ -179,8 +179,9 @@ class MirrorField extends Machine:
 			n.add_child(tilt)
 			_scene.add_child(n)
 			_plates.append(n)
-			var num := Glyphs.label(str(i + 1), 0.55, c.lightened(0.45))
-			num.position = at(l.cfg.mirrors[i], 2.0)
+			var num := Glyphs.label(str(i + 1), 0.5, c.lightened(0.45))
+			num.position = at(l.cfg.mirrors[i], 1.70) + Vector3(0, 0, 0.3) # close to its own mirror: higher up it would stand on the one behind
+			num.no_depth_test = true # also behind the lamp house
 			_scene.add_child(num)
 		for c in l.cfg.crystals:
 			_scene.add_child(_put(Vox.node([[Vector3(0, -0.2, 0), Vector3(0.7, 0.9, 0.7), Props.GREY_D]], 0.04), at(c)))

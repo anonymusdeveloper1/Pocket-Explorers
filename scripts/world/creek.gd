@@ -138,7 +138,7 @@ func _parts(swap: bool) -> void:
 	add_weight("w_latch", shape_latch, spots[0])
 	add_weight("w_decoy", shape_decoy, spots[1])
 	add_socket("latch", shape_latch, Vector3(16.6, 1, 3.4))
-	var pips := [Vector3(-3.4, 1, 1.8), Vector3(0.8, 1, 5.2), Vector3(3.0, 1, -5.4), Vector3(15.6, 1, -5.6), Vector3(21.8, 1, 4.6), Vector3(18.4, 1, 1.9)]
+	var pips := [Vector3(-3.4, 1, 1.8), Vector3(0.8, 1, 5.2), Vector3(3.0, 1, -5.4), Vector3(15.2, 1, 5.0), Vector3(21.8, 1, 4.6), Vector3(18.4, 1, 1.9)]
 	for i in 6:
 		add_weight("p%d" % i, "p%d" % scales.cfg.pips[i], pips[i])
 	for i in 2:
@@ -402,7 +402,7 @@ func _dress() -> void:
 		var n := Props.lantern()
 		n.position = l
 		add_child(n)
-	for c: Array in [[Vector3(-4.6, 1, 3.6), 1.0, 0.3], [Vector3(-4.4, 2, 3.7), 0.6, 0.8], [Vector3(44.0, 1, -2.0), 0.9, 0.2], [Vector3(31.0, 4, -8.2), 0.9, 0.5]]:
+	for c: Array in [[Vector3(-4.6, 1, 3.6), 1.0, 0.3], [Vector3(-4.4, 2, 3.7), 0.6, 0.8], [Vector3(44.4, 1, -2.48), 0.9, 0.0], [Vector3(31.0, 4, -8.2), 0.9, 0.5]]:
 		var cr := Props.crate(c[1])
 		cr.position = c[0]
 		cr.rotation.y = c[2]
@@ -447,6 +447,7 @@ func _dress() -> void:
 	dock.position = Vector3(MAZE.x + (maze.cfg.to.x + 0.5) * SlideFerry.CELL, -0.28, MAZE.y + (maze.cfg.to.y + 0.5) * SlideFerry.CELL)
 	add_child(dock)
 	var solid := StaticBody3D.new() # trees standing where people walk
+	solid.set_meta("slip", true)
 	add_child(solid)
 	for p: Array in [[-4.2, -4.6], [5.6, -5.4], [22.6, -5.9], [29.6, -8.2], [35.0, -8.2], [49.8, -5.0], [62.6, -5.4], [104.4, -5.4], [111.4, -4.2], [108.9, -5.3]]: # none in front of the last picture
 		var y := terrain.height(p[0], p[1])

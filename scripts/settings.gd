@@ -9,6 +9,7 @@ var music := 0.6
 var sfx := 0.85
 var vibration := true
 var left_handed := false
+var look := 0.5 ## how quickly a finger turns the camera and aims: 0 calm, 1 quick
 var task_open := true ## the task stays on the screen; closed, it waits in the compass
 var tip_seen := false ## nobody has to be told twice where the help is
 var signs := true ## signs open by themselves when you stand near them
@@ -26,6 +27,7 @@ func _ready() -> void:
 		sfx = cfg.get_value("audio", "sfx", sfx)
 		vibration = cfg.get_value("input", "vibration", vibration)
 		left_handed = cfg.get_value("input", "left_handed", left_handed)
+		look = cfg.get_value("input", "look", look)
 		task_open = cfg.get_value("screen", "task_open", task_open)
 		tip_seen = cfg.get_value("screen", "tip_seen", tip_seen)
 		signs = cfg.get_value("screen", "signs", signs)
@@ -41,6 +43,7 @@ func save() -> void:
 	cfg.set_value("audio", "sfx", sfx)
 	cfg.set_value("input", "vibration", vibration)
 	cfg.set_value("input", "left_handed", left_handed)
+	cfg.set_value("input", "look", look)
 	cfg.set_value("screen", "task_open", task_open)
 	cfg.set_value("screen", "tip_seen", tip_seen)
 	cfg.set_value("screen", "signs", signs)

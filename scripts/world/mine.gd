@@ -130,12 +130,18 @@ func _cave() -> void:
 	var b := []
 	for x in range(3, 90, 9): # timber frames against the wall
 		b.append([Vector3(x, 3.6, -7.7), Vector3(0.5, 5.2, 0.5), Props.WOOD_D])
-		b.append([Vector3(x + 4.5, 5.9, -7.7), Vector3(9.4, 0.5, 0.5), Props.WOOD])
+		b.append([Vector3(x + 4.5, 5.9, -7.68), Vector3(9.0, 0.5, 0.54), Props.WOOD])
 	add_child(Vox.node(b, 0.05))
 	for i in 46: # crystals
 		var wall := i % 2 == 0
 		var x := r.randf_range(-1, 97)
 		var z := r.randf_range(-8.4, -7.4) if wall else (6.4 if i % 4 == 1 else -7.0)
+		if not wall and z < 0.0 and x > 6.5 and x < 21.0: # there the golem walks
+			continue
+		if wall and x > 2.0: # beside a post, not behind it
+			var post := 3.0 + roundf((x - 3.0) / 9.0) * 9.0
+			if absf(x - post) < 1.1:
+				x = post + (1.1 if x > post else -1.1)
 		if busy(x, z) or x > 60.5 and x < 80.0 and (not wall or x > 66.0 and x < 75.0): # Digmore needs the floor, and his board the wall
 			continue
 		var c: Color = [Color(0.35, 0.80, 1.0), Color(0.80, 0.48, 1.0), Color(0.30, 0.95, 0.72)][r.randi() % 3]
@@ -144,7 +150,7 @@ func _cave() -> void:
 			var h := r.randf_range(0.5, 1.7) * (0.35 if z > 0 else 1.0) # low in front, so nobody is hidden
 			bx.append([Vector3(r.randf_range(-0.4, 0.4), h * 0.5, r.randf_range(-0.25, 0.25)), Vector3(0.24, h, 0.24), c.darkened(r.randf() * 0.25), true])
 		var n := Vox.node(bx, 0.0)
-		n.position = Vector3(x, (r.randf_range(2.4, 5.0) if wall else 1.0), z)
+		n.position = Vector3(x, 1.2 + r.randf_range(2.4, 5.0) * 0.5 if wall else 1.0, z)
 		t.bare.append(Rect2(x - 0.9, z - 0.9, 1.8, 1.8)) # no stone in front of it
 		n.rotation.z = r.randf_range(-0.4, 0.4)
 		add_child(n)

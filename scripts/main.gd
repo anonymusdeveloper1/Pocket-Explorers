@@ -727,7 +727,7 @@ func _settings(back := Callable()) -> void:
 	var b := UI.board("SETTINGS", 850, leave, "gear")
 	var v: VBoxContainer = b[1]
 	v.add_theme_constant_override("separation", 8)
-	for item: Array in [["Music", "music", ["music_off", "music", "music"]], ["Sounds", "sfx", ["sound_off", "sound_low", "sound"]]]:
+	for item: Array in [["Music", "music", ["music_off", "music", "music"]], ["Sounds", "sfx", ["sound_off", "sound_low", "sound"]], ["Camera", "look", ["camera", "camera", "camera"]]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1575,6 +1575,11 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 	else:
 		_join()
 		_code_text = path if path.length() == 6 and path.is_valid_int() else FileAccess.get_file_as_string(path)
+		var digits := _code_text
+		Net.join_failed.connect(func(why: String): # on a busy PC the other window may not be ready yet
+			print("JOIN failed: ", why)
+			await nap.call(1.5)
+			Net.join_room(digits))
 		Net.join_room(_code_text)
 	while not Net.friend_present():
 		await nap.call(0.1)

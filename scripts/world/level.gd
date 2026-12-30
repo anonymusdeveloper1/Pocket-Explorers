@@ -45,8 +45,13 @@ var _walls: StaticBody3D
 var end_yaw := 0.85 ## direction of the camera for the victory picture
 var _aim_since := 0.0
 var _aim_drag := 0.0
+var _aim_moved := 0.0 ## seconds for which a target close to the aiming point still draws the look a little...
+var _aim_way := Vector2.ZERO ## ...and how the thumb moves meanwhile, in radians a second
 var locked := "" ## target under the aiming point
 var locked_at := Vector3.ZERO
+var five: HighFive ## the two can clap hands, null where that would only disturb
+var pals: Array[Pal] = [] ## an animal to pet, one for every stage
+var _treads := [Vector4(0, -1000, 0, 0), Vector4(0, -1000, 0, 0)] ## where the two press the grass down
 
 
 func _ready() -> void:
@@ -58,14 +63,18 @@ func _ready() -> void:
 	_build()
 	_fence_in()
 	_building = -1
+	_note_things()
 	for w: String in ["orange", "coral"]:
 		var h := Rescue.new()
 		h.of = w
 		add_part(h, "rescue_" + w, Vector3.ZERO)
+	if playful():
+		_toys()
 	_solidify()
 	_settle_plants()
 	for id: String in parts:
 		parts[id].apply({}, true)
+	_slippery()
 	for who in ["orange", "coral"]:
 		var p := Player.new()
 		p.who = who
@@ -126,6 +135,10 @@ func hint(who: String) -> String:
 ## Height below which an explorer has fallen in at this spot.
 func fall_y(_p: Vector3) -> float:
 	return terrain.water_y - 0.55
+
+
+## Are there things here that are only for fun: clapping hands and petting animals?
+func playful() -> bool: return true
 
 
 ## Reason why a weight may not go on a socket yet, or "".
@@ -541,7 +554,12 @@ func _solidify() -> void:
 	var thin := StaticBody3D.new()
 	thin.name = "Posts"
 	thin.collision_layer = THIN
+	thin.set_meta("slip", true)
 	add_child(thin)
+	var frames := StaticBody3D.new() # of the machines
+	frames.name = "Frames"
+	frames.set_meta("slip", true)
+	add_child(frames)
 	for n: Node in find_children("*", "GeometryInstance3D", true, false):
 		var m: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null)
 		var frame := n.get_parent() is Machine and not (n.get_parent() is Crag or n.get_parent() is SlideFerry or n.get_parent() is Machines.TwinCarts or n.get_parent() is Machines.Canal or n.get_parent() is Machines2.StoneField)
@@ -550,12 +568,33 @@ func _solidify() -> void:
 		var g := _place_of(n)
 		if frame: # the fixed frame of a machine; low tiles stay walkable
 			for b: Array in m.get_meta("boxes"):
-				_solid_from([b], g, thick, thin, 0.62)
+				_solid_from([b], g, thick if n.get_parent() is FreeWall else frames, thin, 0.62) # on a cliff one climbs over them
 		elif n is MeshInstance3D:
 			_solid_from(m.get_meta("boxes"), g, thick, thin)
 		else:
 			for at: Transform3D in n.get_meta("places", []):
 				_solid_from(m.get_meta("boxes"), g * at, thick, thin)
+
+
+## Nobody stands on signs, buttons, levers, machines, animals or posts: whoever lands there slides off again
+## (Player._slips). From a button one could otherwise jump on top of a whole puzzle. What carries somebody stays as it is.
+func _slippery() -> void:
+	for p: Part in parts.values():
+		if not (p is Knob or p is Lever or p is Board or p is GearStand or p is GearPad or p is Machine) or p is Crag or p is FreeWall: # animals are all slopes, one would only get caught between them
+			continue
+		for b: Node in p.find_children("*", "CollisionObject3D", true, false):
+			if not b.has_meta("platform") and not b.has_meta("carries"):
+				b.set_meta("slip", true)
+
+
+## Is this place well above a floor on which one can walk?
+func over_floor(at: Vector3) -> bool:
+	var y := NAN
+	for d: Vector2 in [Vector2.ZERO, Vector2(1.0, 0), Vector2(-1.0, 0), Vector2(0, 1.0), Vector2(0, -1.0)]:
+		var h := walk_height(at.x + d.x, at.z + d.y)
+		if not is_nan(h) and h <= at.y + 0.1:
+			y = h if is_nan(y) else maxf(y, h)
+	return not is_nan(y) and at.y - y > 0.35
 
 
 var settled := false ## bushes and stones are sorted out
@@ -583,15 +622,166 @@ func _settle_plants() -> void:
 		var m: Mesh = n.multimesh.mesh
 		var g := _place_of(n)
 		var all: Array = n.get_meta("places")
-		var stay := all.filter(func(at: Transform3D): return _leaves_way(m, g * at, free, keep))
+		var stay := all.filter(func(at: Transform3D): return not _in_thing(m, g * at) and _leaves_way(m, g * at, free, keep))
 		for at: Transform3D in stay:
 			_solid_from(m.get_meta("boxes"), g * at, get_node("Decorations"), get_node("Posts"))
+			var whole: AABB = g * at * m.get_aabb() # what comes next does not grow into it
+			whole = whole.grow(-minf(whole.size.x, minf(whole.size.y, whole.size.z)) * 0.25)
+			_things.get_or_add(Vector2i(floori(whole.get_center().x / 4.0), floori(whole.get_center().z / 4.0)), []).append(whole)
 		if stay.size() < all.size():
 			n.multimesh.instance_count = stay.size()
 			for i in stay.size():
 				n.multimesh.set_instance_transform(i, stay[i])
 			n.set_meta("places", stay)
+	if is_host():
+		await _place_pals(free, keep)
 	settled = true
+
+
+# --- Only for fun -----------------------------------------------------------------------------
+
+func _toys() -> void:
+	five = HighFive.new()
+	add_part(five, "five", Vector3.ZERO, {"up": "", "n": 0})
+	for k in STAGES:
+		var p := Pal.new()
+		p.kind = Pal.LIVES.get(How.world_of(self), "duck")
+		p.coat = k
+		pals.append(p)
+		add_part(p, "pal_%d" % k, Vector3(0, -90, 0)) # `_place_pals` finds a place for it
+
+
+## What the hand button does when there is nothing else to do: an animal to pet, or the friend's hand.
+func toy(who: String) -> Part:
+	var p: Player = players[who]
+	if five == null or p.down or p.holding != "" or p.carrying != "" or p.mount or p.cling:
+		return null
+	if five.prompt(who) == "CLAP":
+		return five
+	for a: Pal in pals:
+		if Vector2(a.global_position.x - p.global_position.x, a.global_position.z - p.global_position.z).length() < a.reach and a.prompt(who) != "":
+			return a
+	return five if five.prompt(who) != "" else null
+
+
+## Host: every stage gets its animal, not far from where the stage begins. The host tells the guest where.
+func _place_pals(free: Dictionary, keep: Array[Vector3]) -> void:
+	for a in pals:
+		await get_tree().physics_frame # one after the other, so that no phone stutters
+		if not is_inside_tree():
+			return
+		var k := pals.find(a)
+		var at := _pal_place(k, free, keep)
+		if at == Vector3.INF:
+			continue
+		var to := spawn(k, "orange") - at
+		var patch := {"at": at, "yaw": clampf(atan2(to.x, to.z), -1.1, 1.1)} # its face can be seen
+		if started:
+			set_state(a.id, patch)
+		else: # who comes later is told in `_begin`
+			_sync_part(a.id, patch)
+
+
+## A place on the same floor as the start of the stage, that can be reached from there, beside the way, clear of
+## everything that is used, of the tiles of a puzzle and of any fight. INF if there is none.
+func _pal_place(k: int, free: Dictionary, keep: Array[Vector3]) -> Vector3:
+	var s := (spawn(k, "orange") + spawn(k, "coral")) * 0.5
+	var used: Array[Rect2] = [] # as much room as possible...
+	var tight: Array[Rect2] = [] # ...and if that leaves nothing, a little less
+	for p: Part in parts.values():
+		if p is Pack:
+			used.append((p as Pack).area.grow(1.0))
+			tight.append((p as Pack).area.grow(1.0))
+		if p is Pal or p is Rescue or p is HighFive or p is Pack or p.global_position.distance_to(s) > 60.0:
+			continue
+		used.append(Rect2(p.global_position.x, p.global_position.z, 0, 0).grow(3.4 if p is Gate else 2.3))
+		tight.append(Rect2(p.global_position.x, p.global_position.z, 0, 0).grow(3.4 if p is Gate else 1.9))
+		for g: GeometryInstance3D in p.find_children("*", "GeometryInstance3D", true, false):
+			if g is Label3D or g is Sprite3D or g is GPUParticles3D or g is CPUParticles3D or not g.is_visible_in_tree():
+				continue
+			var box := g.global_transform * g.get_aabb()
+			if box.end.y > s.y - 0.3 and box.position.y < s.y + 2.2:
+				used.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(1.0))
+				tight.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(0.6))
+	var signs := parts.values().filter(func(p): return p is Board).map(func(p): return p.global_position)
+	var begin := Vector2i(floori(s.x * 2.0), floori(s.z * 2.0))
+	var queue: Array[Vector2i] = [begin]
+	var seen := {begin: true}
+	var good := []
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
+			var e := c + d
+			var at := Vector3((e.x + 0.5) * 0.5, s.y, (e.y + 0.5) * 0.5)
+			var far := Vector2(at.x - s.x, at.z - s.z).length()
+			if seen.has(e) or far > 11.0:
+				continue
+			seen[e] = true
+			if absf(walk_height(at.x, at.z) - s.y) > 0.1 or is_nan(walk_height(at.x, at.z)) or not _fits_at(e, free):
+				continue
+			queue.append(e)
+			if far > 2.8 and on_way(at) and not tight.any(func(r: Rect2): return r.has_point(Vector2(at.x, at.z))):
+				var close := 20.0 if used.any(func(r: Rect2): return r.has_point(Vector2(at.x, at.z))) else 0.0
+				close += 4.0 if signs.any(func(b: Vector3): return absf(b.x - at.x) < 1.7 and b.z > at.z and b.z < at.z + 4.0) else 0.0 # hidden behind a sign
+				for r: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(2, 2), Vector2i(-2, 2)]: # room for two around it
+					close += 0.0 if _fits_at(e + r, free) else 1.5
+				good.append([close + absf(far - 5.0) + (at.z - s.z) * 0.4 + maxf(2.5 - absf(at.z - s.z), 0.0) + (3.0 if at.z > s.z + 1.5 else 0.0) + (2.0 if at.x < s.x + 1.0 else 0.0), at])
+	good.sort_custom(func(a, b): return a[0] < b[0])
+	var m := BoxMesh.new()
+	m.size = Vector3(0.9, 0.9, 0.9)
+	for q: Array in good:
+		if _leaves_way(m, Transform3D(Basis(), q[1]), free, keep):
+			return q[1]
+	return Vector3.INF
+
+
+## Grass and flowers bend away from the feet, see shaders/foliage.gdshaderinc.
+func _tread(delta: float) -> void:
+	for i in 2:
+		var p: Player = players[["orange", "coral"][i]]
+		var at := p.get_global_transform_interpolated().origin
+		var was: Vector4 = _treads[i]
+		var now := Vector4(at.x, at.y, at.z, 1.0 if p.visible else 0.0)
+		_treads[i] = now if absf(was.x - now.x) + absf(was.y - now.y) + absf(was.z - now.z) > 3.0 else was.lerp(now, 1.0 - exp(-14.0 * delta))
+		RenderingServer.global_shader_parameter_set(["tread_a", "tread_b"][i], _treads[i])
+
+
+func _exit_tree() -> void:
+	for n: String in ["tread_a", "tread_b"]:
+		RenderingServer.global_shader_parameter_set(n, Vector4(0, -1000, 0, 0))
+
+
+var _things := {} ## patches of 4 x 4 metres -> the boxes of everything that stands there, before anything has moved
+
+
+## Remembers where things stand, so that no bush and no stone grows through a post, a sign or a lantern.
+func _note_things() -> void:
+	for n: Node in find_children("*", "GeometryInstance3D", true, false):
+		var m: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null)
+		if m == null or not m.has_meta("boxes") or n.has_meta("optional") or n.has_meta("soft") or terrain.is_ancestor_of(n):
+			continue
+		var g := _place_of(n)
+		for at: Transform3D in [Transform3D()] if n is MeshInstance3D else n.get_meta("places", []):
+			for b: Array in m.get_meta("boxes"):
+				var box := g * at * AABB(b[0] - b[1] * 0.5, b[1])
+				if box.size.y > 60.0 or box.position.y > terrain.height(box.get_center().x, box.get_center().z) + 1.8: # the crown of a tree
+					continue
+				for x in range(floori(box.position.x / 4.0), floori(box.end.x / 4.0) + 1):
+					for z in range(floori(box.position.z / 4.0), floori(box.end.z / 4.0) + 1):
+						_things.get_or_add(Vector2i(x, z), []).append(box)
+
+
+func _in_thing(m: Mesh, t: Transform3D) -> bool:
+	for b: Array in m.get_meta("boxes"):
+		var box := (t * AABB(b[0] - b[1] * 0.5, b[1])).grow(-0.05)
+		if box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
+			continue
+		for x in range(floori(box.position.x / 4.0), floori(box.end.x / 4.0) + 1):
+			for z in range(floori(box.position.z / 4.0), floori(box.end.z / 4.0) + 1):
+				for q: AABB in _things.get(Vector2i(x, z), []):
+					if q.intersects(box):
+						return true
+	return false
 
 
 ## Stretches where a world wants no bushes and stones at all.
@@ -1244,6 +1434,26 @@ func aim_by(d: Vector2) -> void:
 	me().aim_by(d)
 
 
+## A thumb on the glass: moved slowly it aims finely, moved quickly it turns far. Over a target the look gets heavier.
+func aim_finger(d: Vector2, delta: float) -> void:
+	var quick := smoothstep(450.0, 2400.0, d.length() / maxf(delta, 0.004))
+	var k := lerpf(0.27, 1.1, quick) * lerpf(0.6, 1.4, Settings.look)
+	_aim_drag += d.length()
+	_aim_moved = 0.4
+	d *= k * (lerpf(0.7, 1.0, quick) if locked != "" else 1.0)
+	_aim_way = _aim_way.lerp(d * 0.0042 / maxf(delta, 0.004), 0.4)
+	me().aim_by(d)
+
+
+## The stick aims as well: a little push finely, a full one quickly.
+func aim_stick(v: Vector2, delta: float) -> void:
+	_aim_drag += v.length()
+	_aim_moved = 0.4
+	var d := v * v.length() * 360.0 * lerpf(0.6, 1.4, Settings.look) * (0.7 if locked != "" else 1.0)
+	_aim_way = _aim_way.lerp(d * 0.0042, 0.4)
+	me().aim_by(d * delta)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func _raise(who: String, on: bool, shot: bool) -> void:
 	var p: Player = players.get(who)
@@ -1312,17 +1522,35 @@ func _look_along() -> void:
 	var space := get_world_3d().direct_space_state
 	locked = ""
 	var least := 1.0
+	var close := 2.4 ## within so many times its size a target draws the look
+	var draws := Vector3.INF
 	for t: Array in targets(active):
 		var d: Vector3 = t[1] - from
 		if d.dot(dir) <= 1.0:
 			continue
-		var off := d.normalized().angle_to(dir) / maxf(atan(float(t[2]) / d.length()) * 1.35, 0.028)
-		if off < least:
+		var off := d.normalized().angle_to(dir) / maxf(atan(float(t[2]) / d.length()) * 1.35, 0.036)
+		if off < minf(least, close) or off < close:
 			var q := PhysicsRayQueryParameters3D.create(from, t[1] - d.normalized() * (float(t[2]) + 0.2), SOLID)
 			if space.intersect_ray(q).is_empty():
-				least = off
-				locked = t[0]
-				locked_at = t[1]
+				close = off
+				draws = d.normalized()
+				if off < least:
+					least = off
+					locked = t[0]
+					locked_at = t[1]
+	if draws != Vector3.INF and _aim_moved > 0.0: # a gentle hand: it never brings the look to a target, only helps it stay
+		var gap := Vector2(-angle_difference(atan2(dir.x, dir.z), atan2(draws.x, draws.z)), asin(clampf(dir.y, -1.0, 1.0)) - asin(clampf(draws.y, -1.0, 1.0))) # as a thumb would have to move
+		var toward := _aim_way.dot(gap.normalized()) # how quickly the thumb goes there by itself
+		var most := 0.0
+		if _aim_way.length() < 0.05: # it rests: the look stays with a target that moves
+			most = 0.35 if close < 1.0 else 0.0
+		elif toward > _aim_way.length() * 0.3:
+			most = minf(toward * 0.5, 0.45)
+		gap = gap.limit_length(most * get_process_delta_time())
+		me().aim_yaw = wrapf(me().aim_yaw - gap.x, -PI, PI)
+		me().aim_pitch = clampf(me().aim_pitch - gap.y, -1.1, 1.2)
+	_aim_moved -= get_process_delta_time()
+	_aim_way *= exp(-9.0 * get_process_delta_time())
 	if locked == "":
 		var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(from + dir * 2.4, from + dir * 60.0, SOLID))
 		locked_at = r.position if not r.is_empty() else from + dir * 60.0
@@ -1375,7 +1603,7 @@ func usable(who: String) -> Part:
 	var best: Part = null
 	var best_d := 99.0
 	for part: Part in parts.values():
-		if part.has_meta("gone"): # it has sunk into the floor
+		if part.has_meta("gone") or part is Pal or part is HighFive: # it has sunk into the floor, or it is only for fun: see `toy`
 			continue
 		var d := part.global_position - p.global_position
 		var flat := Vector2(d.x, d.z).length()
@@ -1400,7 +1628,12 @@ func use_label(who: String) -> String:
 	var u := usable(who)
 	if p.cling and u == null:
 		return "LET GO"
-	return u.prompt(who) if u else ("READ" if sign_near != "" and who == active else "")
+	if u:
+		return u.prompt(who)
+	if sign_near != "" and who == active:
+		return "READ"
+	var t := toy(who)
+	return t.prompt(who) if t else ""
 
 
 var _asked := "" ## what the button was pressed for; the answer of the host may still be on its way
@@ -1409,6 +1642,8 @@ var _asked := "" ## what the button was pressed for; the answer of the host may 
 func press_use(down: bool) -> void:
 	var p := me()
 	var part: Part = usable(active) if down else parts.get(p.holding if p.holding != "" else _asked)
+	if down and part == null and p.cling == null and sign_near == "":
+		part = toy(active)
 	_asked = part.id if down and part else ""
 	if part == null:
 		if down and p.cling:
@@ -1664,7 +1899,7 @@ func ping_at(screen: Vector2) -> void:
 	for part: Part in parts.values():
 		if part is Machine or part is Gate or part is Bridge or part is Mover:
 			continue
-		if part is Rescue or part is Pack or part is Fence or part is Creature or part is Swooper or part is Balloon or part.has_meta("gone") or part.get_parent().has_meta("gone"): # nothing to see there
+		if part is Rescue or part is HighFive or part is Pal and not part.visible or part is Pack or part is Fence or part is Creature or part is Swooper or part is Balloon or part.has_meta("gone") or part.get_parent().has_meta("gone"): # nothing to see there
 			continue
 		if part is Machines.TilePad and part.global_position.y < me().global_position.y - 4.0:
 			continue
@@ -1766,6 +2001,7 @@ func _wall_view(wall: Crag, x: Vector3) -> Array:
 func _process(delta: float) -> void:
 	_shake = maxf(_shake - delta * 0.7, 0.0)
 	eye.step(delta)
+	_tread(delta)
 	if me().aim_on:
 		_look_along()
 
@@ -1791,16 +2027,22 @@ func free_way(from: Vector3, to: Vector3) -> float:
 	return hit[0] if hit.size() > 0 else 1.0
 
 
-## A finger drags across the empty part of the screen: to the side it turns the camera, up and down it tilts it. Near the
-## end of its way it goes on more and more slowly instead of stopping dead.
+const TURN := 1.45 ## so far to each side
+
+
+## A finger drags across the empty part of the screen, or away from the jump or hand button: to the side it turns the
+## camera, up and down it tilts it. Every centimetre counts the same; only at the very end it stops softly.
 func turn_camera(by: Vector2) -> void:
-	var s := by * (1280.0 / maxf(get_viewport().get_visible_rect().size.y * 16.0 / 9.0, 1.0))
-	cam_yaw = _yield(cam_yaw, -s.x * 0.0062, 1.25)
-	cam_tilt = _yield(cam_tilt, -s.y * 0.0030, 0.30)
+	if eye.kind == "fight": # there the camera follows the animal
+		return
+	var s := by * (1280.0 / maxf(get_viewport().get_visible_rect().size.y * 16.0 / 9.0, 1.0)) * lerpf(0.5, 1.5, Settings.look)
+	cam_yaw = _yield(cam_yaw, -s.x * 0.0048, TURN)
+	cam_tilt = _yield(cam_tilt, -s.y * 0.0028, 0.30)
+	eye.by_hand()
 
 
 static func _yield(v: float, by: float, most: float) -> float:
-	var left := clampf((most - v * signf(by)) / (most * 0.4), 0.0, 1.0)
+	var left := clampf((most - v * signf(by)) / (most * 0.14), 0.0, 1.0)
 	return clampf(v + by * left, -most, most)
 
 

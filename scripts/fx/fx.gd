@@ -116,6 +116,31 @@ static func confetti(at: Node, pos: Vector3) -> void:
 		burst(at, pos + Vector3(k * 3.0 - 1.5, 0, 0), {"size": 0.17, "amount": 80, "life": 2.6, "speed": 11.0, "spread": 32.0, "gravity": -7.0, "damp": 1.5, "burst": 0.8, "colors": [Color(1, 0.75, 0.1), Color(0.97, 0.4, 0.36), Color(0.1, 0.78, 0.7), Color(0.66, 0.4, 0.95), Color.WHITE], "shape": [Vector2(0, 1), Vector2(0.7, 1), Vector2(1, 0)]})
 
 
+## Small voxel hearts that rise and turn toward the camera.
+static func hearts(at: Node, pos: Vector3, col: Color, amount := 2) -> void:
+	if at == null or not at.is_inside_tree():
+		return
+	var q := 0.062
+	var b := []
+	for r: Array in [[-1, 2, 1], [1, 2, 1], [0, 0.5, 5, 2], [0, -1, 3], [0, -2, 1]]: # middle x and y, width and height, in squares
+		b.append([Vector3(r[0], r[1], 0) * q, Vector3(r[2], r[3] if r.size() > 3 else 1, 1.4) * q, col, true])
+	var cam := at.get_viewport().get_camera_3d()
+	for i in amount:
+		var n := Vox.node(b, 0.0)
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		at.add_child(n)
+		n.global_position = pos + Vector3(randf_range(-0.3, 0.3), randf_range(-0.1, 0.2), randf_range(-0.2, 0.2))
+		n.rotation.y = cam.global_rotation.y if cam else 0.0
+		n.scale = Vector3.ONE * 0.05
+		var time := randf_range(0.9, 1.25)
+		var tw := n.create_tween().set_parallel()
+		tw.tween_property(n, "global_position", n.global_position + Vector3(randf_range(-0.35, 0.35), randf_range(0.8, 1.2), 0), time).set_delay(i * 0.09).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(n, "scale", Vector3.ONE * randf_range(0.9, 1.2), 0.22).set_delay(i * 0.09).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		tw.tween_property(n, "scale", Vector3.ONE * 0.02, 0.25).set_delay(i * 0.09 + time - 0.25)
+		tw.chain().tween_callback(n.queue_free)
+
+
 ## Expanding square ring on the ground, for landings, pings and plates.
 static func ring(at: Node, pos: Vector3, col: Color, size := 1.6, time := 0.45) -> void:
 	if at == null or not at.is_inside_tree():

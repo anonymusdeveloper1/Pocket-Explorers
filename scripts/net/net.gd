@@ -17,7 +17,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const REJOIN_GRACE := 45.0
-const VERSION := 11 ## raise when the two phones could no longer play together
+const VERSION := 12 ## raise when the two phones could no longer play together
 
 const AI := -7 ## "peer" of the companion
 const PATIENCE := 20000 ## milliseconds a phone may say nothing in the lobby and while it builds a challenge

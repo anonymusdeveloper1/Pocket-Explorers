@@ -627,7 +627,7 @@ class TotemPole extends GearField:
 		body(Vector3(1.8, 4, 1.8), Vector3(5.6, 2, -3.6)).collision_layer = Level.THIN
 		var l := Node3D.new()
 		Glyphs.row(l, ["look", ["GOAL"]], 0.6, Props.GOLD)
-		l.position = Vector3(5.6, 0.45, -2.6)
+		l.position = Vector3(5.6, 3.9, -3.6) # above the small totem; in front of it the word stood on the signs of the plates
 		add_child(l)
 
 	## Face stone k. Each has its own colour, sign and expression.

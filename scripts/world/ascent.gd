@@ -54,7 +54,7 @@ func _build() -> void:
 		var s := GearStand.new()
 		s.only = ["orange", "coral"][i]
 		s.kind = tools[s.only]
-		add_part(s, "tool_" + s.only, Vector3(4.6, 1, -1.8 + i * 4.4), {"taken": false})
+		add_part(s, "tool_" + s.only, Vector3(3.9, 1, -1.8 + i * 4.4), {"taken": false}) # clear of the sign behind it, or its name runs into the ?
 	if low:
 		add_part(low, "wall_a", Vector3(MID[0], high[0], PLANE[0]))
 	else:

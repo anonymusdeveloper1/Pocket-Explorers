@@ -1,6 +1,6 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.8.0 (27 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.8.1 (30 December 2026): what exists, why it is the way it
 is, how well it is tested, and what is still open. It is written for the owner of the game: "you" means the owner.
 
 ## At a glance
@@ -13,7 +13,8 @@ is, how well it is tested, and what is still open. It is written for the owner o
 | Puzzle types with checked layouts | 32, with 2,541 layouts |
 | Tools | 6: hammer, bow, shield, frost staff, grapple hook, sun blade |
 | Explorers | 2, with 28 animations each |
-| Sounds | 240 sounds in 440 files, most made in code, some free recordings |
+| Just for fun | A high five, and 37 small animals of 7 kinds to pet |
+| Sounds | 246 sounds in 456 files, most made in code, some free recordings |
 | Players | 2 phones over Wi-Fi, or 1 player with the AI companion |
 | Builds | Android test build; Xcode project for iOS |
 
@@ -66,6 +67,17 @@ is, how well it is tested, and what is still open. It is written for the owner o
    buttons come in one after the other. On the way an old fault came to light that every challenge had: whoever slid along the
    pillar of a gate could stick to its corner for more than a second. That is over.
 
+11. **0.8.1: things to do with each other.** You wanted Orange and Coral to interact with each other and with the world, as a small
+   addition. Now they can clap hands, but only if both want to, and nearly every stage has a small animal to pet, which turns a
+   somersault when both pet it. Grass and flowers bend away from the feet. The AI joins in. A phone with 0.8.1 and one with an older
+   version can't play together, because the older one does not know the animals.
+   Then you asked for a search for defects, and named the camera, climbing and aiming on the phone as hard. The camera ran about half a
+   second behind the finger and turned less and less the farther one swiped; now it sticks to the finger. The stick goes along with
+   the thumb, aiming is fine when the thumb is slow, and a slider sets how quick you like it. Nobody can stand on signs, buttons and
+   machines any more. And many small things were put right: signs and gates that flickered, stones in fences and in the balloon,
+   gears that ran through each other, crystals in the golem's blocks, a bird that flew through the rock, and mirrors in Lighthouse
+   Cove whose numbers stood on the wrong mirror.
+
 ## Decisions worth remembering
 
 | Decision | Why |
@@ -78,6 +90,7 @@ is, how well it is tested, and what is still open. It is written for the owner o
 | The tools never hurt a friend | You asked for weapons with which the two help each other. Animals run away when they are beaten |
 | A boss is a puzzle for two, not a target | Nobody just shoots at it. You work out its trick, and no round can be won while the friend only stands there |
 | What hides you gets a window, the camera stays | You found that it came too close and blocked everything. Before, every wall and tree pushed it forward |
+| A help for aiming is weaker than the thumb | A first version held the look on the wrong target. Whoever is helped must not notice it |
 | Pictures first, a few words below | You wanted menus and hints that explain themselves. Whoever can read still finds everything written |
 | The tutorial is played, not read | One remembers what one has done oneself. It uses the same screen, the same signs and the same friend as the real game |
 | Boss bodies move by springs, not by recorded animations | You found the first eagle stiff. This way every joint swings after, and it costs no Meshy credits |
@@ -128,6 +141,12 @@ is, how well it is tested, and what is still open. It is written for the owner o
   and climbs alone.
 - All 847 new layouts were solved again in the game's own rules, and none works without both tools.
 - Moving parts sound while they move and are silent before and after.
+- For 0.8.1 all thirteen worlds were played again on two phones, also with a high five and an animal to pet, twelve games with the AI
+  were won, and every boss was beaten again. An explorer was dropped on top of every sign, button, lever, machine and lantern: they
+  always slide off and never get stuck. Random fingers pressed everything for minutes in all worlds and found no way to get stuck.
+- The controls were measured with a finger that is late and trembles like a real one: the camera is less than a tenth of a second
+  behind it, before it was half a second. Nobody has felt them on a real phone yet.
+- The app of 0.8.1 ran on the virtual phone: first start, a game with the AI, and the camera turned by touch.
 - Every button, lever and sign that can be walked to was in reach on all layouts tried.
 - Ten AI reviewers who had not built it went through 0.7: menus, hints, help pictures, map edges, camera, blocks and whole games. They
   found about 65 faults, others checked most of them again, and all real ones were repaired.

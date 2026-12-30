@@ -32,6 +32,7 @@ var _wide := 45.0 ## its field of view
 var _wide_v := 0.0
 var _finger := Vector2.ZERO ## where the finger has turned it, a moment later
 var _finger_v := Vector2.ZERO
+var _hand := 0.0 ## for so long after a finger has turned it, it follows at once instead of gliding
 var _ahead := Vector3.ZERO ## it looks a little to where you go
 var _ahead_v := Vector3.ZERO
 var _ground := 0.0 ## the height you stood on last: a jump does not move the camera
@@ -80,6 +81,10 @@ func _ready() -> void:
 
 ## The direction in which "up" on the stick leads.
 func heading() -> float: return _yaw
+
+
+## A finger turns it now: it has to stick to the finger.
+func by_hand() -> void: _hand = 0.45
 
 
 ## It shows a place of its own: a fight, a wall, a basket.
@@ -358,6 +363,8 @@ func step(delta: float) -> void:
 	if p.holding != "": # look toward the friend while standing at a control
 		way = ((level.friend().global_position - x) * Vector3(1, 0, 1) * 0.32).limit_length(3.4)
 	var finger := Vector2(level.cam_yaw, level.cam_tilt)
+	_hand -= delta
+	var direct := smoothstep(0.0, 0.25, _hand)
 	if at_once:
 		_ahead = way
 		_ahead_v = Vector3.ZERO
@@ -368,7 +375,7 @@ func step(delta: float) -> void:
 		_ahead = a[0]
 		_ahead_v = a[1]
 		for i in 2:
-			var f := glide(_finger[i], finger[i], _finger_v[i], 0.13, delta)
+			var f := glide(_finger[i], finger[i], _finger_v[i], lerpf(0.13, 0.035, direct), delta)
 			_finger[i] = f.x
 			_finger_v[i] = f.y
 	if p.aim_on:
@@ -412,6 +419,8 @@ func step(delta: float) -> void:
 		_at = flat[0] + Vector3(0, high.x, 0)
 		_at_v = flat[1] + Vector3(0, high.y, 0)
 		var slow := time if kind in ["aim", "fight", "own"] else maxf(time, 0.20 if absf(angle_difference(_yaw, yaw)) < 0.06 and absf(_yaw_v) < 0.3 or _finger_v.length() > 0.2 else 0.42) # a step aside is a calm one
+		if kind in ["walk", "glance", "wall"] or kind.begins_with("machine"):
+			slow = lerpf(slow, 0.045, direct)
 		var y := glide(0.0, angle_difference(_yaw, yaw), _yaw_v, slow, delta)
 		_yaw = wrapf(_yaw + y.x, -PI, PI)
 		_yaw_v = y.y

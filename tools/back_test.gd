@@ -166,10 +166,17 @@ func _pond() -> void:
 	await gone(lv)
 
 
-## Two gaps that are just as wide as an explorer: whoever jumps in from above can move no more, and is freed by itself.
+## Two gaps that are just as wide as an explorer: whoever gets in there can move no more, and is freed by itself. One is in the
+## scenery, the other is built here, because the scenery may change.
 func _gaps() -> void:
-	for q: Array in [[Grove.new(), Vector3(86.2, 1.05, -7.7)], [Mine.new(), Vector3(-0.2, 1.05, -7.7)]]:
+	for q: Array in [[Grove.new(), Vector3(86.2, 1.05, -7.7)], [Mine.new(), Vector3(2.0, 1.02, -2.6)]]:
 		var lv := await make(q[0])
+		if lv is Mine:
+			var m: Vector3 = q[1]
+			for s: float in [-1.0, 1.0]:
+				lv._unseen(m + Vector3(s * 0.63 - 0.30, -0.5, -0.9), m + Vector3(s * 0.63 + 0.30, 2.5, 0.9))
+				lv._unseen(m + Vector3(-0.9, -0.5, s * 0.63 - 0.30), m + Vector3(0.9, 2.5, s * 0.63 + 0.30))
+			lv._unseen(m + Vector3(-0.9, 1.51, -0.9), m + Vector3(0.9, 2.5, 0.9))
 		var p: Player = lv.players.orange
 		await nap(0.5)
 		check("%s: nobody is stuck on open ground" % lv.title(), not p.wedged(), p.global_position)

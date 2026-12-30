@@ -221,7 +221,7 @@ static func arch() -> Node3D:
 		for i in 4:
 			b.append([Vector3(side * (1.62 + r.randf() * 0.08), 0.36 + i * 0.72, 0), Vector3(0.86, 0.70, 0.95), CREAM.darkened(r.randf() * 0.10)])
 		b.append([Vector3(side * 1.30, 3.10, 0), Vector3(0.92, 0.72, 0.98), CREAM.darkened(r.randf() * 0.08)])
-		b.append([Vector3(side * 0.62, 3.52, 0), Vector3(0.84, 0.70, 0.98), CREAM.darkened(r.randf() * 0.08)])
+		b.append([Vector3(side * 0.62, 3.52, 0), Vector3(0.84, 0.70, 1.01), CREAM.darkened(r.randf() * 0.08)])
 		b.append([Vector3(side * 1.62, 1.84, 0), Vector3(0.52, 0.52, 1.12), GOLD])
 		b.append([Vector3(side * 1.62, 1.84, 0), Vector3(0.32, 0.32, 1.18), GLOW, true])
 	b.append([Vector3(0, 3.66, 0), Vector3(0.72, 0.78, 1.06), GOLD])

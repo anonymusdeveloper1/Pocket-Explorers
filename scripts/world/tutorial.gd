@@ -40,6 +40,7 @@ var _lamps: Array = [] ## one on each picture sign beside the way: green when yo
 
 
 func title() -> String: return "Tutorial"
+func playful() -> bool: return false # one thing at a time
 func now() -> String: return LESSONS[lesson][0] if lesson < LESSONS.size() else ""
 ## Is the lesson that comes now in this room? Between two rooms there is only the gate.
 func here() -> bool: return lesson < LESSONS.size() and LESSONS[lesson][1] == stage
@@ -182,7 +183,7 @@ func _dress() -> void:
 	for x: float in [2.6, 4.8, 7.0, 19.4, 26.0, 46.0, 48.2, 72.0, 74.2, 76.4, 78.6, 80.8, 91.0, 93.2]:
 		rails.append(Transform3D(Basis(), Vector3(x, 1, 5.86))) # at the very edge: whoever jumps over it lands in the water and comes back
 	Props.scatter(self, Props.fence_mesh(), rails)
-	trees([[-6.6, -2.0, 0.9], [6.6, -6.0], [19.6, -5.4, 0.85], [25.2, -5.2], [56.2, -5.8], [72.4, -5.8, 0.9], [91.6, -5.4], [95.4, -4.6, 0.85], [97.2, 3.6]])
+	trees([[-6.6, -2.0, 0.9], [6.6, -6.0], [19.6, -5.4, 0.85], [25.2, -5.2], [58.2, -6.0], [91.6, -5.4], [95.4, -4.6, 0.85], [97.2, 3.6]])
 	var r := RandomNumberGenerator.new()
 	r.seed = 31
 	var near := [[], [], []]
@@ -199,7 +200,7 @@ func _dress() -> void:
 		Props.scatter(self, Props.tree_mesh(i, true), far[i], false)
 	_apple_tree()
 	_shut_behind(78.4, -4.3, 6.6)
-	for q: Array in [[0, 2.6], [1, 7.4], [2, 13.5], [3, 27.6], [5, 55.8], [6, 71.4], [7, 75.0], [9, 84.6]]:
+	for q: Array in [[0, 2.6], [1, 7.4], [2, 13.5], [3, 27.6], [5, 55.8], [6, 71.2], [7, 74.4], [9, 84.6]]:
 		_picture_sign(q[0], Vector3(q[1], 1, -5.0 if q[0] != 2 else -4.4))
 	Camp.decorate(self, terrain, Rect2(-19, -18, 130, 25), 0.30, 23, _busy)
 	for x: float in [4.0, 28.0, 48.0, 72.0, 90.0]:

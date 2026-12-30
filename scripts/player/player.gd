@@ -52,6 +52,7 @@ var aim_pitch := 0.0 ## up is positive
 var tool_on := false ## holds the tool up for as long as the button is down
 var tool_dir := 0 ## where the stick points meanwhile: -1 left, 1 right
 var draw := 0.0 ## how far the bow is drawn, 0 to 1
+var hand_up := false ## holds a hand up for a high five
 
 var _coyote := 0.0
 var _buffer := 0.0
@@ -67,6 +68,18 @@ var _ask := 0.0
 var _bumped := -1
 var _held_fast := 0 ## pictures in which it did not move, although it has speed and nothing seems to be in the way...
 var _aside := 1.0 ## ...and the side to which it steps then
+var _point := Vector3.ZERO ## what a hand reaches for...
+var _point_left := 0.0 ## ...for so many seconds
+var _stroke := false ## and strokes it
+var _glide := Vector3.ZERO ## a small step or hop it makes by itself
+var _glide_left := 0.0
+var _pushed := -1 ## the direction in which the stick was pushed last on a wall
+var _slip := Vector3.ZERO ## stands on something that nobody can stand on: this way down...
+var _slid := Vector3.ZERO ## ...and until they are at the bottom it is remembered: no jump in between
+var _foot := Vector3.INF ## where they stood on real ground last: that way they slide back
+var _slip_at := Vector3.ZERO ## where the slide was a moment ago...
+var _slip_time := 0.0 ## ...and for how long it has not come any further
+var _firm := 0.0 ## seconds in which nothing is slippery: whoever can't slide off anywhere may jump away
 var _net_pos := Vector3.ZERO
 var _net_vel := Vector3.ZERO
 var _net_floor := true
@@ -123,6 +136,9 @@ func teleport(p: Vector3, new_safe := true) -> void:
 	_net_seen = false
 	platform_id = ""
 	cling = null
+	_slip = Vector3.ZERO
+	_slid = Vector3.ZERO
+	_foot = Vector3.INF
 	_leap = []
 	_over = -1.0
 	reset_physics_interpolation()
@@ -131,6 +147,58 @@ func teleport(p: Vector3, new_safe := true) -> void:
 func do_emote(n: String, time := 3.0) -> void:
 	emote = n
 	_emote_left = time
+
+
+## Which arm to use when looking along d: the one on the side of the camera, so that the big head never hides it. Two
+## who look at each other so use the arms that lie on the same side. Tells in which direction that side is.
+func _arm_for(d: Vector3) -> Vector3:
+	var right := Vector3(-d.z, 0, d.x).normalized()
+	avatar.arm.left = right.dot(Vector3(0.3, 0, 1)) < 0.0
+	return -right if avatar.arm.left else right
+
+
+## A hand reaches for a point. Whoever walks away from an animal stops stroking it.
+func reach_for(at: Vector3, time: float, stroke := false) -> void:
+	_arm_for(at - global_position)
+	_point = at
+	_point_left = time
+	_stroke = stroke
+
+
+## Steps toward a point until only `gap` metres are left, and looks at it.
+func step_to(at: Vector3, gap: float, time := 0.25) -> void:
+	var d := (at - global_position) * Vector3(1, 0, 1)
+	if not local or d.length() < 0.05:
+		return
+	facing = atan2(d.x, d.z)
+	_glide = d.normalized() * maxf(d.length() - gap, 0.0) / time
+	_glide_left = time
+
+
+## A high five: up and toward the friend, one arm stretched out to the friend's hand. Tells on which side of them they meet.
+func hop_to(mid: Vector3, gap: float) -> Vector3:
+	var out := _arm_for(mid - global_position)
+	reach_for(mid + out * 0.42 + Vector3(0, 1.95, 0), 0.46)
+	step_to(mid, gap, 0.2)
+	avatar.kick(3.0)
+	if local and is_on_floor():
+		velocity.y = 7.6
+	return out
+
+
+func _reach(delta: float) -> void:
+	_point_left -= delta
+	var busy := mount != null or cling != null or carrying != "" or holding != "" or aim_on or tool_on or down
+	if _stroke and (move.length() > 0.2 if local else Vector2(velocity.x, velocity.z).length() > 2.5):
+		_point_left = 0.0
+	var now := Time.get_ticks_msec() * 0.001
+	var look := Vector3(sin(facing), 0, cos(facing))
+	var right := Vector3(-look.z, 0, look.x)
+	if _point_left > 0.0:
+		avatar.arm.to = _point + (right * 0.16 * sin(now * 13.0) if _stroke else Vector3.ZERO)
+	elif hand_up:
+		avatar.arm.to = global_position + look * 0.35 + Vector3(0, 1.75, 0) + _arm_for(look) * (0.85 + 0.16 * sin(now * 9.0)) # beside the head
+	avatar.arm.k = move_toward(avatar.arm.k, 1.0 if (_point_left > 0.0 or hand_up) and not busy else 0.0, delta * 8.0)
 
 
 func set_gear(kind: String) -> void:
@@ -233,9 +301,16 @@ func _animate_aim(delta: float) -> void:
 
 ## The stick as one of four directions, or -1.
 func stick_dir() -> int:
-	if move.length() < 0.5:
+	if move.length() < (0.5 if _pushed < 0 else 0.42):
+		_pushed = -1
 		return -1
-	if absf(move.x) > absf(move.y):
+	var more: float = [0.68, 0.68, 1.47, 1.47, 1.0][_pushed] # a trembling thumb keeps the direction it has
+	_pushed = _four(absf(move.x) > absf(move.y) * more)
+	return _pushed
+
+
+func _four(side: bool) -> int:
+	if side:
 		return 0 if move.x > 0 else 1
 	return 2 if move.y < 0 else 3
 
@@ -269,6 +344,7 @@ func _on_wall(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_reach(delta)
 	if mount:
 		_carried = true
 		_on_wall(delta)
@@ -477,23 +553,28 @@ func _make_room(delta: float) -> void:
 
 func _simulate(delta: float) -> void:
 	var on_floor := is_on_floor()
-	_coyote = 0.11 if on_floor else _coyote - delta
+	_coyote = 0.0 if _slid != Vector3.ZERO else (0.11 if on_floor else _coyote - delta)
 	_buffer -= delta
 	var stuck := frozen or holding != "" or aim_on or tool_on or down or hurt_left > 1.35
 	var speed := CARRY_SPEED if carrying != "" else SPEED
 	var want := Vector3.ZERO
 	if not stuck:
 		want = Vector3(move.x, 0, move.y) * speed
+		if _glide_left > 0.0 and move.length() < 0.2:
+			want = _glide
 		var b: Boss = level.boss()
 		if b:
 			want += b.tug(who)
+	_glide_left -= delta
+	if _slip != Vector3.ZERO:
+		want = _slip * 3.4
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	flat = flat.move_toward(want, (48.0 if on_floor else 24.0) * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	velocity.y -= GRAVITY * delta * (1.0 if jump_held or velocity.y <= 0.0 else 1.9)
 	velocity.y = maxf(velocity.y, -26.0)
-	if _buffer > 0.0 and _coyote > 0.0 and not stuck:
+	if _buffer > 0.0 and _coyote > 0.0 and not stuck and _slid == Vector3.ZERO:
 		velocity.y = CARRY_JUMP if carrying != "" else JUMP
 		_coyote = 0.0
 		_buffer = 0.0
@@ -524,6 +605,23 @@ func _simulate(delta: float) -> void:
 					platform_id = c.get_meta("platform")
 	if platform_id == "" and level:
 		platform_id = level.basket_at(global_position)
+	_slip = _slips() if is_on_floor() and platform_id == "" and not down and _firm <= 0.0 else Vector3.ZERO
+	_firm -= delta
+	if is_on_floor() and _slip == Vector3.ZERO and _firm <= 0.0 and level and not level.over_floor(global_position):
+		_foot = global_position
+	if _slip != Vector3.ZERO:
+		_slid = _slip
+		_slip_time += delta
+		if global_position.distance_to(_slip_at) > 0.25:
+			_slip_at = global_position
+			_slip_time = 0.0
+		elif _slip_time > 0.5:
+			_slip = Vector3.ZERO
+			_slid = Vector3.ZERO
+			_slip_time = 0.0
+			_firm = 1.5
+	elif _slid != Vector3.ZERO and (platform_id != "" or level == null or not level.over_floor(global_position) or is_on_floor()):
+		_slid = Vector3.ZERO
 	_carried = _carried or platform_id != ""
 	if level and is_on_floor() and level.terrain.height(global_position.x, global_position.z) <= maxf(level.terrain.water_y, Terrain.FLOOR_Y): # on a bridge or a stepping stone
 		_carried = true
@@ -541,6 +639,35 @@ func _simulate(delta: float) -> void:
 			_safe_wait = 0.25
 		if global_position.y < level.fall_y(global_position):
 			fell.emit(who)
+
+
+## The way down from the top of a sign, a button or a machine, see Level._slippery. Zero on everything one may stand on.
+func _slips() -> Vector3:
+	var on: Node3D = null
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		for j in hit.get_collision_count():
+			if hit.get_normal(j).y > 0.7:
+				var c := hit.get_collider(j) as Node
+				if c == null or not c.has_meta("slip"):
+					return Vector3.ZERO
+				on = hit.get_collider_shape(j) as Node3D
+	if level == null or not level.over_floor(global_position):
+		return Vector3.ZERO
+	if on == null: # just over the edge nothing is reported any more, but they are still held to it
+		return _slid
+	var away := (global_position - on.global_position) * Vector3(1, 0, 1)
+	var home := (_foot - global_position) * Vector3(1, 0, 1) if _foot != Vector3.INF else Vector3.ZERO
+	if home.length() > 0.3 and home.length() < 6.0:
+		away = home
+	if _slid != Vector3.ZERO and away.dot(_slid) > 0.0: # it goes on the way it has begun
+		away = _slid
+	var first := away.normalized() if away.length() > 0.08 else -Vector3(sin(facing), 0, cos(facing))
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0]:
+		var d := first.rotated(Vector3.UP, turn * PI * 0.5)
+		if not test_move(global_transform.translated(Vector3(0, 0.06, 0)), d * 0.9):
+			return d
+	return first
 
 
 ## Exactly at the edge of a pillar the physics sometimes hold somebody fast: no way leads on or back. It still has all

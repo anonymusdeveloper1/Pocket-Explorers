@@ -411,7 +411,7 @@ class FlowerRings extends Machine:
 			var c := Props.who_color("orange" if side < 0 else "coral")
 			for i in 30:
 				var a := TAU * i / 30.0
-				b.append([Vector3(side * R / 2 + cos(a) * R, 0.12, -sin(a) * R), Vector3(0.62, 0.18, 0.62), c.darkened(0.15 + (i % 2) * 0.12)])
+				b.append([Vector3(side * R / 2 + cos(a) * R, 0.12 + (0.012 if side > 0 else 0.0) + (i % 2) * 0.005, -sin(a) * R), Vector3(0.62, 0.18, 0.62), c.darkened(0.15 + (i % 2) * 0.12)])
 			b.append([Vector3(side * (R / 2 + 0.9), 0.1, 0), Vector3(1.0, 0.2, 1.0), c])
 			# the finished picture, small, on a stone at the back
 		b.append([Vector3(0, 1.5, -5.6), Vector3(5.2, 3.0, 0.4), Props.GREY_D])

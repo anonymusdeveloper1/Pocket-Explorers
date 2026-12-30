@@ -35,6 +35,9 @@ func _ready() -> void:
 			var at := p.global_position
 			if not (p is Knob or p is GearStand or p is Lever or p is Weight or p is Slot or p is Machines.Scale or p is Board or p is Socket) or is_nan(lv.walk_height(at.x, at.z)) and at.y > 1.6 or p is Knob and (p as Knob).small:
 				continue
+			var under := lv.terrain.height(at.x, at.z)
+			if not (p is Knob and (p.get_parent() as Node3D) != lv) and p.get_parent() == lv and at.y > -20.0 and under < at.y - 0.5:
+				bad["%s stands on nothing at %s (layout %d)" % [id, at.snappedf(0.1), lv.world_seed]] = true
 			if id.begins_with("canal_v") or a[0] == "creek" and (id in ["w_latch", "w_decoy", "k1", "release", "b_raft", "h1", "h2"]):
 				continue # reached by raft, ferry or jump; the bots play those
 			if p.position.y < -20.0:

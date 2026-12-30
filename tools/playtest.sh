@@ -2,14 +2,15 @@
 # For each seed, two real game processes join over the network and must finish
 # Creek Crossing. Seeds run side by side on their own ports.
 # usage: tools/playtest.sh <world>:<seed> [<world>:<seed>...]  (a bare seed means creek)      SHOTS=<dir> opens windows and saves pictures
+# ARGS=--toys: both also pet the first animal together
 G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 T="$(cygpath -m "${TEMP:-/tmp}")"
 one() {
   local J=$1 P=$2 W=creek S=$1; case "$1" in *:*) W=${1%%:*}; S=${1##*:};; esac; local K="${W}_$S" C="$T/px_code_${W}_$S"; rm -f "$C"
   if [ -n "$SHOTS" ]; then V="--resolution 1280x720"; X="--shots $SHOTS"; else V="--headless"; X=""; fi
-  timeout ${LIMIT:-55} "$G" $V --path . -- --auto-host "$C" --fast --list-sounds --world $W --seed $S --port $P $X > "$T/px_host_$K.log" 2>&1 &
+  timeout ${LIMIT:-55} "$G" $V --path . -- --auto-host "$C" --fast --list-sounds --world $W --seed $S --port $P $ARGS $X > "$T/px_host_$K.log" 2>&1 &
   for i in $(seq 40); do [ -s "$C" ] && break; sleep 0.1; done
-  timeout ${LIMIT:-55} "$G" $V --path . -- --auto-guest "$C" --fast --list-sounds --world $W --seed $S --port $P $X > "$T/px_guest_$K.log" 2>&1
+  timeout ${LIMIT:-55} "$G" $V --path . -- --auto-guest "$C" --fast --list-sounds --world $W --seed $S --port $P $ARGS $X > "$T/px_guest_$K.log" 2>&1
   wait; rm -f "$C"
 }
 N=${BASE:-47800}; for s in "$@"; do one $s $N & N=$((N+10)); done; wait

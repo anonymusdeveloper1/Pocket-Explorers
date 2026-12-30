@@ -13,7 +13,7 @@ var source := Callable() ## for text that changes with the round
 func _ready() -> void:
 	reach = 2.6
 	var c := Props.GOLD if only == "" else Props.who_color(only)
-	add_child(Vox.node([[Vector3(-0.62, 0.55, 0), Vector3(0.16, 1.1, 0.16), Props.WOOD_D], [Vector3(0.62, 0.55, 0), Vector3(0.16, 1.1, 0.16), Props.WOOD_D], [Vector3(0, 1.25, 0), Vector3(1.75, 1.05, 0.16), Props.WOOD], [Vector3(0, 1.25, 0.07), Vector3(1.5, 0.82, 0.08), Color(1.0, 0.93, 0.78)], [Vector3(0, 1.84, 0), Vector3(1.9, 0.16, 0.26), c]], 0.03))
+	add_child(Vox.node([[Vector3(-0.62, 0.55, 0), Vector3(0.16, 1.1, 0.13), Props.WOOD_D], [Vector3(0.62, 0.55, 0), Vector3(0.16, 1.1, 0.13), Props.WOOD_D], [Vector3(0, 1.25, 0), Vector3(1.75, 1.05, 0.16), Props.WOOD], [Vector3(0, 1.25, 0.07), Vector3(1.5, 0.82, 0.08), Color(1.0, 0.93, 0.78)], [Vector3(0, 1.84, 0), Vector3(1.9, 0.16, 0.26), c]], 0.03))
 	var b := []
 	for i in 3:
 		b.append([Vector3(-0.1 + (i % 2) * 0.1, 1.45 - i * 0.2, 0.13), Vector3(0.95 - i * 0.14, 0.07, 0.03), c.darkened(0.25)])

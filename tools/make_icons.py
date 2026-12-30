@@ -823,6 +823,22 @@ def help():
 
 
 @icon
+def highfive():
+	s = body(stars(64, 40, 36, 19, 9, -90, 2), GOLD_L, "", 6)
+	a = turn(put(glove(ORANGE, ORANGE_D), -1, 30, 0.76), 24, 50, 78)
+	return s + a + '<g transform="translate(128 0) scale(-1 1)">%s</g>' % turn(put(glove(CORAL, CORAL_D), -1, 30, 0.76), 24, 50, 78)
+
+
+@icon
+def pet(): # a hand on the head of a small animal
+	s = body(el(19, 66, 15), WOOD, fill(el(19, 66, 6), "#ff9ea8"), 6) + body(el(101, 66, 15), WOOD, fill(el(101, 66, 6), "#ff9ea8"), 6)
+	s += body(rr(14, 56, 92, 65, 22), WOOD_L, low(106, WOOD), 7) + body(rr(44, 97, 32, 18, 8), CREAM, "", 5) + fill(rr(53, 97, 14, 8, 3), INK)
+	s += fill(rr(29, 80, 12, 18, 4), INK) + fill(rr(79, 80, 12, 18, 4), INK) + fill(rr(32, 83, 4, 5, 2), "#fff") + fill(rr(82, 83, 4, 5, 2), "#fff")
+	hand = fuse([(rr(26, 26, 56, 30, 12), CREAM), (rr(20, 40, 18, 27, 8), CREAM, low(58, CREAM_D)), (rr(38, 43, 18, 28, 8), CREAM, low(60, CREAM_D)), (rr(56, 40, 18, 27, 8), CREAM, low(58, CREAM_D))], ink(line((38, 50), (38, 60)), 5) + ink(line((56, 50), (56, 60)), 5))
+	return s + put(body(rr(34, 7, 40, 21, 5), TEAL, low(18, TEAL_D), 7) + hand, 12, 4, 0.88) + heart_(106, 26, 0.42, "#f5484c", "#c9293d")
+
+
+@icon
 def talk():
 	a = bubble_(6, 8, 78, 52, "l", ORANGE, low(46, ORANGE_D) + shine(line((20, 22), (32, 22)), 5), 14)
 	b = bubble_(42, 48, 80, 52, "r", CORAL, low(86, CORAL_D), 14)

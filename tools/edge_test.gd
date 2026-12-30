@@ -6,6 +6,7 @@ extends Node
 ## godot --headless --path . res://tools/edge_test.tscn [-- world ... --list --map <folder> --open]
 ## --open is the control run: it takes the walls round the map away, and the test must find ways out.
 ## --seeds 3,7,11 looks at these layouts; without it at one.
+## --high also lists what one can stand on top of, more than a step above the floor around it.
 ## --walk 150 (with --fixed-fps 60): a real explorer runs and jumps at the edge so many times, from chance places.
 
 const STEP := 0.5
@@ -92,7 +93,7 @@ func _floors(c: Vector2i) -> Array:
 		var h := space.intersect_ray(ray)
 		if h.is_empty():
 			break
-		if h.normal.y > 0.7 and _free(Vector3(m.x, h.position.y + 0.02, m.y)):
+		if h.normal.y > 0.7 and not ((h.collider as Node).has_meta("slip") and lv.over_floor(h.position)) and _free(Vector3(m.x, h.position.y + 0.02, m.y)):
 			out.append(snappedf(h.position.y, 0.01))
 		y = h.position.y - 0.06
 	floors[c] = out
@@ -225,8 +226,46 @@ func _check(w: String, a: Array) -> void:
 					break
 			var from: Variant = seen[first][1]
 			print("       %4d places, %4d traps, x %.0f..%.0f  z %.0f..%.0f  y %.1f..%.1f   first at %s from %s" % [g.size(), tr, lo.x, hi.x, lo.z, hi.z, lo.y, hi.y, (seen[first][0] as Vector3).snappedf(0.1), (seen[from][0] as Vector3).snappedf(0.1) if from != null else "a start"])
+	if a.has("--high"):
+		_high(seen)
 	if a.has("--map"):
 		_map(a[a.find("--map") + 1] + "/edge_%s.png" % w, seen, ins, can)
+
+
+## Tops of things: how high, on what, and how much room there is.
+func _high(seen: Dictionary) -> void:
+	var by := {}
+	for k: Vector3i in seen:
+		var at: Vector3 = seen[k][0]
+		var y := NAN
+		for d: Vector2 in [Vector2.ZERO, Vector2(1.0, 0), Vector2(-1.0, 0), Vector2(0, 1.0), Vector2(0, -1.0)]:
+			var h := lv.walk_height(at.x + d.x, at.z + d.y)
+			if not is_nan(h) and h <= at.y + 0.1:
+				y = h if is_nan(y) else maxf(y, h)
+		if is_nan(y) or at.y - y < 0.75:
+			continue
+		ray.from = at + Vector3(0, 0.3, 0)
+		ray.to = at - Vector3(0, 0.4, 0)
+		var hit := space.intersect_ray(ray)
+		var what := "?"
+		var n: Node = hit.collider if not hit.is_empty() else null
+		if n:
+			what = str(n.name)
+			while n and n != lv:
+				if n is Part:
+					what = "%s(%s)" % [n.id, (n.get_script() as GDScript).get_global_name()]
+					break
+				n = n.get_parent()
+		if n == null or n == lv:
+			what += " near %d,%d" % [roundi(at.x / 4.0) * 4, roundi(at.z / 4.0) * 4]
+		if not by.has(what):
+			by[what] = [0, at.y - y, at, seen[k][1]]
+		by[what][0] += 1
+		if at.y - y > by[what][1]:
+			by[what][1] = at.y - y
+			by[what][2] = at
+	for what: String in by:
+		print("       HIGH %3d places, %.1f m up on %s at %s" % [by[what][0], by[what][1], what, (by[what][2] as Vector3).snappedf(0.1)])
 
 
 func _inside(at: Vector3) -> bool:

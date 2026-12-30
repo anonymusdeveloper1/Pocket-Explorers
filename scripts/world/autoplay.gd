@@ -29,6 +29,8 @@ func mate() -> Player: return level.players[level.other(who)]
 func _ready() -> void:
 	while not level.started:
 		await get_tree().physics_frame
+	if not _args.has("--idle") and not _args.has("--at-boss"):
+		await _greet()
 	await _play()
 
 
@@ -47,6 +49,39 @@ func tick() -> void:
 	await get_tree().physics_frame
 	while get_tree().paused: # while the game waits for a friend, so does the bot
 		await get_tree().physics_frame
+	var wait := 0.3
+	while level.five and level.five.asks(who) and level.usable(who) == null and level.sign_near == "": # the friend holds up a hand
+		me().move = Vector2.ZERO
+		wait -= get_physics_process_delta_time()
+		if wait <= 0.0:
+			wait = 0.6
+			level.press_use(true)
+			level.press_use(false)
+		await get_tree().physics_frame
+
+
+## Both clap hands at the start. With --toys they pet the first animal as well, and it has to turn its somersault.
+func _greet() -> void:
+	if level.five == null or level.clock > 5.0 or not level.linked() and level.ai == "":
+		return
+	if who == "orange":
+		await nap(0.4)
+		if level.toy(who) == level.five and level.usable(who) == null:
+			level.press_use(true)
+			level.press_use(false)
+	if not _args.has("--toys"):
+		return
+	await until(func(): return level.five.state.n > 0, "the high five", 12.0)
+	var a := level.pals[0]
+	await until(func(): return a.state.has("at"), "an animal", 5.0)
+	var p := a.global_position
+	await go(p.x + (0.0 if who == "orange" else 1.0), p.z + (1.05 if who == "orange" else 0.35), 0.3)
+	await until(func(): return level.toy(who) == a and level.use_label(who) == "PET", "PET", 6.0)
+	level.press_use(true)
+	level.press_use(false)
+	await until(func(): return a.state.get("both", 0) > 0, "the somersault", 9.0)
+	say("TOYS ok: %d claps, petted %d times, somersaults %d" % [level.five.state.n, a.state.n, a.state.both])
+	await nap(0.8)
 
 
 func until(test: Callable, what: String, limit := 60.0) -> void:

@@ -48,6 +48,7 @@ what is untested.
 | add a climbing challenge or a tool | `scripts/world/ascent.gd`, `scripts/world/cliff.gd`, `scripts/puzzle/crag.gd`, `scripts/player/gear.gd` |
 | add a puzzle type | `scripts/logic/logic.gd`, `scripts/puzzle/machine.gd`, `scripts/puzzle/machines2.gd` |
 | change the AI companion | `scripts/world/companion.gd` |
+| change what is only for fun (high five, animals to pet) | `scripts/puzzle/high_five.gd`, `scripts/puzzle/pal.gd`, `toy` in `scripts/world/level.gd` |
 | change networking | `scripts/net/net.gd`, `scripts/net/room_code.gd` |
 | change sounds | `tools/make_audio.py`, `scripts/fx/sfx.gd` |
 

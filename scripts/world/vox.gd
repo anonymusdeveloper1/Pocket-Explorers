@@ -9,6 +9,7 @@ const LAYER := {"grass": 0, "leaf": 1, "moss": 2, "snow": 3, "sand": 4, "slabs":
 
 const FOLIAGE := preload("res://shaders/foliage.gdshader")
 const SHARE := 1.25 ## so much light the weaker parts of a glowing colour get, see `shine`
+const EVEN := 0.0009 ## every box is a hair larger than the one before it: two faces in the same plane would flicker
 const BELOW := 16 ## the side of a box that lies on something; the others are 1 left, 2 right, 4 behind, 8 in front, 32 above
 
 static var _made := {} # what `mesh` has built, as long as somebody uses it
@@ -108,7 +109,7 @@ static func mesh(boxes: Array, bevel := 0.035, material: Material = null) -> Arr
 		var stands := absf(low - foot) < 0.02 and foot > -0.06 # what hangs or turns has no foot
 		buf.dark = b[5] if b.size() > 5 else 1.0
 		buf.skip = b[6] if b.size() > 6 else 0
-		buf.box(b[0], size, b[2], stuff, glows, stands and size.y > 0.12, minf(bevel, least * 0.3), (i * 37 + int(size.x * 90.0)) & 255)
+		buf.box(b[0], size + Vector3.ONE * EVEN * (i % 11), b[2], stuff, glows, stands and size.y > 0.12, minf(bevel, least * 0.3), (i * 37 + int(size.x * 90.0)) & 255)
 	var out := ArrayMesh.new()
 	if buf.v.size() > 0:
 		buf.commit(out, material if material else solid())
