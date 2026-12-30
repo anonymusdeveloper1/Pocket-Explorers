@@ -1,6 +1,6 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.8.1 (30 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.9.0 (30 December 2026): what exists, why it is the way it
 is, how well it is tested, and what is still open. It is written for the owner of the game: "you" means the owner.
 
 ## At a glance
@@ -78,6 +78,13 @@ is, how well it is tested, and what is still open. It is written for the owner o
    gears that ran through each other, crystals in the golem's blocks, a bird that flew through the rock, and mirrors in Lighthouse
    Cove whose numbers stood on the wrong mirror.
 
+12. **0.9: nobody is left behind.** You wanted a lost friend to be waited for instead of being sent to the menu, both to see what each of
+   you has won, and the friend to see what the owner picks and to wish for something. Before, a game ended 45 seconds after the line
+   broke, and the friend's phone was back on the first screen at once. Now both games stand still for as long as it takes and
+   find each other by themselves. Even when a phone has closed the game, it goes on from the same place. The challenge book
+   is open on both phones: the owner picks, the friend sees every picture and the finger, and can hang a wish in a bubble. A phone
+   with 0.9.0 can't play together with an older one.
+
 ## Decisions worth remembering
 
 | Decision | Why |
@@ -96,6 +103,8 @@ is, how well it is tested, and what is still open. It is written for the owner o
 | Boss bodies move by springs, not by recorded animations | You found the first eagle stiff. This way every joint swings after, and it costs no Meshy credits |
 | One climbs, one helps from afar, then you swap | You wanted to see each other from another side. The balloon makes that possible at any height |
 | Climbing is free, but the rock decides | You didn't like the steps from block to block. Rough and smooth rock keep the puzzle solvable and checkable |
+| A lost friend is waited for without a limit | You wanted it. Whoever doesn't want to wait can go on with the AI |
+| Only the owner picks, the friend wishes | You wanted it that way. The friend's phone has no button to start anything |
 | No climbing alone | Each layout was tried without Orange's tool and without Coral's, and must then be impossible |
 | The AI plays its own part and waits | You asked for it. Until 0.5.0 it only followed orders. It still never makes your moves, so a puzzle is never solved without you |
 
@@ -147,6 +156,13 @@ is, how well it is tested, and what is still open. It is written for the owner o
 - The controls were measured with a finger that is late and trembles like a real one: the camera is less than a tenth of a second
   behind it, before it was half a second. Nobody has felt them on a real phone yet.
 - The app of 0.8.1 ran on the virtual phone: first start, a game with the AI, and the camera turned by touch.
+- For 0.9.0 the host's app was closed and opened again in the middle of a puzzle and in the middle of the fight, in all thirteen
+  worlds, and both could always go on and win; with Eagle Cliff only before its fight. The same with the friend's app in three worlds,
+  with either phone asleep, and after a friend had been away for a minute. All worlds were played to the end again, on two phones and
+  with the AI. Two phones picked a challenge together with real taps: the friend sees everything, wishes, and can't start anything.
+- The app of 0.9.0 ran on the virtual phone as the owner, with this PC as the friend. The phone was put away for 12 seconds, and the
+  app was closed by Android and opened again: both times both went on from the same place. As the friend it could not be tried
+  there, the network of the virtual phone doesn't allow it. On two real phones nobody has tried it yet.
 - Every button, lever and sign that can be walked to was in reach on all layouts tried.
 - Ten AI reviewers who had not built it went through 0.7: menus, hints, help pictures, map edges, camera, blocks and whole games. They
   found about 65 faults, others checked most of them again, and all real ones were repaired.
@@ -171,6 +187,7 @@ the player waiting for each other because each had a different solution in mind.
 | **Never measured on a phone** | How smooth it runs there since 0.7. If a phone is too slow, the game draws the world coarser by itself. That worked on the slow virtual phone |
 | **Nobody new has tried it** | Whether somebody who has never seen the game, or a child who can't read, understands the tutorial, the menus and the hints, only they can show |
 | **Memory** | Version 0.1 used about 1 GB on the S24. The pictures of 0.7 take about 30 MB more. That may be too much for cheaper phones |
+| **An owner who never comes back** | The friend can wait or leave, but not go on with the AI, because the game runs on the owner's phone |
 | **Difficulty and length** | The times shown in the game are estimates from before the bosses, which add a few minutes. Only real players can tell |
 | **Sound** | Checked for loudness, gaps and seams, but never listened to by the one who made it |
 | **Four climbing worlds still have the old climbing** | Frozen Falls, Clockwork Tower, Elder Tree and Sleeping Giant follow when you like Eagle Cliff |

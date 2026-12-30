@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.8.1.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.9.0.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -38,8 +38,7 @@ Instead the six-digit code contains the last byte of the host's address (`script
 3. The host answers `PXR|code|status|port`. The status is `OK`, `FULL` or `VERSION`.
 4. The guest connects with ENet (UDP 47719, or the next free port if another room runs on the same device).
 
-`Net.VERSION` must be raised whenever two versions could no longer play together. The room is kept for
-45 seconds for a rejoin.
+`Net.VERSION` must be raised whenever two versions could no longer play together.
 
 **A slow phone is not a lost phone** (`Net.be_patient`). A phone says nothing while it builds a challenge. So in the
 lobby and while loading, a phone may be silent for 20 seconds before the other one gives it up. Once both have played
@@ -57,9 +56,43 @@ joins again from the same address gets in at once, also while the host still wai
 - **Joining late:** `Level._begin` sends all states, the stage, the clock and safe positions.
 - **Same layout on both phones:** the host sends one seed; everything else follows from it.
 - **Swapping explorers** in the camp: when both have chosen, CHANGE swaps them at once (`Net.swap`, the host does it for both).
-- **Leaving:** a host who closes the room says goodbye first (`Net._farewell`; the line stays open 0.3 seconds longer for it), and the
-  friend reads "Room closed". When the line breaks without that word, perhaps the phone was only asleep for a moment: then
-  the friend sees COME BACK, which joins the same room again.
+- **Leaving:** whoever leaves on purpose says goodbye first (`Net._farewell`, `Net._goodbye`; the line stays open 0.3 seconds longer
+  for it), and the friend reads "Room closed", or the explorer is free again. Without that word the line is only broken, see below.
+
+## When one of them is gone
+
+Nobody is ever sent to the menu because a line broke. There is no time limit.
+
+| Who is gone | What happens |
+|---|---|
+| The guest | `friend_lost`: the host's level stands still (`main._on_friend_lost`). The friend's explorer belongs to `Net.AWAY` until they are back, also in the camp |
+| The host | `line_lost`: the guest's level stands still too, and `Net._seek` looks for the room with the same code by itself, first at the last address, then everywhere as when joining, until it is there or the player presses LEAVE |
+| The app itself, on either phone | `SavedGame` (`user://game.dat`): the host writes the whole level down whenever something in it has changed, and when the phone puts the app away; the guest only the code. At the next start `main._offer_to_go_on` asks. The host opens the same room again (`Net.reopen`) and puts everything back (`Level.restore`), the guest looks for it (`Net.come_back`) |
+
+As soon as the guest is in again, the host sends `_launch`, the guest builds the level anew, and `Level._begin` puts everything in its
+place. Until then the host shows "Your friend is back!" and stands still (`main._wait_window`, `WaitCard`). A kept game is thrown away
+when the challenge is won, when somebody goes to the camp or leaves, after a day, and by another version, because that could build
+another level. Games with the AI are not kept.
+
+- Everything a puzzle knows has to stand in the `state` of its part. What only the host remembers in a variable is lost when the app
+  is closed. That is fine for clocks and small pauses. A fight begins again (`Pack.again`).
+- A phone that was put away may have lost its sockets without a word: when it wakes up, the host opens them anew (`Net.renew`).
+- A phone that slept while both played notices it by the gap between two pictures and asks at once whether the friend is still there.
+
+## Picking a challenge together
+
+`ChallengeBook` has a `role`: "owner", "friend", or "" alone and with the AI. The room (`Net.lobby`) says what both have to know, and
+`ChallengeBook.sync` shows it; it can be called at any time.
+
+| In `Net.lobby` | |
+|---|---|
+| `done` | what each of the two phones has won (`Settings.finished`), sent when joining and whenever something is won. `Net.done_by(who)` |
+| `book`, `page` | the owner has the book open, and looks at this challenge and this picture of it |
+| `eyes` | what the friend looks at on its own, "" while it follows the owner |
+| `wish` | what the friend would like to play |
+
+The owner's finger is sent as a place on the big picture or in the row, not on the screen, because every phone is as wide as it is
+and has scrolled the row somewhere else (`Net.show_finger`). Only the host can set `world`; a friend's phone has no PLAY.
 
 ## A challenge
 
@@ -443,7 +476,7 @@ for the boss. Take them again with `tools/photos.sh [world ...]` after changing 
 `tools/boss_rules/<world>.gd` says from where the boss is seen. The row below and the round pictures use the copies in
 `photos/small`: a big one takes 3 MB of memory, so only the one that shows and the next one are loaded. `pics` in `WORLDS`
 says what a challenge is about; `"bridge|hold"` means the photographed thing if there is one, else the symbol.
-`Settings.finished` remembers what was won.
+`Settings.finished` remembers what was won. How two look at it together: "Picking a challenge together" above.
 
 ## What is on the screen while playing (since 0.7)
 
@@ -572,6 +605,8 @@ to start that the test gives up; then fewer at a time tell the truth.
 | `tools/ai_test.sh grove:orange:7` | a bot plays you and does only its own part; the companion must do the rest unasked |
 | `tools/rejoin_test.sh` | a friend drops out mid-game and comes back with the same code |
 | `py tools/freeze_test.py` | one phone freezes or dies, in the lobby, while loading and in play: who stays linked? |
+| `py tools/away_test.py [mine:host:closed:s1 ...]` | a phone is put away, or its app is closed and opened again, in the middle of a challenge or of a boss fight: the other one waits, and both win from where they were |
+| `tools/together_test.sh` | two phones in the camp, with real taps: the friend sees what the owner looks at, wishes but can't pick, both see who has won what, and a broken line heals by itself |
 | `tools/takeover_test.sh` | a friend replaces the AI during a game, leaves, and the AI steps in |
 | `tools/camp_test.sh [world]` | back to camp and into another game |
 | `tools/replay_test.sh [world] [port] [times]` | AGAIN many times in a row: everybody starts at the beginning |
@@ -611,6 +646,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/overlap_test.tscn -- creek 7               # things that stick in each other, flicker, hover or are sunk
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
+"$G" --headless --path . res://tools/keep_test.tscn                              # the app was closed in the middle: what is kept, offered and put back
 "$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
 "$G" --headless --fixed-fps 60 --path . res://tools/tutorial_test.tscn           # the tutorial with nothing but fingers: well, badly, only copying the hand, skipped in every lesson, and again from the settings
 "$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first
@@ -653,6 +689,15 @@ world: wall or puzzle, round, and number of moves already made.
 they prove that a level can be finished, not that it is fun or how long it takes people.
 
 After adding a script with a new `class_name`, run `"$G" --headless --path . --import` once.
+
+**A virtual phone and this PC in one room.** Its own Wi-Fi leads nowhere, so switch that off and open two ports; then the phone can be
+the host and the PC the guest:
+
+```bash
+adb -s emulator-5580 shell svc wifi disable
+adb -s emulator-5580 emu redir add udp:47719:47719 && adb -s emulator-5580 emu redir add udp:47720:47720
+"$G" --headless --path . -- --auto-guest <code> --host-ip 127.0.0.1 --stay --patient --watch PC
+```
 
 ## Building
 

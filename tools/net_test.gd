@@ -26,7 +26,7 @@ func _ready() -> void:
 		f.close()
 		print("HOST code=", Net.code)
 		Net.friend_connected.connect(func(): print("HOST friend joined at ", snappedf(t, 0.01)); Net.toggle_claim("orange"))
-		Net.friend_lost.connect(func(r): print("HOST friend lost rejoin=", r))
+		Net.friend_lost.connect(func(): print("HOST friend lost"))
 		Net.launch.connect(func(w, s): print("HOST launch ", w, " ", s))
 	else:
 		Net.join_failed.connect(func(r): print("GUEST failed: ", r); step += 1)

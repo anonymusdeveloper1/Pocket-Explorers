@@ -39,7 +39,7 @@ func _ready() -> void:
 	check("back in the pause goes on", not get_tree().paused and main.overlay == null)
 	main.hud.controls._stick_id = 0
 	main.hud.controls._gear_id = 1
-	main._on_friend_lost(true)
+	main._on_friend_lost()
 	check("a friend drops out: the thumbs are let go", main.hud.controls._stick_id == -1 and main.hud.controls._gear_id == -1)
 	back()
 	check("back doesn't lead around the choice", get_tree().paused and "GO ON WITH AI" in buttons(), str(buttons()))
@@ -57,13 +57,19 @@ func _ready() -> void:
 	Net.lobby.peers = 1
 	Net.lobby.claims = {"orange": 1, "coral": -1}
 	Net.in_game = true
-	Net._grace_left = 45.0
-	main._on_friend_lost(true)
+	main._on_friend_lost()
 	await wait(0.2)
 	check("a friend leaves after the end: the result stays", not get_tree().paused and "CAMP" in buttons(), str(buttons()))
 	check("alone there is no new game", not "AGAIN" in buttons() and not Net.in_game)
+	Net.lobby.peers = 2
+	Net.lobby.claims.coral = 99
+	main._on_friend()
+	await wait(0.2)
+	check("the friend is back while the result still shows: a new game is possible again", "AGAIN" in buttons() and "NEXT CHALLENGE" in buttons(), str(buttons()))
+	Net.lobby.peers = 1
+	Net.lobby.claims.coral = Net.AWAY
 	main._to_camp()
-	check("and the way to the camp works", main.where == "lobby" and main.level == null and not Net.lobby.claims.has("coral"), str(Net.lobby.claims))
+	check("and the way to the camp works, where a lost friend's explorer is free again", main.where == "lobby" and main.level == null and Net.owner_of("coral") == 0, str(Net.lobby.claims))
 	print("LEAVE-TEST ", "ok" if bad == 0 else "%d BAD" % bad)
 	get_tree().paused = false
 	get_tree().quit(1 if bad else 0)

@@ -5,6 +5,7 @@ extends Node
 ## must finish the level using only the synced state they can see.
 
 signal shot(label: String)
+signal never ## what a bot waits for whose level has been taken away
 
 var level: Level
 var who := ""
@@ -46,7 +47,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func tick() -> void:
-	await get_tree().physics_frame
+	if is_inside_tree():
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		await never
 	while get_tree().paused: # while the game waits for a friend, so does the bot
 		await get_tree().physics_frame
 	var wait := 0.3
@@ -186,7 +190,11 @@ func let_go() -> void:
 func side() -> float: return 0.7 if who == "orange" else -0.7
 func mine(i: int) -> bool: return (i % 2 == 0) == (who == "orange")
 func pos(id: String) -> Vector3: return level.parts[id].global_position
-func nap(t: float) -> void: await get_tree().create_timer(t).timeout
+func nap(t: float) -> void:
+	if is_inside_tree():
+		await get_tree().create_timer(t).timeout
+	if not is_inside_tree():
+		await never
 
 
 ## Push the button `id`, standing in front of it.
@@ -400,13 +408,14 @@ func boss() -> void:
 	var k: Pack = level.parts.pack_boss
 	if not k.state.on and not level.parts.has("gate_boss"): # it comes to where the puzzle was
 		var at: Vector3 = k.start_at[0 if who == "orange" else 1]
-		if not k.area.has_point(Vector2(me().global_position.x, me().global_position.z)):
+		if not k.area.grow(-0.5).has_point(Vector2(me().global_position.x, me().global_position.z)):
 			await go(at.x, at.z, 0.5)
 	elif not k.state.on: # whoever comes back in the middle is already inside
 		var g := pos("gate_boss")
-		await until(func(): return level.parts.gate_boss.state.open, "the door to the boss")
-		await go(g.x - 1.8, g.z + side(), 0.4)
-		await go(g.x + 3.2, g.z + side(), 0.4)
+		await until(func(): return level.parts.gate_boss.state.open or k.state.on, "the door to the boss")
+		if not k.state.on: # else it is in there already
+			await go(g.x - 1.8, g.z + side(), 0.4)
+			await go(g.x + 3.2, g.z + side(), 0.4)
 	await until(func(): return k.state.on, "the boss wakes up", 40.0)
 	say("the boss wakes up")
 	_shot_in(1.6, "boss_enter")
@@ -513,21 +522,24 @@ func _play() -> void:
 # --- Eagle Cliff: free climbing and the balloon -------------------------------------------
 
 func _free_cliff() -> void:
-	var stand: Part = level.parts["tool_" + who]
-	await go(stand.global_position.x + 1.2, stand.global_position.z, 0.35)
-	await use(stand.id)
-	await until(func(): return me().gear != "" and mate().gear != "", "both tools", 20.0)
-	await _sections(0)
-	await go(20.6, -11.4, 0.6)
-	await pass_gate(0, -12.0)
-	_shot_in(9.0, "machine1")
-	await go(33.4 + side() * 2.0, -8.4, 0.5)
-	await _fight()
-	await go(34.4 + side() * 2.0, -8.4, 0.5)
-	await machine("puzzle", func(m): return "puzzle_%d" % m)
-	await go(46.6, -7.4, 0.6)
-	await go(49.0, -11.6, 0.6)
-	await pass_gate(1, -12.0)
+	if level.stage < 1:
+		if me().gear == "":
+			var stand: Part = level.parts["tool_" + who]
+			await go(stand.global_position.x + 1.2, stand.global_position.z, 0.35)
+			await use(stand.id)
+		await until(func(): return me().gear != "" and mate().gear != "", "both tools", 20.0)
+		await _sections(0)
+		await go(20.6, -11.4, 0.6)
+		await pass_gate(0, -12.0)
+	if level.stage < 2:
+		_shot_in(9.0, "machine1")
+		await go(33.4 + side() * 2.0, -8.4, 0.5)
+		await _fight()
+		await go(34.4 + side() * 2.0, -8.4, 0.5)
+		await machine("puzzle", func(m): return "puzzle_%d" % m)
+		await go(46.6, -7.4, 0.6)
+		await go(49.0, -11.6, 0.6)
+		await pass_gate(1, -12.0)
 	await _sections(2)
 	await go(62.0 + side() * 2.0, -25.6, 0.6)
 	await _fight("pack_boss")
@@ -751,21 +763,24 @@ func aim_at(id: String) -> void:
 # --- The climbing worlds ----------------------------------------------------------------
 
 func _ascent() -> void:
-	var stand: Part = level.parts["tool_" + who]
-	await go(stand.global_position.x + 1.2, stand.global_position.z, 0.35)
-	await use(stand.id)
-	await until(func(): return me().gear != "", "tool in hand", 6.0)
-	await nap(0.6)
-	shot.emit("tool")
-	await _climb("wall_a")
-	await go(20.6, -11.4, 0.6)
-	await pass_gate(0, -12.0)
-	_shot_in(9.0, "machine1")
-	await go(30.4, -5.6 + side() * 0.5, 0.5)
-	await machine("puzzle", func(m): return "puzzle_%d" % m)
-	await go(46.6, -5.4, 0.6)
-	await go(49.0, -11.6, 0.6)
-	await pass_gate(1, -12.0)
+	if level.stage < 1:
+		if me().gear == "":
+			var stand: Part = level.parts["tool_" + who]
+			await go(stand.global_position.x + 1.2, stand.global_position.z, 0.35)
+			await use(stand.id)
+		await until(func(): return me().gear != "", "tool in hand", 6.0)
+		await nap(0.6)
+		shot.emit("tool")
+		await _climb("wall_a")
+		await go(20.6, -11.4, 0.6)
+		await pass_gate(0, -12.0)
+	if level.stage < 2:
+		_shot_in(9.0, "machine1")
+		await go(30.4, -5.6 + side() * 0.5, 0.5)
+		await machine("puzzle", func(m): return "puzzle_%d" % m)
+		await go(46.6, -5.4, 0.6)
+		await go(49.0, -11.6, 0.6)
+		await pass_gate(1, -12.0)
 	await _climb("wall_b")
 	await go(70.0, -25.6, 0.6)
 	await finale(-26.0)
@@ -774,10 +789,13 @@ func _ascent() -> void:
 ## Up a wall with the friend, one move at a time and through the real controls.
 func _climb(id: String) -> void:
 	var w: Crag = level.parts[id]
-	var at := w.to_global(w.spot(0, w.cell(who)))
-	await go(at.x, at.z + 1.6, 0.4)
-	await go(at.x, at.z + 0.2, 0.35)
-	await use(id)
+	if w.solved():
+		return
+	if me().mount != w:
+		var at := w.to_global(w.spot(0, w.cell(who)))
+		await go(at.x, at.z + 1.6, 0.4)
+		await go(at.x, at.z + 0.2, 0.35)
+		await use(id)
 	await until(func(): return me().mount == w, "on the wall", 6.0)
 	if ai():
 		await until(func(): return w.on("orange") and w.on("coral"), "companion on the wall", 30.0)
@@ -879,69 +897,78 @@ func _shot_in(t: float, label: String) -> void:
 
 
 func _grove() -> void:
-	await go(7.0, 0.4, 0.5)
-	_shot_in(9.0, "machine0")
-	await machine("lights", func(m): return "lights_t%d" % m)
-	await go(23.4, 0.4, 0.5)
-	await pass_gate(0)
-	for id: String in ["stones_a", "stones_b"]:
-		var f: Machines2.StoneField = level.parts[id]
-		var w: int = f.f().cfg.w
-		var row := 1 if who == "orange" else 2
-		if ai() or who == "coral":
-			await nap(0.5)
-		var way := f.f().way(row * w, func(m): return m % w == w - 1)
-		if way.is_empty():
-			way = f.f().way(0, func(m): return m % w == w - 1)
-		await go(f.global_position.x - 0.7, f.to_global(f.at(way[0])).z, 0.4)
-		for m: int in way:
-			var p := f.to_global(f.at(m))
-			await go(p.x, p.z, 0.35)
-			await nap(0.25)
-			if m == way[way.size() / 2]:
-				shot.emit("machine1" if id == "stones_b" else "stones")
-		await go(f.global_position.x + w * 2.0 + 1.2, me().global_position.z, 0.4)
-	await pass_gate(1)
-	await go(74.0, 5.4, 0.5)
-	_shot_in(7.0, "machine2")
-	await machine("rings", func(m): return "rings_%d" % m)
+	if level.stage < 1:
+		await go(7.0, 0.4, 0.5)
+		_shot_in(9.0, "machine0")
+		await machine("lights", func(m): return "lights_t%d" % m)
+		await go(23.4, 0.4, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		for id: String in ["stones_a", "stones_b"]:
+			var f: Machines2.StoneField = level.parts[id]
+			var w: int = f.f().cfg.w
+			var row := 1 if who == "orange" else 2
+			if ai() or who == "coral":
+				await nap(0.5)
+			var way := f.f().way(row * w, func(m): return m % w == w - 1)
+			if way.is_empty():
+				way = f.f().way(0, func(m): return m % w == w - 1)
+			await go(f.global_position.x - 0.7, f.to_global(f.at(way[0])).z, 0.4)
+			for m: int in way:
+				var p := f.to_global(f.at(m))
+				await go(p.x, p.z, 0.35)
+				await nap(0.25)
+				if m == way[way.size() / 2]:
+					shot.emit("machine1" if id == "stones_b" else "stones")
+			await go(f.global_position.x + w * 2.0 + 1.2, me().global_position.z, 0.4)
+		await pass_gate(1)
+	if not level.puzzle_done(2): # else the boss is there already
+		await go(74.0, 5.4, 0.5)
+		_shot_in(7.0, "machine2")
+		await machine("rings", func(m): return "rings_%d" % m)
 	await finale()
 
 
 func _mine() -> void:
-	await go(8.0, 4.2, 0.5)
-	_shot_in(8.0, "machine0")
-	var g: Machine = level.parts.golem
-	await machine("golem", func(m): return "golem_run" if m == g.logic().cfg.n else "golem_%d" % m)
-	await go(23.6, 4.6, 0.5)
-	await go(24.4, 0.6, 0.5)
-	await pass_gate(0)
-	await go(35.0, 0.4, 0.5)
-	_shot_in(14.0, "machine1")
-	await machine("picture", func(m): return "picture_t%d" % m)
-	await go(51.6, 0.4, 0.5)
-	await pass_gate(1)
-	await go(63.4, 0.4, 0.5)
-	_shot_in(14.0, "machine2")
-	await machine("yard", func(m): return "yard_t%d" % m)
-	await go(78.6, 0.4, 0.5)
+	if level.stage < 1:
+		await go(8.0, 4.2, 0.5)
+		_shot_in(8.0, "machine0")
+		var g: Machine = level.parts.golem
+		await machine("golem", func(m): return "golem_run" if m == g.logic().cfg.n else "golem_%d" % m)
+		await go(23.6, 4.6, 0.5)
+		await go(24.4, 0.6, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		await go(35.0, 0.4, 0.5)
+		_shot_in(14.0, "machine1")
+		await machine("picture", func(m): return "picture_t%d" % m)
+		await go(51.6, 0.4, 0.5)
+		await pass_gate(1)
+	if not level.puzzle_done(2): # else the boss is there already
+		await go(63.4, 0.4, 0.5)
+		_shot_in(14.0, "machine2")
+		await machine("yard", func(m): return "yard_t%d" % m)
+		await go(78.6, 0.4, 0.5)
 	await finale()
 
 
 func _observatory() -> void:
-	await go(5.6, 0.4, 0.5)
-	_shot_in(9.0, "machine0")
-	await machine("stars", func(m): return "stars_t%d" % m)
-	await go(24.8, 0.4, 0.5)
-	await pass_gate(0)
-	await go(35.0, 2.6, 0.5)
-	_shot_in(7.0, "machine1")
-	await machine("discs", func(m): return "discs_%d" % m)
-	await go(54.6, 3.4, 0.5)
-	await pass_gate(1)
-	await go(64.4, 0.4, 0.5)
-	_shot_in(16.0, "machine2")
-	await machine("grid", func(m): return "grid_t%d" % m)
+	if level.stage < 1:
+		await go(5.6, 0.4, 0.5)
+		_shot_in(9.0, "machine0")
+		await machine("stars", func(m): return "stars_t%d" % m)
+		await go(24.8, 0.4, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		await go(35.0, 2.6, 0.5)
+		_shot_in(7.0, "machine1")
+		await machine("discs", func(m): return "discs_%d" % m)
+		await go(54.6, 3.4, 0.5)
+		await pass_gate(1)
+	if not level.puzzle_done(2): # else the boss is there already
+		await go(64.4, 0.4, 0.5)
+		_shot_in(16.0, "machine2")
+		await machine("grid", func(m): return "grid_t%d" % m)
 	await finale()
 
 
@@ -963,56 +990,64 @@ func _place(id: String, at: Vector3) -> void:
 
 func _switchworks() -> void:
 	var l := level as Switchworks
-	if shares():
-		await _loads(func(_id): await go(13.0, 3.0, 0.4) if me().carrying == "" else await go(13.0, -1.2, 0.4))
-		await go(13.0, -1.2, 0.4)
-		await go(13.0, 3.0, 0.4)
-	for i in (0 if shares() else 5):
-		if ai() and not mine(i):
-			var c: String = "c%d" % l.clues.cfg.answer[i]
-			await ask(c, func(): return mate().carrying == c, "pick")
-			await ask("bay%d" % i, func(): return level.parts["bay%d" % i].held() == c, "place")
-		if mine(i):
-			await _pick("c%d" % l.clues.cfg.answer[i])
-			if i == 0:
-				shot.emit("carry")
-			await go(13.0, 3.0, 0.4)
-			await go(13.0, -1.2, 0.4)
-			await _place("c%d" % l.clues.cfg.answer[i], pos("bay%d" % i))
+	if level.stage < 1:
+		if shares():
+			await _loads(func(_id): await go(13.0, 3.0, 0.4) if me().carrying == "" else await go(13.0, -1.2, 0.4))
 			await go(13.0, -1.2, 0.4)
 			await go(13.0, 3.0, 0.4)
-	await go(20.8, 2.6, 0.5)
-	await pass_gate(0)
-	await go(32.0, 4.0, 0.5)
-	get_tree().create_timer(9.0).timeout.connect(func(): shot.emit("machine1"))
-	await machine("belts", func(m): return "belts_%d" % m)
-	await go(55.0, 3.8, 0.5)
-	await pass_gate(1)
-	await go(64.5, 0.6, 0.5)
-	get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine2"))
-	await machine("dials", func(m): return "dials_%d" % m)
-	await go(82.5, 0.0, 0.5)
+		for i in (0 if shares() else 5):
+			if level.parts["bay%d" % i].held() == "c%d" % l.clues.cfg.answer[i]: # it has been there since before this phone came back
+				continue
+			if ai() and not mine(i):
+				var c: String = "c%d" % l.clues.cfg.answer[i]
+				await ask(c, func(): return mate().carrying == c, "pick")
+				await ask("bay%d" % i, func(): return level.parts["bay%d" % i].held() == c, "place")
+			if mine(i):
+				await _pick("c%d" % l.clues.cfg.answer[i])
+				if i == 0:
+					shot.emit("carry")
+				await go(13.0, 3.0, 0.4)
+				await go(13.0, -1.2, 0.4)
+				await _place("c%d" % l.clues.cfg.answer[i], pos("bay%d" % i))
+				await go(13.0, -1.2, 0.4)
+				await go(13.0, 3.0, 0.4)
+		await go(20.8, 2.6, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		await go(32.0, 4.0, 0.5)
+		get_tree().create_timer(9.0).timeout.connect(func(): shot.emit("machine1"))
+		await machine("belts", func(m): return "belts_%d" % m)
+		await go(55.0, 3.8, 0.5)
+		await pass_gate(1)
+	if not level.puzzle_done(2): # else the boss is there already
+		await go(64.5, 0.6, 0.5)
+		get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine2"))
+		await machine("dials", func(m): return "dials_%d" % m)
+		await go(82.5, 0.0, 0.5)
 	await finale()
 
 
 # --- Lighthouse Cove ------------------------------------------------------------------
 
 func _lighthouse() -> void:
-	await go(6.6, 0.2, 0.5)
-	get_tree().create_timer(5.0).timeout.connect(func(): shot.emit("machine0"))
-	await machine("lock", func(m): return "lock_%d" % m)
-	await go(20.8, 0.4, 0.5)
-	await pass_gate(0)
-	await go(29.8, 5.9, 0.5)
-	get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine1"))
-	await machine("mirrors", func(m): return "mirrors_%d" % m)
-	await go(50.8, 5.8, 0.5)
-	await pass_gate(1, 5.0)
-	await go(61.8, 0.8, 0.5)
-	get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine2"))
-	var c: Machine = level.parts.cipher
-	await machine("cipher", func(m): return "cipher_c0" if m == c.logic().cfg.answer.size() else "cipher_%d" % m)
-	await go(76.0, 0.6, 0.5)
+	if level.stage < 1:
+		await go(6.6, 0.2, 0.5)
+		get_tree().create_timer(5.0).timeout.connect(func(): shot.emit("machine0"))
+		await machine("lock", func(m): return "lock_%d" % m)
+		await go(20.8, 0.4, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		await go(29.8, 5.9, 0.5)
+		get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine1"))
+		await machine("mirrors", func(m): return "mirrors_%d" % m)
+		await go(50.8, 5.8, 0.5)
+		await pass_gate(1, 5.0)
+	if not level.puzzle_done(2): # else the boss is there already
+		await go(61.8, 0.8, 0.5)
+		get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine2"))
+		var c: Machine = level.parts.cipher
+		await machine("cipher", func(m): return "cipher_c0" if m == c.logic().cfg.answer.size() else "cipher_%d" % m)
+		await go(76.0, 0.6, 0.5)
 	await finale()
 
 
@@ -1048,103 +1083,108 @@ func _walk_edge(a: int, b: int) -> void:
 
 func _floodworks() -> void:
 	var l := level as Floodworks
-	await go(4.6, 2.2, 0.5)
-	get_tree().create_timer(5.0).timeout.connect(func(): shot.emit("machine0"))
-	await machine("tanks", func(m): return "tanks_%d" % m)
-	await go(23.0, 2.8, 0.5)
-	await pass_gate(0)
-	var start := Machines.Canal.island(0 if who == "orange" else 4)
-	await go(30.6, start.y + 1.2, 0.3)
-	await go(31.0 + start.x - 1.2, start.y + 1.2, 0.3)
-	var canal: Machines.Canal = level.parts.canal
-	var calm := 0.0
-	var moves := 0
-	while true:
-		if mate().global_position.x > 66.0 and (_node(me()) in [3, 7] or me().global_position.x > 65.0):
-			break
-		var a := _node(level.players.orange)
-		var b := _node(level.players.coral)
-		calm = calm + get_physics_process_delta_time() if a >= 0 and b >= 0 and canal.busy <= 0.0 else 0.0
-		if calm < 0.7:
-			await tick()
-			continue
-		var s: Array = [a, b] + canal.state.s
-		if l.canals.won(s):
-			break
-		var plan := l.canals.solve(s)
-		if plan[0] == -1:
-			say("STUCK canals from %s" % [s])
-			get_tree().quit(3)
-			return
-		moves += 1
-		if moves == 5:
-			shot.emit("machine1")
-		var k := 0 if l.canals.who(plan[0]) == who else -1
-		if k < 0 and shares() and level.companion._lead >= Companion.LEAD: # it is three moves ahead and waits: one of mine is possible as well
-			k = l.canals.early(s, plan, who)
-		if k >= 0:
-			var e: int = plan[k] % 10
-			var at: int = s[0 if who == "orange" else 1]
-			if e == 9:
-				await push("canal_v%d" % at)
+	if level.stage < 1:
+		await go(4.6, 2.2, 0.5)
+		get_tree().create_timer(5.0).timeout.connect(func(): shot.emit("machine0"))
+		await machine("tanks", func(m): return "tanks_%d" % m)
+		await go(23.0, 2.8, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		var start := Machines.Canal.island(0 if who == "orange" else 4)
+		await go(30.6, start.y + 1.2, 0.3)
+		await go(31.0 + start.x - 1.2, start.y + 1.2, 0.3)
+		var canal: Machines.Canal = level.parts.canal
+		var calm := 0.0
+		var moves := 0
+		while true:
+			if mate().global_position.x > 66.0 and (_node(me()) in [3, 7] or me().global_position.x > 65.0):
+				break
+			var a := _node(level.players.orange)
+			var b := _node(level.players.coral)
+			calm = calm + get_physics_process_delta_time() if a >= 0 and b >= 0 and canal.busy <= 0.0 else 0.0
+			if calm < 0.7:
+				await tick()
+				continue
+			var s: Array = [a, b] + canal.state.s
+			if l.canals.won(s):
+				break
+			var plan := l.canals.solve(s)
+			if plan[0] == -1:
+				say("STUCK canals from %s" % [s])
+				get_tree().quit(3)
+				return
+			moves += 1
+			if moves == 5:
+				shot.emit("machine1")
+			var k := 0 if l.canals.who(plan[0]) == who else -1
+			if k < 0 and shares() and level.companion._lead >= Companion.LEAD: # it is three moves ahead and waits: one of mine is possible as well
+				k = l.canals.early(s, plan, who)
+			if k >= 0:
+				var e: int = plan[k] % 10
+				var at: int = s[0 if who == "orange" else 1]
+				if e == 9:
+					await push("canal_v%d" % at)
+				else:
+					var ed: Array = l.canals.cfg.edges[e]
+					await _walk_edge(at, ed[1] if ed[0] == at else ed[0])
+				await nap(1.0)
+			elif shares():
+				var was: Array = s
+				await until(func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was, "the companion's step on the canals", 40.0)
+			elif ai():
+				var e: int = plan[0] % 10
+				var at: int = s[0 if who == "coral" else 1]
+				var was: Array = s
+				var changed := func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was and _node(mate()) >= 0
+				if e == 9:
+					await ask("canal_v%d" % at, changed)
+				else:
+					var ed: Array = l.canals.cfg.edges[e]
+					var to: int = ed[1] if ed[0] == at else ed[0]
+					var c := Machines.Canal.island(to)
+					level._ping(who, Vector3(31 + c.x, 1, c.y), "")
+					await until(changed, "companion to cross to %d" % to, 30.0)
 			else:
-				var ed: Array = l.canals.cfg.edges[e]
-				await _walk_edge(at, ed[1] if ed[0] == at else ed[0])
-			await nap(1.0)
-		elif shares():
-			var was: Array = s
-			await until(func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was, "the companion's step on the canals", 40.0)
-		elif ai():
-			var e: int = plan[0] % 10
-			var at: int = s[0 if who == "coral" else 1]
-			var was: Array = s
-			var changed := func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was and _node(mate()) >= 0
-			if e == 9:
-				await ask("canal_v%d" % at, changed)
-			else:
-				var ed: Array = l.canals.cfg.edges[e]
-				var to: int = ed[1] if ed[0] == at else ed[0]
-				var c := Machines.Canal.island(to)
-				level._ping(who, Vector3(31 + c.x, 1, c.y), "")
-				await until(changed, "companion to cross to %d" % to, 30.0)
-		else:
-			var was: Array = s
-			await until(func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was, "friend's step on the canals", 60.0)
-		calm = 0.0
-	say("solved canals in %d steps" % moves)
-	await go(67.6, me().global_position.z, 0.4)
-	await pass_gate(1)
-	if shares():
-		await _loads(func(_id): pass)
-		var need := func() -> int: return l.balance.cfg.targets[0] - ((level.parts.pan0 as Machines.Scale).sum() - level.parts.shift.state.s[0])
-		var t := 0.0
-		while level.parts.shift.state.s[0] != need.call() and t < 40.0:
-			var was: int = level.parts.shift.state.s[0]
-			if (was < need.call()) == (who == "orange"):
-				await push("shift_0" if who == "orange" else "shift_1")
+				var was: Array = s
+				await until(func(): return [_node(level.players.orange), _node(level.players.coral)] + canal.state.s != was, "friend's step on the canals", 60.0)
+			calm = 0.0
+		say("solved canals in %d steps" % moves)
+		await go(67.6, me().global_position.z, 0.4)
+		await pass_gate(1)
+	if not level.puzzle_done(2): # else the boss is there already
+		if shares():
+			await _loads(func(_id): pass)
+			var need := func() -> int: return l.balance.cfg.targets[0] - ((level.parts.pan0 as Machines.Scale).sum() - level.parts.shift.state.s[0])
+			var t := 0.0
+			while level.parts.shift.state.s[0] != need.call() and t < 40.0:
+				var was: int = level.parts.shift.state.s[0]
+				if (was < need.call()) == (who == "orange"):
+					await push("shift_0" if who == "orange" else "shift_1")
+				await nap(0.4)
+				t += 0.4
+		for i in (0 if shares() else 6):
+			if level.parts["w%d" % i].state.at == "scale":
+				continue
+			if ai() and not mine(i):
+				var pan := "pan%d" % l.balance.cfg.side[i]
+				await ask("w%d" % i, func(): return mate().carrying == "w%d" % i, "pick")
+				await ask(pan, func(): return level.parts["w%d" % i].state.at == "scale", "place")
+			if mine(i):
+				await _pick("w%d" % i)
+				await _place("w%d" % i, pos("pan%d" % l.balance.cfg.side[i]))
+		shot.emit("machine2")
+		var shift: Machine = level.parts.shift
+		while not shares() and shift.state.s[0] != l.balance.cfg.w:
+			var left: bool = shift.state.s[0] < l.balance.cfg.w
+			var was: int = shift.state.s[0]
+			if left == (who == "orange"):
+				await push("shift_0" if left else "shift_1")
+			elif ai():
+				await ask("shift_0" if left else "shift_1", func(): return shift.state.s[0] != was)
+			await until(func(): return shift.state.s[0] != was, "water to shift", 30.0)
 			await nap(0.4)
-			t += 0.4
-	for i in (0 if shares() else 6):
-		if ai() and not mine(i):
-			var pan := "pan%d" % l.balance.cfg.side[i]
-			await ask("w%d" % i, func(): return mate().carrying == "w%d" % i, "pick")
-			await ask(pan, func(): return level.parts["w%d" % i].state.at == "scale", "place")
-		if mine(i):
-			await _pick("w%d" % i)
-			await _place("w%d" % i, pos("pan%d" % l.balance.cfg.side[i]))
-	shot.emit("machine2")
-	var shift: Machine = level.parts.shift
-	while not shares() and shift.state.s[0] != l.balance.cfg.w:
-		var left: bool = shift.state.s[0] < l.balance.cfg.w
-		var was: int = shift.state.s[0]
-		if left == (who == "orange"):
-			await push("shift_0" if left else "shift_1")
-		elif ai():
-			await ask("shift_0" if left else "shift_1", func(): return shift.state.s[0] != was)
-		await until(func(): return shift.state.s[0] != was, "water to shift", 30.0)
-		await nap(0.4)
-	await until(func(): return level.puzzle_done(2), "balance", 40.0) # behind it waits the boss, see `finale`
-	await go(94.4, 1.0, 0.5)
+		await until(func(): return level.puzzle_done(2), "balance", 40.0) # behind it waits the boss, see `finale`
+		await go(94.4, 1.0, 0.5)
 	await finale()
 
 
@@ -1152,31 +1192,34 @@ func _floodworks() -> void:
 
 func _skyrail() -> void:
 	var l := level as Skyrail
-	await go(6.4, 0.6, 0.5)
-	get_tree().create_timer(8.0).timeout.connect(func(): shot.emit("machine0"))
-	await machine("track", func(m): return "track_t%d" % m)
-	await go(23.0, 0.5, 0.5)
-	await pass_gate(0)
-	await go(31.9, 0.8, 0.4)
-	if who == "coral":
-		await go(31.9, 5.0, 0.4)
-		await go(31.9, 7.9, 0.4)
-	get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine1"))
-	await machine("rail", func(m): return "rail_%d" % m)
-	await go(46.0, 5.6, 0.5)
-	await pass_gate(1, 5.0)
-	var k := 0 if who == "orange" else 1
-	var c: Machines.TwinCarts = level.parts.carts
-	var a: Vector3 = c.to_global(c.at(k, l.carts.cfg.from[k].x, l.carts.cfg.from[k].y))
-	await go(63.4, 8.0, 0.4)
-	await go(a.x, 8.0, 0.3)
-	await go(a.x, a.z, 0.3)
-	get_tree().create_timer(5.0).timeout.connect(func(): shot.emit("machine2"))
-	await machine("carts", func(m): return "carts_%d" % m)
-	var b: Vector3 = c.to_global(c.at(k, l.carts.cfg.to[k].x, l.carts.cfg.to[k].y))
-	await go(b.x, b.z, 0.3)
-	await go(b.x, -6.4, 0.3)
-	await go(94.0, -6.4, 0.4)
+	if level.stage < 1:
+		await go(6.4, 0.6, 0.5)
+		get_tree().create_timer(8.0).timeout.connect(func(): shot.emit("machine0"))
+		await machine("track", func(m): return "track_t%d" % m)
+		await go(23.0, 0.5, 0.5)
+		await pass_gate(0)
+	if level.stage < 2:
+		await go(31.9, 0.8, 0.4)
+		if who == "coral":
+			await go(31.9, 5.0, 0.4)
+			await go(31.9, 7.9, 0.4)
+		get_tree().create_timer(6.0).timeout.connect(func(): shot.emit("machine1"))
+		await machine("rail", func(m): return "rail_%d" % m)
+		await go(46.0, 5.6, 0.5)
+		await pass_gate(1, 5.0)
+	if not level.puzzle_done(2): # else the boss is there already
+		var k := 0 if who == "orange" else 1
+		var c: Machines.TwinCarts = level.parts.carts
+		var a: Vector3 = c.to_global(c.at(k, l.carts.cfg.from[k].x, l.carts.cfg.from[k].y))
+		await go(63.4, 8.0, 0.4)
+		await go(a.x, 8.0, 0.3)
+		await go(a.x, a.z, 0.3)
+		get_tree().create_timer(5.0).timeout.connect(func(): shot.emit("machine2"))
+		await machine("carts", func(m): return "carts_%d" % m)
+		var b: Vector3 = c.to_global(c.at(k, l.carts.cfg.to[k].x, l.carts.cfg.to[k].y))
+		await go(b.x, b.z, 0.3)
+		await go(b.x, -6.4, 0.3)
+		await go(94.0, -6.4, 0.4)
 	await finale(pos("gate_2").z)
 
 
@@ -1201,89 +1244,97 @@ func _creek() -> void:
 	var l := level as Creek
 	var pt := level.parts
 	var lead := who == "orange"
-	if lead:
-		await hold("lever_a")
-		say("holding the bridge lever")
-		get_tree().create_timer(2.5).timeout.connect(func(): shot.emit("hold"))
-		await until(func(): return pt.bridge.state.latched, "latch")
-		await let_go()
-	else:
-		await until(func(): return pt.bridge.open >= 1.0, "bridge down")
-		await _over_bridge(true)
-		await _fetch("w_decoy")
-		await go(pos("latch").x, pos("latch").z - 1.15)
-		await use("w_decoy")
-		await until(func(): return pt.w_decoy.state.at == "pad", "wrong weight sent back", 6.0)
-		say("wrong weight was refused")
-		await _fetch("w_latch")
-		await go(pos("latch").x, pos("latch").z - 1.15)
-		await use("w_latch")
-		await until(func(): return pt.latch.state.filled == "w_latch", "latch filled", 6.0)
-		say("bridge latched")
-	if shares():
-		await until(func(): return mate().holding == "", "companion to let go", 10.0)
-		await _loads(func(id: String):
-			var near_bank: bool = pos(id).x < 10.0
-			if near_bank != (me().global_position.x < 10.0):
-				await _over_bridge(not near_bank)
-			if not near_bank:
-				await go(17.0, 0.4, 0.4))
-	elif ai():
-		await until(func(): return mate().holding == "", "companion to let go", 10.0)
-		level.companion._pause = _args.has("--orders")
-		for i in 6:
-			if (i < 3) != lead and l.scales.cfg.side[i] != 2:
-				var pan := "scale_%d" % l.scales.cfg.side[i]
-				await ask("p%d" % i, func(): return mate().carrying == "p%d" % i, "pick")
-				await ask(pan, func(): return level.parts["p%d" % i].state.at == "scale", "place")
-	for i in (0 if shares() else 6): # the near bank holds weights 0 to 2, the far bank 3 to 5
-		if (i < 3) != lead or l.scales.cfg.side[i] == 2:
-			continue
-		if i < 3 and me().global_position.x > 10:
-			await _over_bridge(false)
-		await _pick("p%d" % i)
-		if i < 3:
-			await _over_bridge(true)
-		await go(17.0, 0.4, 0.4)
-		await _place("p%d" % i, pos("scale_%d" % l.scales.cfg.side[i]))
-	shot.emit("scales")
-	if me().global_position.x < 10:
-		await _over_bridge(true)
-	await until(func(): return pt.scale_0.right() and pt.scale_1.right(), "both scales", 60.0)
-	say("scales balanced")
-	await go(20.0, 0.6, 0.6)
-	await until(func(): return pt.gate_a.state.open, "gate A")
-	await go(22.5, side())
-	await go(27.0, side())
-	await until(func(): return level.stage == 1, "stage 2")
-	for d in 4:
-		var op := l.first if d % 2 == 0 else level.other(l.first)
-		if op == who:
-			await _operate(d)
+	if level.stage < 1:
+		if pt.bridge.state.latched:
+			pass
+		elif lead:
+			await hold("lever_a")
+			say("holding the bridge lever")
+			get_tree().create_timer(2.5).timeout.connect(func(): shot.emit("hold"))
+			await until(func(): return pt.bridge.state.latched, "latch")
+			await let_go()
 		else:
-			await _deliver(d, l.order.cfg.answer[d])
-		await until(func(): return l.delivered() > d, "delivery %d" % (d + 1), 90.0)
-		say("delivery %d done" % (d + 1))
-	if me().holding != "":
-		await let_go()
-	await _come_down()
-	await go(43.2, 0.0, 0.5)
-	await until(func(): return pt.gate_b.state.open, "gate B")
-	await go(44.6, side())
-	await go(48.6, side())
-	await until(func(): return level.stage == 2, "stage 3")
+			await until(func(): return pt.bridge.open >= 1.0, "bridge down")
+			await _over_bridge(true)
+			await _fetch("w_decoy")
+			await go(pos("latch").x, pos("latch").z - 1.15)
+			await use("w_decoy")
+			await until(func(): return pt.w_decoy.state.at == "pad", "wrong weight sent back", 6.0)
+			say("wrong weight was refused")
+			await _fetch("w_latch")
+			await go(pos("latch").x, pos("latch").z - 1.15)
+			await use("w_latch")
+			await until(func(): return pt.latch.state.filled == "w_latch", "latch filled", 6.0)
+			say("bridge latched")
+		if shares():
+			await until(func(): return mate().holding == "", "companion to let go", 10.0)
+			await _loads(func(id: String):
+				var near_bank: bool = pos(id).x < 10.0
+				if near_bank != (me().global_position.x < 10.0):
+					await _over_bridge(not near_bank)
+				if not near_bank:
+					await go(17.0, 0.4, 0.4))
+		elif ai():
+			await until(func(): return mate().holding == "", "companion to let go", 10.0)
+			level.companion._pause = _args.has("--orders")
+			for i in 6:
+				if (i < 3) != lead and l.scales.cfg.side[i] != 2:
+					var pan := "scale_%d" % l.scales.cfg.side[i]
+					await ask("p%d" % i, func(): return mate().carrying == "p%d" % i, "pick")
+					await ask(pan, func(): return level.parts["p%d" % i].state.at == "scale", "place")
+		for i in (0 if shares() else 6): # the near bank holds weights 0 to 2, the far bank 3 to 5
+			if (i < 3) != lead or l.scales.cfg.side[i] == 2 or pt["p%d" % i].state.at == "scale":
+				continue
+			if i < 3 and me().global_position.x > 10:
+				await _over_bridge(false)
+			await _pick("p%d" % i)
+			if i < 3:
+				await _over_bridge(true)
+			await go(17.0, 0.4, 0.4)
+			await _place("p%d" % i, pos("scale_%d" % l.scales.cfg.side[i]))
+		shot.emit("scales")
+		if me().global_position.x < 10:
+			await _over_bridge(true)
+		await until(func(): return pt.scale_0.right() and pt.scale_1.right(), "both scales", 60.0)
+		say("scales balanced")
+		await go(20.0, 0.6, 0.6)
+		await until(func(): return pt.gate_a.state.open, "gate A")
+		await go(22.5, side())
+		await go(27.0, side())
+		await until(func(): return level.stage == 1, "stage 2")
+	if level.stage < 2:
+		for d in 4:
+			if l.delivered() > d:
+				continue
+			var op := l.first if d % 2 == 0 else level.other(l.first)
+			if op == who:
+				await _operate(d)
+			else:
+				await _deliver(d, l.order.cfg.answer[d])
+			await until(func(): return l.delivered() > d, "delivery %d" % (d + 1), 90.0)
+			say("delivery %d done" % (d + 1))
+		if me().holding != "":
+			await let_go()
+		await _come_down()
+		await go(43.2, 0.0, 0.5)
+		await until(func(): return pt.gate_b.state.open, "gate B")
+		await go(44.6, side())
+		await go(48.6, side())
+		await until(func(): return level.stage == 2, "stage 3")
 	say("stage 3")
-	await _ferries(lead)
-	await go(62.9, 0.4, 0.4)
-	var r: SlideFerry = pt.raft
-	var a := r.to_global(r.cell_pos(l.maze.start()))
-	await go(63.0, a.z, 0.3)
-	await go(a.x, a.z, 0.4)
-	get_tree().create_timer(3.0).timeout.connect(func(): shot.emit("machine2"))
-	await machine("raft", func(m): return "raft_%d" % m)
-	var b := r.to_global(r.cell_pos([l.maze.cfg.to.x, l.maze.cfg.to.y]))
-	await go(b.x, b.z, 0.4)
-	await go(84.4, b.z, 0.3)
+	if not pt.raft.solved(): # else the boss is there already
+		if me().global_position.x < 58.0 or mate().global_position.x < 58.0:
+			await _ferries(lead)
+		await go(62.9, 0.4, 0.4)
+		var r: SlideFerry = pt.raft
+		var a := r.to_global(r.cell_pos(l.maze.start()))
+		await go(63.0, a.z, 0.3)
+		await go(a.x, a.z, 0.4)
+		get_tree().create_timer(3.0).timeout.connect(func(): shot.emit("machine2"))
+		await machine("raft", func(m): return "raft_%d" % m)
+		var b := r.to_global(r.cell_pos([l.maze.cfg.to.x, l.maze.cfg.to.y]))
+		await go(b.x, b.z, 0.4)
+		await go(84.4, b.z, 0.3)
 	await _creek_end()
 
 

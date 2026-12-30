@@ -42,6 +42,7 @@ const RULES := [
 	["Your task is in the compass now", "task > compass", ""],
 	["* is pointing at something", "{who} pin", ""],
 	["Your friend takes over from the AI", "robot > mate", ""],
+	["Together again!", "me highfive mate", ""],
 	["That is not possible right now", "no", ""],
 
 	# --- Tutorial --------------------------------------------------------------------------------

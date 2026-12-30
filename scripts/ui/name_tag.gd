@@ -1,10 +1,13 @@
 class_name NameTag
 extends Control
-## The plate over an explorer in the room: its name, whose it is, and a green tick when it is taken.
+## The plate over an explorer in the room: its name, whose it is, how many challenges they have won, and a green tick
+## when it is taken.
 
 var who := ""
 var role := "" ## "", "you", "friend" or "ai"
+var won := -1 ## challenges won by whoever has it, -1: not shown
 var _chip: KitChip
+var _cups: KitChip
 var _tick: KitTick
 
 
@@ -18,6 +21,8 @@ func _init(name_: String) -> void:
 func _ready() -> void:
 	_chip = UI.chip("", "paper", "", 18)
 	add_child(_chip)
+	_cups = UI.chip("", "navy", "trophy", 16)
+	add_child(_cups)
 	_tick = UI.check_tile(false, 40)
 	_tick.position = Vector2(170, 32)
 	add_child(_tick)
@@ -25,7 +30,10 @@ func _ready() -> void:
 	_place()
 
 
-func turn(to: String) -> void:
+func turn(to: String, won_ := -1) -> void:
+	if won_ != won:
+		won = won_
+		_place()
 	if to != role:
 		role = to
 		_place()
@@ -40,7 +48,12 @@ func _place() -> void:
 	_chip.kind = {"": "paper", "you": "green", "friend": "paper", "ai": "teal"}[role]
 	_chip.pic = "ai_head" if role == "ai" else ""
 	_chip.size = _chip.custom_minimum_size
-	_chip.position = Vector2(98 - _chip.size.x * 0.5, 2)
+	_cups.visible = role != "" and won >= 0
+	_cups.text = str(won)
+	_cups.size = _cups.custom_minimum_size
+	var w := _chip.size.x + (_cups.size.x + 5.0 if _cups.visible else 0.0) # both in the middle
+	_chip.position = Vector2(98 - w * 0.5, 2)
+	_cups.position = Vector2(98 + w * 0.5 - _cups.size.x, 2 + (_chip.size.y - _cups.size.y) * 0.5)
 	_tick.visible = role != ""
 	_tick.turn(role != "")
 

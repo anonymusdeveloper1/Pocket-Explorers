@@ -1,5 +1,5 @@
 """One of two linked phones freezes or dies: who stays linked, and how soon is a lost friend noticed?
-Windows only (it really stops the process).   usage: py tools/freeze_test.py [first port] [project folder]"""
+Windows only (it really stops the process).   usage: [JOBS=3] py tools/freeze_test.py [first port] [project folder]"""
 import ctypes, os, re, subprocess, sys, tempfile, threading, time
 
 G = r"D:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe"
@@ -26,6 +26,7 @@ CASES = [
     ("guest dies after 1 s of play, comes back", "guest", ("LAUNCH", 1, 1.0), "back"),
 ]
 out = {}
+turn = threading.Semaphore(int(os.environ.get("JOBS", 3)))  # too many at once start so slowly that they tell nothing
 
 
 def case(i, name, victim, when, what):
@@ -49,10 +50,10 @@ def case(i, name, victim, when, what):
     linked = lambda r: "peers=2" in seen(r) and "stage=" in seen(r) and "paused=false" in seen(r)
     try:
         start("host", "--auto-host", code, "--stay")
-        until(lambda: os.path.exists(code) and os.path.getsize(code), 25)
+        until(lambda: os.path.exists(code) and os.path.getsize(code), 90)
         digits = open(code).read()
         start("guest", "--auto-guest", code, "--stay")
-        if until(lambda: log(victim).count(when[0]) >= when[1], 40) is None:
+        if until(lambda: log(victim).count(when[0]) >= when[1], 100) is None:
             out[name] = (False, "never got that far"); return
         time.sleep(when[2])
         if what in ("kill", "back"):
@@ -83,7 +84,11 @@ def case(i, name, victim, when, what):
         if errors: out[name] = (False, out.get(name, ("", ""))[1] + f", {errors} errors in {TMP}")
 
 
-threads = [threading.Thread(target=case, args=(i, *c)) for i, c in enumerate(CASES)]
+def one(i, c):
+    with turn: case(i, *c)
+
+
+threads = [threading.Thread(target=one, args=(i, c)) for i, c in enumerate(CASES)]
 for t in threads: t.start(); time.sleep(0.15)
 for t in threads: t.join()
 for c in CASES:

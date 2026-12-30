@@ -6,7 +6,7 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.8.1.
+This guide describes version 0.9.0.
 
 ## Get the game
 
@@ -49,8 +49,22 @@ go wrong: if you fall into the water, you come back, and a wrong try shows what 
 4. Each of you taps an explorer. Mostly they can do the same things and only the colours differ. In the
    climbing challenges each one carries a different tool. When both have chosen, **Change** swaps you with one tap.
 5. The player who made the room opens **Challenges**: tap a small picture and it grows. With 1, 2, 3 and the crown you see
-   all three stages from inside and the boss at the end. The clock says how long it takes, the small tiles what it is
-   about, and a green tick marks what you have finished before. Press **Play**. Both press **I'm ready**, then **Start**.
+   all three stages from inside and the boss at the end. The clock says how long it takes, and the small tiles what it is
+   about. Press **Play**. Both press **I'm ready**, then **Start**.
+
+## Picking a challenge together
+
+![Both see the same book](images/together.jpg)
+
+- **Both see the same book.** Whoever made the room picks. The friend sees every picture they open, and their finger as a hand.
+- **The friend can wish.** Tap a picture you like and press **I want this**. It then hangs in a bubble at your head on both
+  phones, with a heart. The owner taps the bubble to look at it. Only the owner can press **Play**. A second tap on **My wish**
+  takes it back.
+- **Looking around alone:** as soon as the friend taps a picture, they look around on their own. **Watch** leads back to what the
+  owner looks at.
+- **Who has won what:** a green tag with a head and a tick stands on every challenge that one of you has won, with two heads if
+  both have. The number at the trophy says how many it is in all. Each phone remembers what was won on it, also with the AI.
+- **Back** on the page with "I'm ready" leads both to the book again.
 
 **No friend around?** Tap the robot, **Play with AI**, on the first screen. Tap an explorer, choose a challenge, press
 **Play**, and off you go. The AI plays the other explorer on your own device, without internet. A friend can still come
@@ -387,7 +401,7 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 - Its button (its head with a bulb) shows what it can do right now, as tiles with pictures. **Wait here** makes it stop until
   you choose **Go on**. **An idea?** gives you a tip when you are stuck.
 - If a friend joins with your code in the middle of a game, they take over from the AI. If a friend
-  leaves, you can go on with the AI.
+  leaves, the game waits for them, or you go on with the AI.
 
 ## If something doesn't work
 
@@ -395,4 +409,6 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 |---|---|
 | "Nobody there. Same code? Same Wi-Fi?" | Check the code, and that both phones are on the same Wi-Fi. Guest networks in cafés, hotels and schools often block phones from finding each other; a hotspot works. |
 | "Get the newest game on both phones" | The two versions are too different to play together. The newest one is always behind the link under "Get the game". |
-| The friend lost the connection | The game pauses and waits 45 seconds. The friend taps **COME BACK**, or joins again with the same code, and is back where they were. |
+| One of you lost the connection | Nothing to do. The game stands still on both phones and waits for as long as it takes. As soon as both phones are in the Wi-Fi again and the game is open on both, it goes on from where you were. |
+| A phone has closed the game, or its battery was empty | Open the game again. It asks **Go on playing?** Tap **Come back**, and you are in the same challenge again. That works for a day, on both phones. If you were in the middle of a boss, only the fight begins again. |
+| The friend can't come back | **Go on with AI**, or **To camp**. If they come back later, they take over from the AI. |

@@ -6,7 +6,7 @@ Two players, two phones, one challenge. Godot 4.7.2, Mobile renderer, GDScript o
 **Android, test build:** [PocketExplorers.apk](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) (all versions: [Releases](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases))
 
 For 64-bit phones with Android 7 or newer. Open the link on the phone. When the download is finished, open the file and allow
-your browser to install it. Both phones need the same version: 0.8.1 can't play together with older
+your browser to install it. Both phones need the same version: 0.9.0 can't play together with older
 ones. So far this version has only been tested on a PC and on a virtual Android phone, not on a real one.
 There is no download for the iPhone yet: that needs a Mac and an Apple account.
 
@@ -100,6 +100,8 @@ builds print `NO SOUND name` for a missing one. Moving parts carry a `Hum`, whic
 - `tools/reach_test.tscn` : every button, lever, sign and weight can be walked to, on many layouts.
 - `tools/camp_test.sh` : return to camp and start again.
 - `tools/rejoin_test.sh` : drops the guest mid-level and rejoins with the same code.
+- `py tools/away_test.py` : a phone is put away, or its app is closed and opened again; the other one waits, and both win.
+- `tools/together_test.sh` : two phones pick a challenge together, with real taps.
 - `tools/boss_lab.sh all grove` : everything about one boss fight; without arguments it lists what it can do.
 - `tools/rejoin_wall_test.sh`, `tools/takeover_wall_test.sh` : the same while both hang on a climbing wall.
 - `tools/solve_test.gd` : solves every climbing wall and tool puzzle, and tries each without one of the tools.

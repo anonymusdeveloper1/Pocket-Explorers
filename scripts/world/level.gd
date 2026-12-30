@@ -294,7 +294,10 @@ func set_ai(who: String) -> void:
 
 ## Host: the friend dropped out. Free whatever they were using.
 func friend_gone() -> void:
-	var p := friend()
+	_let_loose(friend())
+
+
+func _let_loose(p: Player) -> void:
 	if p.cling:
 		p.take_hold(null, Vector2.ZERO)
 	p.keep_tool(false)
@@ -1704,18 +1707,10 @@ func _sync_part(id: String, patch: Dictionary) -> void:
 func _loaded() -> void:
 	if not is_host():
 		return
-	var states := {}
-	for id: String in parts:
-		var s: Dictionary = parts[id].state.duplicate(true)
-		if parts[id] is Mover:
-			s.at = parts[id].goal
-		if parts[id] is Boss: # where it is right now, not where it began
-			s["_at"] = [parts[id].spot, parts[id]._to_yaw]
-		states[id] = s
 	var spots := {}
 	for who: String in players:
 		spots[who] = players[who].global_position if players[who].local else players[who].safe_point
-	_begin.rpc(states, spots, stage, clock)
+	_begin.rpc(_all_states(), spots, stage, clock)
 	for who: String in players: # who hangs on a cliff, and how everybody is
 		_up.rpc(who, hearts[who] if hearts[who] > 0 else HEARTS)
 		if players[who].cling:
@@ -1727,18 +1722,53 @@ func _loaded() -> void:
 		_finish.rpc_id(multiplayer.get_remote_sender_id(), clock)
 
 
+func _all_states() -> Dictionary:
+	var states := {}
+	for id: String in parts:
+		var s: Dictionary = parts[id].state.duplicate(true)
+		if parts[id] is Mover:
+			s.at = parts[id].goal
+		if parts[id] is Boss: # where it is right now, not where it began
+			s["_at"] = [parts[id].spot, parts[id]._to_yaw]
+		states[id] = s
+	return states
+
+
+## Host: everything that has to be kept to go on with this game later, see SavedGame.
+func snapshot() -> Dictionary:
+	return {"states": _all_states(), "spots": {"orange": players.orange.safe_point, "coral": players.coral.safe_point}, "stage": stage, "clock": clock}
+
+
+## Host: goes on with a game this phone has kept, because the app was closed in the middle of it. Nobody holds or
+## carries anything any more, and a fight begins again.
+func restore(s: Dictionary) -> void:
+	_take_over(s.states, s.spots, s.stage, s.clock)
+	for p: Player in players.values():
+		_let_loose(p)
+	var k := pack()
+	if k:
+		k.again()
+		for who: String in players:
+			if not k.start_at.is_empty():
+				players[who].teleport(k.start_at[0 if who == "orange" else 1])
+
+
 @rpc("authority", "call_local", "reliable")
 func _begin(states: Dictionary, spots: Dictionary, at_stage: int, at_clock: float) -> void:
 	if not Net.is_host():
-		stage = at_stage
-		clock = at_clock
-		for who: String in spots:
-			players[who].teleport(spots[who])
-		for id: String in states:
-			parts[id].state = states[id]
-			parts[id].apply({}, true)
+		_take_over(states, spots, at_stage, at_clock)
 	started = true
 	objective_changed.emit()
+
+
+func _take_over(states: Dictionary, spots: Dictionary, at_stage: int, at_clock: float) -> void:
+	stage = at_stage
+	clock = at_clock
+	for who: String in spots:
+		players[who].teleport(spots[who])
+	for id: String in states:
+		parts[id].state = states[id]
+		parts[id].apply({}, true)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1951,8 +1981,11 @@ func _physics_process(delta: float) -> void:
 	if not started or done:
 		return
 	clock += delta
-	if is_host() and fmod(clock, 0.5) < delta and linked():
-		_time_is.rpc(clock)
+	if fmod(clock, 0.5) < delta and linked():
+		if is_host():
+			_time_is.rpc(clock)
+		else:
+			_still_here.rpc_id(1)
 	_keep_on(delta)
 	_stray(delta)
 	if is_host():
@@ -1981,10 +2014,17 @@ var _early := 0 ## how often in a row the host's time was before mine
 ## counts at once, and an earlier one only when it comes again and again.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _time_is(t: float) -> void:
+	Net.hear_friend()
 	_early = _early + 1 if t < clock - 0.15 else 0
 	if t > clock or _early > 2:
 		clock = t
 		_early = 0
+
+
+## The guest is in the level, also while it hangs on a wall and sends no steps.
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _still_here() -> void:
+	Net.hear_friend()
 
 
 ## The climbing view looks straight at the wall and keeps both explorers in it.

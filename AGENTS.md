@@ -50,6 +50,8 @@ what is untested.
 | change the AI companion | `scripts/world/companion.gd` |
 | change what is only for fun (high five, animals to pet) | `scripts/puzzle/high_five.gd`, `scripts/puzzle/pal.gd`, `toy` in `scripts/world/level.gd` |
 | change networking | `scripts/net/net.gd`, `scripts/net/room_code.gd` |
+| change what happens when a friend is lost, or the app is closed | `scripts/net/saved_game.gd`, `restore` in `scripts/world/level.gd`, `_wait_window` in `scripts/main.gd` |
+| change how two pick a challenge | `scripts/ui/challenge_book.gd`, `scripts/ui/book_side.gd` |
 | change sounds | `tools/make_audio.py`, `scripts/fx/sfx.gd` |
 
 ## Working on it
@@ -83,6 +85,7 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
   that is its own, so a move without an owner is one it will never make.
 - **Both phones must build the same level.** Use the level's own `rng`, never global random numbers, for
   anything that matters to the puzzle.
+- **What a puzzle has to remember belongs into the `state` of its part.** Only that comes back when a phone has closed the app.
 - **Raise `Net.VERSION`** when old and new versions could no longer play together.
 - **The host's copy of the guest is late.** Decide with the position sent along with the action.
 - **A test needs proof that it can fail.** The reach test once reported "0 out of reach" because it walked
