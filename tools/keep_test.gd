@@ -120,11 +120,35 @@ func play(world: String) -> void:
 	await tap(button("NO"))
 	await wait(0.6)
 	check("NO: it goes on waiting", main._wait != null and get_tree().paused and main.level == l)
+	var kept := SavedGame.waiting()
 	await tap(button("GO ON WITH AI"))
 	await wait(0.6)
 	check("or the AI steps in", not get_tree().paused and l.ai == "orange" and l.companion != null)
 	check("then nothing is kept any more", SavedGame.waiting().is_empty())
 	main._leave_room()
+	await wait(0.7)
+	if world == "mine":
+		await inherit(kept, was)
+
+
+## The friend's phone has closed the app too, and the owner never comes back: it goes on from its own copy.
+func inherit(kept: Dictionary, was: Dictionary) -> void:
+	kept.role = "guest"
+	SavedGame.keep(kept)
+	main.queue_free()
+	await wait(0.4)
+	open()
+	await wait(0.6)
+	await tap(button("COME BACK"))
+	await wait(0.7)
+	check("the friend looks for the owner, or goes on with the AI", Net.seeking and button("GO ON WITH AI") != null and button("LEAVE") != null and button("TO CAMP") == null)
+	await tap(button("GO ON WITH AI"))
+	await wait(1.6)
+	var l: Level = main.level
+	check("this phone has the game now", l != null and Net.is_host() and Net.heir and Net.code == kept.code and l.active == "coral" and l.ai == "orange" and not get_tree().paused and main.overlay == null)
+	check("in the same stage, with everything where it was", l.stage == 1 and l.stage_parts(0).all(func(id): return not l.parts[id] is Machine or l.parts[id].state.hash() == was[id].hash()), str(l.stage))
+	main._leave_room()
+	check("and it can be left like any other", not Net.heir and Net.mode == Net.Mode.NONE and main.where == "home")
 	await wait(0.7)
 
 
@@ -137,6 +161,7 @@ func as_guest() -> void:
 	check("the friend's phone offers it too", button("COME BACK") != null)
 	await tap(button("COME BACK"))
 	await wait(0.6)
+	check("without a copy of the game there is no AI to go on with", button("GO ON WITH AI") == null)
 	check("and looks for the room without an end", Net.seeking and Net.mode == Net.Mode.GUEST and main._wait != null and main._wait.mine == "coral", str(Net.mode))
 	Net._sought = 100.0
 	await wait(0.4)

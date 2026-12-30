@@ -50,6 +50,7 @@ var _hand: Control ## the owner's finger, on the friend's phone
 var _hand_at := ["big", Vector2.ZERO] ## where it is: on the big picture or in the row
 var _hand_down := false
 var _hand_left := 0.0
+var _hand_quiet := 0.0 ## seconds without news of it: that it was lifted may have got lost
 var _told := 0.0
 var _marks: Array[Control] = []
 var _tip: Control ## what the friend can do here, for a moment
@@ -588,6 +589,7 @@ func _finger_at(zone: String, at: Vector2, down: bool) -> void:
 	_hand_at = [zone, at]
 	_hand_down = down
 	_hand_left = 1.1
+	_hand_quiet = 0.0
 	if fresh:
 		_hand.position = _hand_place()
 
@@ -603,6 +605,9 @@ func _watch(delta: float) -> void:
 		_back_in -= delta
 		if _back_in <= 0.0:
 			follow()
+	_hand_quiet += delta
+	if _hand_quiet > 2.5:
+		_hand_down = false
 	if not _hand_down:
 		_hand_left -= delta
 	_hand.modulate.a = move_toward(_hand.modulate.a, 1.0 if _hand_left > 0.0 and not own else 0.0, delta * 6.0)

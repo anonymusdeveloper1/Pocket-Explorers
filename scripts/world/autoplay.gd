@@ -30,6 +30,10 @@ func mate() -> Player: return level.players[level.other(who)]
 func _ready() -> void:
 	while not level.started:
 		await get_tree().physics_frame
+	if me().carrying != "": # from the bot or the companion before this one
+		level.press_use(true)
+		level.press_use(false)
+		await nap(0.8)
 	if not _args.has("--idle") and not _args.has("--at-boss"):
 		await _greet()
 	await _play()
@@ -907,6 +911,8 @@ func _grove() -> void:
 		for id: String in ["stones_a", "stones_b"]:
 			var f: Machines2.StoneField = level.parts[id]
 			var w: int = f.f().cfg.w
+			if me().global_position.x > f.global_position.x + w * 2.0: # over it already
+				continue
 			var row := 1 if who == "orange" else 2
 			if ai() or who == "coral":
 				await nap(0.5)
@@ -1090,9 +1096,10 @@ func _floodworks() -> void:
 		await go(23.0, 2.8, 0.5)
 		await pass_gate(0)
 	if level.stage < 2:
-		var start := Machines.Canal.island(0 if who == "orange" else 4)
-		await go(30.6, start.y + 1.2, 0.3)
-		await go(31.0 + start.x - 1.2, start.y + 1.2, 0.3)
+		if me().global_position.x < 32.0: # else it is among the canals already
+			var start := Machines.Canal.island(0 if who == "orange" else 4)
+			await go(30.6, start.y + 1.2, 0.3)
+			await go(31.0 + start.x - 1.2, start.y + 1.2, 0.3)
 		var canal: Machines.Canal = level.parts.canal
 		var calm := 0.0
 		var moves := 0
@@ -1383,7 +1390,7 @@ func _operate(d: int) -> void:
 func _deliver(d: int, k: int) -> void:
 	var lift: Mover = level.parts.lift
 	if k < 2: # from the ledge down to the floor
-		if me().global_position.y < 3.0:
+		if me().global_position.y < 3.0 or me().platform_id == "lift": # it may go down again at once
 			await _board(true)
 		await _pick("f%d" % k)
 		await go(34.5, -4.6)
