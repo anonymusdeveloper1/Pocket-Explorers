@@ -339,11 +339,19 @@ func _lobby() -> void:
 	var ai := UI.button("PLAY WITH AI", "lila", 24, Vector2(318, 74), "ai_head")
 	_place(ai, Vector2(0.5, 1), Vector2(0, -106))
 	_enter(ai, Vector2(0, 260), 0.10)
+	var racks := {} # beside each explorer: who could play this part
+	for who: String in ["orange", "coral"]:
+		var rack := FigureRack.new(who)
+		screen.add_child(rack)
+		racks[who] = rack
 	ai.pressed.connect(func(): Net.set_ai(not Net.has_ai()))
 	var before := {"orange": Net.owner_of("orange"), "coral": Net.owner_of("coral")}
 	_refresh = func():
 		var mine := Net.my_character()
 		var alone := not Net.friend_present()
+		camp.dress()
+		for r: FigureRack in racks.values():
+			r.refresh()
 		for who: String in btns:
 			var o := Net.owner_of(who)
 			if o != before[who]:
@@ -361,6 +369,7 @@ func _lobby() -> void:
 			if b.kind != look[1]:
 				b.kind = look[1]
 			UI.wink(b, mine == "" and not alone and not b.disabled)
+			(tags[who] as NameTag).queue_redraw() # somebody else may stand there now
 			(tags[who] as NameTag).turn("you" if o == Net.my_id() else ("ai" if o == Net.AI else ("friend" if o != 0 else "")), Net.done_by(who).size() if Net.friend_present() and not Net.has_ai() else -1)
 		show_code.call()
 		show_heads.call()
@@ -395,10 +404,11 @@ func _lobby() -> void:
 			_quick = false
 			var here := screen
 			await get_tree().create_timer(1.1).timeout
-			if screen == here and Net.has_ai() and Net.both_claimed():
+			if screen == here and Net.has_ai() and Net.both_claimed() and not here.has_meta("stay"): # who picks a figure is not done yet
 				_challenges()
 	screen.set_meta("tags", tags)
 	screen.set_meta("areas", areas)
+	screen.set_meta("racks", racks)
 	_refresh.call()
 
 
@@ -530,6 +540,9 @@ func _process(delta: float) -> void:
 			var h := foot.y - p.y + 26.0
 			(areas[who] as Control).position = Vector2(p.x - h * 0.34, p.y - 14.0)
 			(areas[who] as Control).size = Vector2(h * 0.68, h)
+			var rack: FigureRack = (screen.get_meta("racks") as Dictionary)[who]
+			var out := -1.0 if who == "orange" else 1.0 # on the side of the thumb
+			rack.position = Vector2(p.x + out * (h * 0.40 + rack.size.x * 0.5) - rack.size.x * 0.5, (p.y + foot.y - rack.size.y) * 0.5)
 
 
 func _challenges() -> void:
@@ -1434,7 +1447,7 @@ func _together_again() -> void:
 ## Guest: everything that is needed to go on with this game without the host, {} if this phone doesn't know enough.
 func _my_copy() -> Dictionary:
 	if level and level.started:
-		return {} if level.done else {"who": level.active, "world": _last_world, "seed": _last_seed, "level": level.snapshot()}
+		return {} if level.done else {"who": level.active, "world": _last_world, "seed": _last_seed, "level": level.snapshot(), "looks": Net.lobby.get("looks", {}).duplicate()}
 	if level == null and where != "home":
 		return {}
 	var g := SavedGame.waiting()
@@ -1451,7 +1464,7 @@ func _carry_on() -> void:
 	_show_cover(g.world)
 	for i in 2:
 		await get_tree().process_frame
-	if not Net.reopen(room, g.who, g.world, g.seed):
+	if not Net.reopen(room, g.who, g.world, g.seed, g.get("looks", {})):
 		_cover.queue_free()
 		_cover = null
 		return
@@ -1488,7 +1501,7 @@ func _keep_game(at_once := false) -> void:
 		return
 	if not level.started and not Net.is_host(): # it doesn't know yet how things are
 		return
-	var g := {"role": "host" if Net.is_host() else "guest", "code": Net.code, "who": level.active, "world": _last_world, "seed": _last_seed, "ip": Net._friend_ip, "level": level.snapshot()}
+	var g := {"role": "host" if Net.is_host() else "guest", "code": Net.code, "who": level.active, "world": _last_world, "seed": _last_seed, "ip": Net._friend_ip, "level": level.snapshot(), "looks": Net.lobby.get("looks", {}).duplicate()}
 	var h := hash([g.role, g.code, g.world, g.seed, g.level.states, level.stage])
 	if h != _kept or at_once or absf(level.clock - _kept_clock) > 10.0: # the time and the places count too, but not so much
 		_kept = h
@@ -1550,7 +1563,7 @@ func _go_on(g: Dictionary) -> void:
 	_show_cover(g.world)
 	for i in 2:
 		await get_tree().process_frame
-	if not Net.reopen(g.code, g.who, g.world, g.seed):
+	if not Net.reopen(g.code, g.who, g.world, g.seed, g.get("looks", {})):
 		_cover.queue_free()
 		_cover = null
 		return
@@ -1568,6 +1581,10 @@ func _dev_flags() -> void:
 	for f: String in ["--auto-host", "--auto-guest", "--ai-test", "--ai-end", "--rejoin", "--screens-shot", "--menu-shot", "--lobby-shot", "--book-shot"]:
 		if a.has(f): # nobody plays here: the player's settings and finished challenges stay as they are
 			Settings.keep = false
+	if not Settings.keep:
+		Settings.figure = ""
+	if a.has("--figures"): # who the host and the friend play as: --figures cobalt,violet
+		Settings.figure = a[a.find("--figures") + 1].get_slice(",", 1 if a.has("--auto-guest") else 0)
 	if a.has("--save"): # tests keep their game in a file of their own
 		SavedGame.path = a[a.find("--save") + 1]
 	if a.has("--seed"):

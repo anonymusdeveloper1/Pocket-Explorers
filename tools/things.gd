@@ -303,13 +303,13 @@ func _tools() -> Dictionary:
 	return out
 
 
-const HEAD := {"orange": ["Head"], "coral": ["Head", "Pony1", "Pony2", "Pony3"]}
+const HEAD := {"orange": ["Head"], "coral": ["Head", "Pony1", "Pony2", "Pony3"], "cobalt": ["Head"], "violet": ["Head", "EarA1", "EarA2", "EarB1", "EarB2"]}
 
 
 func _faces() -> Dictionary:
 	var out := {}
 	for who: String in HEAD:
-		var v := Avatar.create(who)
+		var v := Avatar.create(who if who in ["orange", "coral"] else "orange", who)
 		add_child(v)
 		v.play("idle", 0.0)
 		v.anim.seek(0.1, true)

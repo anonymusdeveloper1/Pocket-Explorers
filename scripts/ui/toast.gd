@@ -16,6 +16,7 @@ func _init() -> void:
 
 
 func put(t: String, p: Array) -> void:
+	t = Cast.tell(t)
 	text = t
 	pics = p
 	_since = 0.0

@@ -171,10 +171,10 @@ func _begin_ride(who: String, r: Dictionary) -> void:
 		"mantle":
 			p.avatar.again("mantle", 0.05, 0.54 / r.time)
 			Sfx.play("grip_" + step_kind(), 0.9, 0.0, at)
-			Sfx.play("heave_" + who, 1.0, 0.0, at)
+			Sfx.speak("heave_", who, 1.0, 0.0, at)
 		"toss":
 			p.avatar.kick(3.0)
-			Sfx.play("jump_" + who, 1.1, 0.0, at)
+			Sfx.speak("jump_", who, 1.1, 0.0, at)
 			Sfx.play("leap", 0.9, 2.0, at)
 		"fall":
 			Sfx.play("leap", 0.8, 0.0, at)

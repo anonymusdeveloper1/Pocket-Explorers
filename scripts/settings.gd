@@ -16,6 +16,7 @@ var signs := true ## signs open by themselves when you stand near them
 var bubbles := true ## you see what the AI says
 var finished: Array = [] ## the challenges you have won before
 var lessons: Array = [] ## the first steps you have done once: walk, look, jump... (FirstSteps)
+var figure := "" ## Cobalt or Violet, if you played as one of them last time (Cast)
 var tutorial := "" ## "" as long as nobody has decided: then it is offered at the start. Then "skipped" or "done"
 var keep := true ## tests switch this off, so they don't change what the player chose
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 		finished = cfg.get_value("play", "finished", finished)
 		lessons = cfg.get_value("play", "lessons", lessons)
 		tutorial = cfg.get_value("play", "tutorial", tutorial)
+		figure = cfg.get_value("play", "figure", figure)
 
 
 func save() -> void:
@@ -51,6 +53,7 @@ func save() -> void:
 	cfg.set_value("play", "finished", finished)
 	cfg.set_value("play", "lessons", lessons)
 	cfg.set_value("play", "tutorial", tutorial)
+	cfg.set_value("play", "figure", figure)
 	if keep:
 		cfg.save(PATH)
 	changed.emit()

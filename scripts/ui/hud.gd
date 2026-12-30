@@ -552,7 +552,7 @@ func _draw() -> void:
 	var e := _edge(at)
 	var p: Vector2 = e[1]
 	if e[0]:
-		var name_t := f.who.capitalize()
+		var name_t := Cast.name_of(f.who)
 		var w := UI.title_font().get_string_size(name_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var r := Rect2(p - Vector2(w * 0.5 + 12, 28), Vector2(w + 24, 28))
 		if _bubble_left <= 0.0 or _book_open or _something_large(): # the bubble shows who it is
@@ -649,7 +649,7 @@ func _talk(foot: Vector2, col: Color, who: String) -> void:
 	var fs := 18
 	var lines := []
 	var line := ""
-	for w: String in Phrases.short(_bubble, How.world_of(level)).split(" "):
+	for w: String in Cast.tell(Phrases.short(_bubble, How.world_of(level))).split(" "):
 		if f.get_string_size(line + w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > maxf(row, 280.0) and line != "":
 			lines.append(line)
 			line = ""

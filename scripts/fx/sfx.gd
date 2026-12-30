@@ -88,6 +88,12 @@ func _process(delta: float) -> void:
 
 
 ## `at` places the sound in the world; without it the sound belongs to the screen.
+## A sound of an explorer's voice: "jump_", "heave_". Whoever plays the part has a voice of their own.
+func speak(n: String, who: String, pitch := 1.0, db := 0.0, at := Vector3.INF) -> void:
+	var v := Cast.voice(n, who)
+	play(v[0], pitch * float(v[1]), db, at)
+
+
 func play(n: String, pitch := 1.0, db := 0.0, at := Vector3.INF) -> void:
 	if not _sounds.has(n):
 		if OS.is_debug_build() and not _reported.has(n):

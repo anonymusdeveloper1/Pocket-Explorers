@@ -7,7 +7,10 @@ static var in_game := false ## then nothing waits for a file, see _soon
 static var _coming := {} ## name -> [its file, and who wants to draw it]: they are being loaded in the background
 
 
-static func tex(n: String) -> Texture2D:
+static func tex(n: String) -> Texture2D: return _pic(Cast.picture(n))
+
+
+static func _pic(n: String) -> Texture2D:
 	if not _tex.has(n):
 		var t: Texture2D = null
 		if _coming.has(n):
@@ -34,11 +37,12 @@ static func _file(n: String) -> String:
 ## While a game runs, a picture that is needed for the first time comes a moment later, and who wants it draws again then.
 ## Loading it at once would hold up the whole game for some milliseconds, and the camera would jerk.
 static func _soon(on: CanvasItem, n: String) -> Texture2D:
+	n = Cast.picture(n)
 	if not in_game or _tex.has(n) or _file(n) == "" or DisplayServer.get_name() == "headless": # there two threads can't make pictures at once
-		return tex(n)
+		return _pic(n)
 	if not _coming.has(n):
 		if ResourceLoader.load_threaded_request(_file(n)) != OK:
-			return tex(n)
+			return _pic(n)
 		if _coming.is_empty():
 			(Engine.get_main_loop() as SceneTree).process_frame.connect(_arrive, CONNECT_ONE_SHOT)
 		_coming[n] = [_file(n)]
@@ -51,7 +55,7 @@ static func _arrive() -> void:
 	for n: String in _coming.keys():
 		if not _tex.has(n) and ResourceLoader.load_threaded_get_status(_coming[n][0]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			continue
-		tex(n)
+		_pic(n)
 		for q: Variant in _coming[n].slice(1):
 			if is_instance_valid(q):
 				q.queue_redraw()

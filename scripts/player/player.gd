@@ -494,14 +494,14 @@ func _jump_on(w: FreeWall, dir: Vector2) -> void:
 	_leap = [grip, to, 0.0, 0.30 + grip.distance_to(to) * 0.07]
 	avatar.kick(2.8)
 	avatar.again("climb_r" if to.x > grip.x else "climb_l", 0.05, 1.5)
-	Sfx.play("jump_" + who, 1.05, -2.0, global_position)
+	Sfx.speak("jump_", who, 1.05, -2.0, global_position)
 	Sfx.play("leap", 1.0, 0.0, global_position)
 
 
 func _pull_over() -> void:
 	_over = 0.0
 	avatar.again("mantle", 0.08, avatar.anim.get_animation("mantle").length / 0.62)
-	Sfx.play("heave_" + who, 1.0, 0.0, global_position)
+	Sfx.speak("heave_", who, 1.0, 0.0, global_position)
 	Sfx.play("cloth", 1.0, 0.0, global_position)
 
 
@@ -579,7 +579,7 @@ func _simulate(delta: float) -> void:
 		_coyote = 0.0
 		_buffer = 0.0
 		avatar.kick(3.2)
-		Sfx.play("jump_" + who, 1.0, 0.0, global_position)
+		Sfx.speak("jump_", who, 1.0, 0.0, global_position)
 		Sfx.play("step_" + ground_kind(), 0.9, 1.0, global_position)
 		Sfx.play("leap", randf_range(0.94, 1.08), 0.0, global_position)
 		Fx.dust(level, global_position, 7)

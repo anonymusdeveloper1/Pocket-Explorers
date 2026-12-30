@@ -21,7 +21,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const KNOCK := 7.0 ## seconds for getting in again, once the room has been found
-const VERSION := 13 ## raise when the two phones could no longer play together
+const VERSION := 14 ## raise when the two phones could no longer play together
 const AWAY := -1 ## "peer" of a friend who is lost and may come back
 
 const AI := -7 ## "peer" of the companion
@@ -41,9 +41,10 @@ var online := true ## false when this device has no Wi-Fi or hotspot
 ## Lobby state, owned by the host and mirrored to the guest.
 ## claims: "orange"/"coral" -> peer id. ready: peer id -> bool. done: "host"/"guest" -> the challenges they have won.
 ## book: the host has the challenges open, page: [challenge, picture] it looks at. eyes: what the guest looks at on
-## its own, "" while it follows the host. wish: what the guest would like to play.
+## its own, "" while it follows the host. wish: what the guest would like to play. looks: "orange"/"coral" -> the figure
+## that plays this part, when it is not the usual one (Cast).
 var lobby := EMPTY.duplicate(true)
-const EMPTY := {"claims": {}, "ready": {}, "world": "", "peers": 1, "done": {}, "book": false, "page": ["", 0], "eyes": "", "wish": ""}
+const EMPTY := {"claims": {}, "ready": {}, "world": "", "peers": 1, "done": {}, "book": false, "page": ["", 0], "eyes": "", "wish": "", "looks": {}}
 var _friend := 0 ## host: the peer that has shown the right code
 var _linked_at := 0
 var _patient := true
@@ -207,12 +208,13 @@ func renew() -> void:
 
 ## Host: a game that was cut off, because the phone had closed it. The friend's place is free, and they find it with
 ## the same code.
-func reopen(room: String, who: String, world: String, seed_value: int) -> bool:
+func reopen(room: String, who: String, world: String, seed_value: int, looks := {}) -> bool:
 	if not host_room(room):
 		return false
 	in_game = true
 	lobby.claims = {who: 1, ("coral" if who == "orange" else "orange"): AWAY}
 	lobby.world = world
+	lobby.looks = looks.duplicate()
 	_launch_data = {"world": world, "seed": seed_value}
 	return true
 
@@ -799,6 +801,9 @@ func _is_back(ip: String) -> bool:
 # --- Lobby ----------------------------------------------------------------------
 
 func _push_lobby() -> void:
+	for who: String in lobby.get("looks", {}).keys():
+		if not lobby.claims.has(who): # nobody plays this part any more
+			lobby.looks.erase(who)
 	_set_lobby.rpc(lobby)
 	lobby_changed.emit()
 
@@ -813,18 +818,19 @@ func _set_lobby(state: Dictionary) -> void:
 ## same moment can never both win.
 func toggle_claim(who: String) -> void:
 	if is_host():
-		_claim(1, who)
+		_claim(1, who, Settings.figure)
 	else:
-		_ask_claim.rpc_id(1, who)
+		_ask_claim.rpc_id(1, who, Settings.figure)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _ask_claim(who: String) -> void:
+func _ask_claim(who: String, likes: String) -> void:
 	if is_host():
-		_claim(multiplayer.get_remote_sender_id(), who)
+		_claim(multiplayer.get_remote_sender_id(), who, likes)
 
 
-func _claim(peer: int, who: String) -> void:
+## likes: the figure this player had last time, taken again if it is free.
+func _claim(peer: int, who: String, likes := "") -> void:
 	if who != "orange" and who != "coral" or in_game:
 		return
 	var owner_id: int = lobby.claims.get(who, 0)
@@ -837,12 +843,61 @@ func _claim(peer: int, who: String) -> void:
 		var old := character_of(peer)
 		if old != "":
 			lobby.claims.erase(old)
+			_trade_looks() # the figure comes along
+		elif may_look(who, likes):
+			lobby.get_or_add("looks", {})[who] = likes
 		lobby.claims[who] = peer
 	else:
 		return
 	lobby.ready = {}
 	if has_ai():
 		_seat_ai()
+	_push_lobby()
+
+
+## Cobalt and Violet change the part together with whoever plays them. Orange and Coral stay what they are.
+func _trade_looks() -> void:
+	var was: Dictionary = lobby.get("looks", {})
+	lobby.looks = {}
+	for who: String in was:
+		if was[who] in Cast.FREE:
+			lobby.looks[Cast.other(who)] = was[who]
+
+
+## Can this part look like that? Not when the other one does already.
+func may_look(who: String, figure: String) -> bool:
+	return figure in Cast.choices(who) and (figure == who or lobby.get("looks", {}).get(Cast.other(who), "") != figure)
+
+
+## May this phone pick the figure of a part? Everybody their own, and the host also that of the AI.
+func may_dress(who: String) -> bool:
+	var o := owner_of(who)
+	return not in_game and o != 0 and (o == my_id() or o == AI and is_host())
+
+
+## Another figure for a part. The host decides, as with everything in the room.
+func dress(who: String, figure: String) -> void:
+	if not may_dress(who):
+		return
+	if owner_of(who) == my_id():
+		Settings.figure = figure if figure in Cast.FREE else ""
+		Settings.save()
+	if is_host():
+		_dress(who, figure)
+	else:
+		_ask_dress.rpc_id(1, who, figure)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_dress(who: String, figure: String) -> void:
+	if is_host() and lobby.claims.get(who, 0) == multiplayer.get_remote_sender_id():
+		_dress(who, figure)
+
+
+func _dress(who: String, figure: String) -> void:
+	if in_game or not may_look(who, figure):
+		return
+	lobby.get_or_add("looks", {})[who] = figure
 	_push_lobby()
 
 
@@ -864,6 +919,7 @@ func _swap_both() -> void:
 	if in_game or has_ai() or not both_claimed():
 		return
 	lobby.claims = {"orange": lobby.claims.coral, "coral": lobby.claims.orange}
+	_trade_looks()
 	lobby.ready = {}
 	_push_lobby()
 

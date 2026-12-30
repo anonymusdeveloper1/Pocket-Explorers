@@ -14,6 +14,7 @@ const LARGE := 1.65
 
 var level: Level
 var text := ""
+var _told := "" ## the same with the names of those who play
 var pics: Array = []
 var news := false ## a task you have not seen yet, while it is folded
 var open := 1.0 ## how far it is unfolded
@@ -42,6 +43,8 @@ func put(t: String) -> bool:
 		return false
 	text = t
 	pics = Phrases.pictures(t, level, level.active)
+	t = Cast.tell(t)
+	_told = t
 	_big = PX
 	while PicRow.wide(pics, _big) > 420.0:
 		_big -= 1.0
@@ -102,8 +105,8 @@ func _draw() -> void:
 			draw_rect(Rect2(52, 6, wide - 64, HIGH - 22), Color(1.0, 0.86, 0.35, 0.30 * (1.0 - _since / 1.2) * k * a))
 		PicRow.paint(self, pics, Vector2(LEFT, 40), _big, k * a, _since)
 		var f := UI.body_font()
-		draw_string(f, Vector2(LEFT + 1, 88.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Color(0.02, 0.10, 0.12, 0.7 * k * a))
-		draw_string(f, Vector2(LEFT, 86), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Color(UI.CREAM, k * a))
+		draw_string(f, Vector2(LEFT + 1, 88.0), _told, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Color(0.02, 0.10, 0.12, 0.7 * k * a))
+		draw_string(f, Vector2(LEFT, 86), _told, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Color(UI.CREAM, k * a))
 		_stages(k * a)
 		if not level is Tutorial:
 			RoundKey.cross(self, cross(), 14.0, Color(0.13, 0.36, 0.41), k * a)

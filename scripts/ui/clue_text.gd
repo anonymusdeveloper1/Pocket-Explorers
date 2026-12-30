@@ -48,7 +48,7 @@ static func _flow(on: ClueText, line: Array, at: Vector2, width: float, fs_: int
 				Glyphs.draw(on, tok, r.get_center(), tile * 0.78)
 			x += tile + 6.0
 		else:
-			for word: String in str(tok).split(" "):
+			for word: String in Cast.tell(str(tok)).split(" "):
 				var w := f.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs_).x
 				if x + w > width and x > 0.0:
 					x = 0.0
