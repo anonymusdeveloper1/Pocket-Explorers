@@ -285,6 +285,7 @@ func set_ai(who: String) -> void:
 	if who != "":
 		players[who].local = true
 		players[who].teleport(players[who].safe_point)
+		_rides_back()
 		started = true
 		companion = Companion.new()
 		companion.level = self
@@ -542,10 +543,23 @@ func _empty_hands(who: String) -> void:
 			set_state(p.carrying, {"at": "pad", "by": ""})
 		if p.holding != "":
 			set_state(p.holding, {"by": ""})
-		for id: String in ["raft", "carts"]: # a ride that somebody has left goes back to where it is boarded
-			var m := parts.get(id) as Machine
-			if m and m.state.get("won", 0) <= m.state.round and not m.solved() and m.state.s != m.logic().start():
-				set_state(id, {"s": m.logic().start()})
+		_rides_back()
+
+
+## Host: a ride that somebody has left goes back to where it is boarded.
+func _rides_back() -> void:
+	for id: String in RIDES:
+		if rides_out(id):
+			set_state(id, {"s": (parts[id] as Machine).logic().start()})
+
+
+## Raft and carts, whose buttons are on board: from the bank nobody can call them.
+const RIDES := ["raft", "carts"]
+
+
+func rides_out(id: String) -> bool:
+	var m := parts.get(id) as Machine
+	return m != null and m.state.get("won", 0) <= m.state.round and not m.solved() and m.state.s != m.logic().start()
 
 
 ## Makes every decoration solid that stands where explorers walk, from the boxes
@@ -1707,6 +1721,7 @@ func _sync_part(id: String, patch: Dictionary) -> void:
 func _loaded() -> void:
 	if not is_host():
 		return
+	_rides_back() # the friend begins on the bank
 	var spots := {}
 	for who: String in players:
 		spots[who] = players[who].global_position if players[who].local else players[who].safe_point
@@ -1745,6 +1760,7 @@ func restore(s: Dictionary) -> void:
 	_take_over(s.states, s.spots, s.stage, s.clock)
 	for p: Player in players.values():
 		_let_loose(p)
+	_rides_back() # both are on the bank now
 	var k := pack()
 	if k:
 		k.again()
