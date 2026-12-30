@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.9.0.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.9.1.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -67,15 +67,27 @@ Nobody is ever sent to the menu because a line broke. There is no time limit.
 |---|---|
 | The guest | `friend_lost`: the host's level stands still (`main._on_friend_lost`). The friend's explorer belongs to `Net.AWAY` until they are back, also in the camp |
 | The host | `line_lost`: the guest's level stands still too, and `Net._seek` looks for the room with the same code by itself, first at the last address, then everywhere as when joining, until it is there or the player presses LEAVE |
-| The app itself, on either phone | `SavedGame` (`user://game.dat`): the host writes the whole level down whenever something in it has changed, and when the phone puts the app away; the guest only the code. At the next start `main._offer_to_go_on` asks. The host opens the same room again (`Net.reopen`) and puts everything back (`Level.restore`), the guest looks for it (`Net.come_back`) |
+| The app itself, on either phone | `SavedGame` (`user://game.dat`): the host writes the whole level down whenever something in it has changed, and when the phone puts the app away. The guest does the same, but mostly needs only the code. At the next start `main._offer_to_go_on` asks. The host opens the same room again (`Net.reopen`) and puts everything back (`Level.restore`), the guest looks for it (`Net.come_back`) |
 
 As soon as the guest is in again, the host sends `_launch`, the guest builds the level anew, and `Level._begin` puts everything in its
 place. Until then the host shows "Your friend is back!" and stands still (`main._wait_window`, `WaitCard`). A kept game is thrown away
 when the challenge is won, when somebody goes to the camp or leaves, after a day, and by another version, because that could build
 another level. Games with the AI are not kept.
 
+**The guest goes on without the host** (since 0.9.1). GO ON WITH AI in the guest's window (`main._carry_on`): its phone opens a room of
+its own with the same code, builds the level anew from its own copy (`main._my_copy`, `Level.restore`), and the AI plays the host's
+explorer. From then on it is the host, `Net.heir`. The old host must not wait for ever when it comes back. So while a host waits for its
+friend, it asks around by UDP: `PXS|code|version`, first at the friend's last address, then in the whole network (`Net.scout`). Only an
+heir answers that. Then the old host leaves its own room and becomes the guest (`Net.join_heir`), and takes over from the AI
+like any friend who joins; the phone of the friend is a normal host again (`heir` ends in `_hello`, or it would answer its own question
+when the other one is lost once more). When the app was closed, it already asks while "Go on playing?" is on the screen. If both have gone on with
+the AI, nobody asks: these are two games. A phone with 0.9.0 can play together with 0.9.1, but it does not ask around.
+
 - Everything a puzzle knows has to stand in the `state` of its part. What only the host remembers in a variable is lost when the app
   is closed. That is fine for clocks and small pauses. A fight begins again (`Pack.again`).
+- After coming back everybody stands on firm ground. Rides whose buttons are on board (`Level.RIDES`: raft and carts) go back to where
+  they are boarded (`Level._rides_back`), or nobody could reach them. A new ride of that kind belongs into `RIDES`.
+- Whatever is sent `unreliable` has to be repeated, also at rest: the last message may be the one that gets lost (`Mover`).
 - A phone that was put away may have lost its sockets without a word: when it wakes up, the host opens them anew (`Net.renew`).
 - A phone that slept while both played notices it by the gap between two pictures and asks at once whether the friend is still there.
 
@@ -574,6 +586,21 @@ hold, carry (standing and walking), wave and cheer, five for climbing, and six t
 and for hanging on a wall. New poses are written as directions of the limbs (`reach` in that file).
 `tools/poses.tscn` shows them on one sheet.
 
+**Cobalt and Violet** were first built from blocks (`tools/concepts/explorers.py`), then made in Meshy from four pictures each (Multi-Image to
+3D, texture N1, 30 credits; with only one picture it invents the back). That gives more than a million triangles. `tools/light_character.py` makes
+14,000 of them with a new texture, Meshy adds the bones (5 credits), and `build_character.py` puts every joint where the drawing has it. The
+heavy files are not in the project.
+
+**Parts and figures** (`scripts/player/cast.gd`). "orange" and "coral" are the two *parts* in every puzzle, and stay so everywhere in the
+code. Who plays a part is a *figure*: `Net.lobby.looks`, part -> figure, empty for the usual ones. The host decides (`Net.dress`), a swap
+takes the figure along, a kept game remembers it, and `Settings.figure` is what this phone played last. Only looks differ, never the body.
+- *Names:* sentences in the code always say "Orange" and "Coral", because they are the key to their pictures. `Cast.tell` puts the right name
+  in, and "she" for "he", just before the words are shown (`UI.label`, `UI.write`, toast, task, signs, speech). So a figure is renamed in one
+  place: `Cast.FIGURES`. A new sentence with "he" or "she" for an explorer has to be added to `Cast.HIS` or `Cast.HERS`.
+- *Pictures:* `Icons` asks `Cast.picture`. "=orange_face" is Orange's head, whoever plays.
+- *Colour:* `<figure>_accent.png` says where the colour of the part goes, `Avatar._paint` puts it there. `<figure>_skin.png`
+  (`tools/skin_light.py`) gives the faces a little light, because brim and hood shade them.
+
 ## Sound
 
 `tools/make_audio.py` creates nearly every sound with NumPy. Steps on stone, sand and snow, animals and some hits are
@@ -605,7 +632,7 @@ to start that the test gives up; then fewer at a time tell the truth.
 | `tools/ai_test.sh grove:orange:7` | a bot plays you and does only its own part; the companion must do the rest unasked |
 | `tools/rejoin_test.sh` | a friend drops out mid-game and comes back with the same code |
 | `py tools/freeze_test.py` | one phone freezes or dies, in the lobby, while loading and in play: who stays linked? |
-| `py tools/away_test.py [mine:host:closed:s1 ...]` | a phone is put away, or its app is closed and opened again, in the middle of a challenge or of a boss fight: the other one waits, and both win from where they were |
+| `py tools/away_test.py [mine:host:closed:s1 ...]` | a phone is put away, or its app is closed and opened again, in the middle of a challenge or of a boss fight: the other one waits, and both win from where they were. `alone`: the friend goes on with the AI. `heir`: then the owner comes back into it. `twice`: and once more |
 | `tools/together_test.sh` | two phones in the camp, with real taps: the friend sees what the owner looks at, wishes but can't pick, both see who has won what, and a broken line heals by itself |
 | `tools/takeover_test.sh` | a friend replaces the AI during a game, leaves, and the AI steps in |
 | `tools/camp_test.sh [world]` | back to camp and into another game |
@@ -620,6 +647,7 @@ to start that the test gives up; then fewer at a time tell the truth.
 | `ARGS=` | The bot... |
 |---|---|
 | `--clumsy` | often makes a random move of its own, like a person who tries things |
+| `--figures cobalt,violet` | the host plays as Cobalt, the friend as Violet, also for `playtest.sh` |
 | `--idle` | does nothing; the companion may do its part, but no gate may open |
 | `--orders` | says "Wait here" and then taps everything the companion should do |
 | `--ideas` | asks "Do you have an idea?" for every move |
@@ -647,6 +675,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
 "$G" --headless --path . res://tools/keep_test.tscn                              # the app was closed in the middle: what is kept, offered and put back
+"$G" --headless --path . res://tools/cast_test.tscn                              # Cobalt and Violet: picked with real taps, for me and the AI, swapped, kept; names, pictures and colours follow
 "$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
 "$G" --headless --fixed-fps 60 --path . res://tools/tutorial_test.tscn           # the tutorial with nothing but fingers: well, badly, only copying the hand, skipped in every lesson, and again from the settings
 "$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first

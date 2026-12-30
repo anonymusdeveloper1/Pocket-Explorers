@@ -69,7 +69,7 @@ static func box(fill: Color, border: Color, radius := 14, lip := 5, width := 4) 
 
 static func label(text: String, size := 22, col := INK, title := false) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = Cast.tell(text)
 	l.add_theme_font_override("font", title_font() if title else body_font())
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
@@ -86,6 +86,7 @@ static func label(text: String, size := 22, col := INK, title := false) -> Label
 
 ## Paints a word into a rect, smaller if it doesn't fit, with a small shadow. For use in _draw.
 static func write(on: CanvasItem, text: String, r: Rect2, px: int, col: Color, under := Color.TRANSPARENT, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	text = Cast.tell(text)
 	var f := title_font()
 	while px > 10 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x:
 		px -= 1

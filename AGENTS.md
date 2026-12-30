@@ -95,8 +95,9 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 - **Bots know the answers.** They prove a level can be finished, not that it is fun or how long it takes.
 - **Git:** work goes to the branch `dev`, finished versions to `production`. The repo on GitHub is public: never add
   keys, passwords or private data. Push only when the owner asks.
-- **Expansion work never goes to `dev`.** Each piece gets its own branch `exp/...` from `expansion` and is merged back into
-  `expansion`. That goes into `dev` only when the owner says so.
+- **Expansion work never goes to `dev` or `production`.** Each piece gets its own branch `exp/...` from `expansion`. To be tried out it
+  goes into `testing`, where new things live that are not in the real game yet. What the owner likes goes into `expansion`. Nothing of
+  this goes into `dev` or `production` unless the owner says so.
 - **Other work may be running.** Only close game windows and Godot processes you started yourself.
 - **Ask first** before installing on the owner's phone, spending Meshy credits, downloading assets or
   publishing anything.

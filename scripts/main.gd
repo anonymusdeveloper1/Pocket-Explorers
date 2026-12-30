@@ -81,6 +81,10 @@ func _ready() -> void:
 	Net.friend_connected.connect(_on_friend)
 	Net.friend_lost.connect(_on_friend_lost)
 	Net.line_lost.connect(_on_line_lost)
+	Net.heir_found.connect(func():
+		if _wait and level and Net.is_host(): # the friend goes on with this game: into theirs
+			Net.join_heir()
+			_wait_window())
 	Net.page_turned.connect(func():
 		if where == "challenges" and _refresh.is_valid():
 			_refresh.call())
@@ -97,7 +101,7 @@ func _ready() -> void:
 	if Settings.tutorial == "" and (Settings.keep and OS.get_cmdline_user_args().is_empty() or has_meta("first")): # the first start on this phone
 		_welcome()
 	_dev_flags()
-	if overlay == null and where == "home":
+	if overlay == null and where == "home" and not "--go-on" in OS.get_cmdline_user_args():
 		_offer_to_go_on()
 
 
@@ -335,11 +339,19 @@ func _lobby() -> void:
 	var ai := UI.button("PLAY WITH AI", "lila", 24, Vector2(318, 74), "ai_head")
 	_place(ai, Vector2(0.5, 1), Vector2(0, -106))
 	_enter(ai, Vector2(0, 260), 0.10)
+	var racks := {} # beside each explorer: who could play this part
+	for who: String in ["orange", "coral"]:
+		var rack := FigureRack.new(who)
+		screen.add_child(rack)
+		racks[who] = rack
 	ai.pressed.connect(func(): Net.set_ai(not Net.has_ai()))
 	var before := {"orange": Net.owner_of("orange"), "coral": Net.owner_of("coral")}
 	_refresh = func():
 		var mine := Net.my_character()
 		var alone := not Net.friend_present()
+		camp.dress()
+		for r: FigureRack in racks.values():
+			r.refresh()
 		for who: String in btns:
 			var o := Net.owner_of(who)
 			if o != before[who]:
@@ -357,6 +369,7 @@ func _lobby() -> void:
 			if b.kind != look[1]:
 				b.kind = look[1]
 			UI.wink(b, mine == "" and not alone and not b.disabled)
+			(tags[who] as NameTag).queue_redraw() # somebody else may stand there now
 			(tags[who] as NameTag).turn("you" if o == Net.my_id() else ("ai" if o == Net.AI else ("friend" if o != 0 else "")), Net.done_by(who).size() if Net.friend_present() and not Net.has_ai() else -1)
 		show_code.call()
 		show_heads.call()
@@ -391,10 +404,11 @@ func _lobby() -> void:
 			_quick = false
 			var here := screen
 			await get_tree().create_timer(1.1).timeout
-			if screen == here and Net.has_ai() and Net.both_claimed():
+			if screen == here and Net.has_ai() and Net.both_claimed() and not here.has_meta("stay"): # who picks a figure is not done yet
 				_challenges()
 	screen.set_meta("tags", tags)
 	screen.set_meta("areas", areas)
+	screen.set_meta("racks", racks)
 	_refresh.call()
 
 
@@ -526,6 +540,9 @@ func _process(delta: float) -> void:
 			var h := foot.y - p.y + 26.0
 			(areas[who] as Control).position = Vector2(p.x - h * 0.34, p.y - 14.0)
 			(areas[who] as Control).size = Vector2(h * 0.68, h)
+			var rack: FigureRack = (screen.get_meta("racks") as Dictionary)[who]
+			var out := -1.0 if who == "orange" else 1.0 # on the side of the thumb
+			rack.position = Vector2(p.x + out * (h * 0.40 + rack.size.x * 0.5) - rack.size.x * 0.5, (p.y + foot.y - rack.size.y) * 0.5)
 
 
 func _challenges() -> void:
@@ -931,6 +948,7 @@ func _enter_level(world: String, seed_value: int, ai: String, kept := {}) -> voi
 	if not kept.is_empty():
 		level.restore(kept)
 	level.finished.connect(_results)
+	level.stage_changed.connect(func(_n: int): _keep_game.call_deferred())
 	hud = Hud.new(level)
 	ui.add_child(hud)
 	ui.move_child(hud, 0)
@@ -950,7 +968,7 @@ func _enter_level(world: String, seed_value: int, ai: String, kept := {}) -> voi
 	if has_meta("returned"):
 		remove_meta("returned")
 		hud.say("Together again!")
-	print("LAUNCH ", world, " seed ", seed_value)
+	print("LAUNCH ", world, " seed ", seed_value, " as ", Cast.figure("orange"), " and ", Cast.figure("coral"))
 	if has_meta("bot"):
 		_seat_bot(str(get_meta("bot")))
 
@@ -1313,6 +1331,9 @@ func _on_friend() -> void:
 		if level.ai != "":
 			level.set_ai("")
 			hud.say("Your friend takes over from the AI")
+			if has_meta("bot"): # one that plays with the AI can't play with a friend
+				level.find_children("*", "Autoplay", false, false).map(func(b): b.free())
+				_seat_bot.call_deferred(str(get_meta("bot")))
 		level.started = false # clock and fight wait until the friend's phone has built the level, see Level._begin
 		if _wait and not level.done: # everything stands still until then, see _process
 			_wait_window(true)
@@ -1390,6 +1411,10 @@ func _wait_window(found := false) -> void:
 		camp_.pressed.connect(func(): _sure("Stop this game?", UI.steps([_two_heads(), "camp"], 96), func(): _to_camp(), _wait_window))
 		row.add_child(camp_)
 	else:
+		if not _my_copy().is_empty():
+			var ai := UI.tile("ai_head", "GO ON WITH AI", "teal", Vector2(196, 126), 19)
+			ai.pressed.connect(_carry_on)
+			row.add_child(ai)
 		var out := UI.tile("home", "LEAVE", "paper", Vector2(196, 126), 19)
 		out.pressed.connect(_leave_room)
 		row.add_child(out)
@@ -1419,6 +1444,35 @@ func _together_again() -> void:
 	hud.say("Together again!")
 
 
+## Guest: everything that is needed to go on with this game without the host, {} if this phone doesn't know enough.
+func _my_copy() -> Dictionary:
+	if level and level.started:
+		return {} if level.done else {"who": level.active, "world": _last_world, "seed": _last_seed, "level": level.snapshot(), "looks": Net.lobby.get("looks", {}).duplicate()}
+	if level == null and where != "home":
+		return {}
+	var g := SavedGame.waiting()
+	return g if g.has("level") and (level == null or g.world == _last_world and g.seed == _last_seed) else {}
+
+
+## The friend's phone goes on without the one that had the room: it takes the game over, and the AI plays the other
+## explorer. If the owner comes back, their phone finds this one (Net.scout), and they take over from the AI.
+func _carry_on() -> void:
+	var g := _my_copy()
+	var room := Net.code
+	Net.leave()
+	_close_overlay()
+	_show_cover(g.world)
+	for i in 2:
+		await get_tree().process_frame
+	if not Net.reopen(room, g.who, g.world, g.seed, g.get("looks", {})):
+		_cover.queue_free()
+		_cover = null
+		return
+	Net.heir = true
+	_enter_level(g.world, g.seed, "", g.level)
+	_ai_steps_in()
+
+
 func _ai_steps_in() -> void:
 	SavedGame.drop()
 	var who := level.other(level.active)
@@ -1445,11 +1499,11 @@ func _on_room_closed(reason: String) -> void:
 func _keep_game(at_once := false) -> void:
 	if not SavedGame.on() or level == null or level.done or level.offline or level.ai != "" or Net.mode == Net.Mode.NONE:
 		return
-	var g := {"role": "host" if Net.is_host() else "guest", "code": Net.code, "who": level.active, "world": _last_world, "seed": _last_seed}
-	if Net.is_host():
-		g.level = level.snapshot()
-	var h := hash([g.role, g.code, g.world, g.seed, g.level.states if g.has("level") else 0, level.stage])
-	if h != _kept or Net.is_host() and (at_once or absf(level.clock - _kept_clock) > 10.0): # the time and the places count too, but not so much
+	if not level.started and not Net.is_host(): # it doesn't know yet how things are
+		return
+	var g := {"role": "host" if Net.is_host() else "guest", "code": Net.code, "who": level.active, "world": _last_world, "seed": _last_seed, "ip": Net._friend_ip, "level": level.snapshot(), "looks": Net.lobby.get("looks", {}).duplicate()}
+	var h := hash([g.role, g.code, g.world, g.seed, g.level.states, level.stage])
+	if h != _kept or at_once or absf(level.clock - _kept_clock) > 10.0: # the time and the places count too, but not so much
 		_kept = h
 		_kept_clock = level.clock
 		SavedGame.keep(g, at_once)
@@ -1460,6 +1514,9 @@ func _offer_to_go_on() -> void:
 	var g := SavedGame.waiting()
 	if g.is_empty() or _world(g.world).id != g.world:
 		return
+	if g.role == "host": # perhaps the friend has gone on in the meantime
+		Net._friend_ip = g.get("ip", "")
+		Net.scout(g.code)
 	var o := _open_overlay()
 	_out = _forget_game
 	var b := UI.board("GO ON PLAYING?", 640, Callable(), "together")
@@ -1487,6 +1544,7 @@ func _offer_to_go_on() -> void:
 
 func _forget_game() -> void:
 	SavedGame.drop()
+	Net.stop_scout()
 	_settle()
 	_close_overlay()
 
@@ -1496,11 +1554,16 @@ func _go_on(g: Dictionary) -> void:
 		Net.come_back(g.code)
 		_wait_window()
 		return
+	if Net.heir_ready():
+		Net.join_heir()
+		_wait_window()
+		return
+	Net._friend_ip = g.get("ip", "")
 	_close_overlay()
 	_show_cover(g.world)
 	for i in 2:
 		await get_tree().process_frame
-	if not Net.reopen(g.code, g.who, g.world, g.seed):
+	if not Net.reopen(g.code, g.who, g.world, g.seed, g.get("looks", {})):
 		_cover.queue_free()
 		_cover = null
 		return
@@ -1518,6 +1581,10 @@ func _dev_flags() -> void:
 	for f: String in ["--auto-host", "--auto-guest", "--ai-test", "--ai-end", "--rejoin", "--screens-shot", "--menu-shot", "--lobby-shot", "--book-shot"]:
 		if a.has(f): # nobody plays here: the player's settings and finished challenges stay as they are
 			Settings.keep = false
+	if not Settings.keep:
+		Settings.figure = ""
+	if a.has("--figures"): # who the host and the friend play as: --figures cobalt,violet
+		Settings.figure = a[a.find("--figures") + 1].get_slice(",", 1 if a.has("--auto-guest") else 0)
 	if a.has("--save"): # tests keep their game in a file of their own
 		SavedGame.path = a[a.find("--save") + 1]
 	if a.has("--seed"):
@@ -1529,6 +1596,7 @@ func _dev_flags() -> void:
 		Net.probe_port = Net.game_port + 1
 	if a.has("--host-ip"): # a virtual phone on this PC, which the search for a room can't see
 		Net._host_ip = a[a.find("--host-ip") + 1]
+		Net._friend_ip = Net._host_ip
 	if a.has("--fast"):
 		Engine.time_scale = 5.0
 		Engine.max_physics_steps_per_frame = 32
@@ -1553,6 +1621,8 @@ func _dev_flags() -> void:
 				if level is Cliff:
 					var st_: Array = level.cliffs.map(func(w): return [w.state.round, w.state.s])
 					st += " tools=%s,%s walls=%s hearts=%s hanging=%s" % [level.players.orange.gear, level.players.coral.gear, st_, level.hearts, level.players.values().any(func(p): return p.cling != null)]
+				if Level.RIDES.any(level.rides_out):
+					st += " ride=out"
 				if level is Ascent and not level.free_aim(): # the same on both phones, whoever comes and goes
 					var w: Crag = level.parts["wall_a" if level.stage == 0 else "wall_b"]
 					st += " tools=%s,%s wall=%d:%s on=%s hanging=%s" % [level.players.orange.gear, level.players.coral.gear, w.state.round, w.state.s, w.state.on, level.players.orange.mount == w and level.players.coral.mount == w]
@@ -1571,6 +1641,8 @@ func _dev_flags() -> void:
 		_create_room()
 		Net.set_ai(true)
 		Net.toggle_claim(a[a.find("--ai-game") + 1])
+		if a.has("--figures"): # the second one is the AI
+			Net._dress(Net.character_of(Net.AI), a[a.find("--figures") + 1].get_slice(",", 1))
 		Net.choose_world(str(get_meta("world", "creek")))
 		Net.set_ready(true)
 		Net.start_game(int(get_meta("seed", 7)))
@@ -1652,6 +1724,11 @@ func _dev_flags() -> void:
 			await get_tree().create_timer(1.6).timeout
 			get_viewport().get_texture().get_image().save_png("%s/menu_%s.png" % [shots, n])
 		get_tree().quit()
+	if a.has("--carry-on"): # so many seconds after the host was lost, the friend goes on with the AI
+		Net.line_lost.connect(func():
+			await get_tree().create_timer(float(a[a.find("--carry-on") + 1]), true, false, true).timeout
+			if Net.seeking:
+				_carry_on())
 	if a.has("--rejoin") or a.has("--go-on"): # with the code, or with the game that this phone has kept
 		if a.has("--bot"): # and plays on
 			set_meta("bot", "rejoined")
@@ -1663,6 +1740,8 @@ func _dev_flags() -> void:
 			if g.is_empty():
 				get_tree().quit(5)
 				return
+			if a.has("--host-ip"):
+				g.ip = Net._friend_ip
 			_go_on(g)
 	for role: String in ["--auto-host", "--auto-guest"]:
 		if a.has(role):
@@ -1775,6 +1854,12 @@ func _screens(shots: String, a: PackedStringArray) -> void:
 	_wait_window(true)
 	_wait.remove_meta("found")
 	await snap.call("friend_back", 0.8)
+	Net.mode = Net.Mode.GUEST # the other phone, when the one with the room is gone
+	Net._connecting = true
+	level.started = true
+	_wait_window()
+	await snap.call("line_lost", 0.8)
+	Net.mode = Net.Mode.HOST
 	_ai_steps_in()
 	level.done = true
 	_results(462.0)
@@ -1791,7 +1876,7 @@ func _screens(shots: String, a: PackedStringArray) -> void:
 	Net.mode = Net.Mode.GUEST
 	Net._sought = 20.0
 	_wait_window()
-	await snap.call("line_lost", 0.8)
+	await snap.call("line_lost_home", 0.8)
 	Net.mode = Net.Mode.NONE
 	SavedGame.path = "user://screens.dat"
 	SavedGame.keep({"role": "guest", "code": "482719", "who": "orange", "world": "mine", "seed": 1})
@@ -1869,6 +1954,8 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 
 ## The test bot plays this phone's explorer from where it is, and says so when all is won.
 func _seat_bot(tag: String) -> void:
+	if Net.heir and not Net.friend_present() and OS.get_cmdline_user_args().has("--heir-waits"): # until the owner is back
+		return
 	level.set_meta("bot", true)
 	var snap: Callable = get_meta("snap") if has_meta("snap") else func(_n: String): pass
 	var bot := Autoplay.new()

@@ -6,13 +6,28 @@ extends Node3D
 const SCENES := {
 	"orange": preload("res://assets/characters/orange.glb"),
 	"coral": preload("res://assets/characters/coral.glb"),
+	"cobalt": preload("res://assets/characters/cobalt.glb"),
+	"violet": preload("res://assets/characters/violet.glb"),
+}
+## What takes the colour of the part, for the figures that can play either: the sleeping bag, collar, cuffs...
+const ACCENT := {"cobalt": preload("res://assets/characters/cobalt_accent.png"), "violet": preload("res://assets/characters/violet_accent.png")}
+## Their skin lies in the shade of brim and hood, so it gets a little light of its own: where, and which
+const SKIN := {"cobalt": [preload("res://assets/characters/cobalt_skin.png"), Color(0.93, 0.66, 0.48)], "violet": [preload("res://assets/characters/violet_skin.png"), Color(0.96, 0.80, 0.64)]}
+const SKIN_LIGHT := 0.30
+## What swings: first and last bone, stiffness, drag, gravity
+const SPRINGS := {
+	"orange": [["Backpack", "Backpack", 5.0, 0.55, 0.0]],
+	"coral": [["Pony1", "Pony3", 1.6, 0.35, 0.6], ["Scarf1", "Scarf2", 0.9, 0.4, 0.8]],
+	"cobalt": [["Backpack", "Backpack", 5.0, 0.55, 0.0]],
+	"violet": [["EarA1", "EarA2", 2.6, 0.32, 0.15], ["EarB1", "EarB2", 2.2, 0.32, 0.3], ["Tail", "Tail", 3.0, 0.4, 0.0]],
 }
 const LOOPS := ["idle", "walk", "run", "fall", "hold", "carry_idle", "carry_walk", "hang", "pulled", "guard", "raise", "wall_guard", "wall_raise"]
 const FEET := {"walk": [0.22, 0.70], "run": [0.275, 0.75], "carry_walk": [0.22, 0.70]} ## when a foot lands, as part of the clip
 
 signal stepped ## a foot touches the ground
 
-var who := "orange"
+var who := "orange" ## the part, see Cast
+var figure := "orange" ## and who plays it
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var _model: Node3D
@@ -31,14 +46,16 @@ var head: HeadTurn
 var arm: ArmReach
 
 
-static func create(character: String) -> Avatar:
+## looks: a certain figure, or whoever plays this part now
+static func create(character: String, looks := "") -> Avatar:
 	var a := Avatar.new()
 	a.who = character
+	a.figure = looks if looks != "" else Cast.figure(character)
 	return a
 
 
 func _ready() -> void:
-	_model = SCENES[who].instantiate()
+	_model = SCENES[figure].instantiate()
 	add_child(_model)
 	anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
@@ -47,6 +64,8 @@ func _ready() -> void:
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		mi.extra_cull_margin = 1.0
+		if ACCENT.has(figure):
+			_paint(mi)
 	head = HeadTurn.new()
 	skeleton.add_child(head)
 	arm = ArmReach.new()
@@ -55,8 +74,25 @@ func _ready() -> void:
 	play("idle", 0.0)
 
 
+## Gives the figure the colour of its part. Its picture is white there, and a mask says where.
+func _paint(mi: MeshInstance3D) -> void:
+	var m := (mi.mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	var dot := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	dot.fill(Props.who_color(who))
+	m.detail_enabled = true
+	m.detail_mask = ACCENT[figure]
+	m.detail_albedo = ImageTexture.create_from_image(dot)
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.emission_enabled = true
+	m.emission_texture = SKIN[figure][0]
+	m.emission = SKIN[figure][1]
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.emission_energy_multiplier = SKIN_LIGHT
+	mi.set_surface_override_material(0, m)
+
+
 func _add_springs() -> void:
-	var chains := [["Backpack", "Backpack", 5.0, 0.55, 0.0]] if who == "orange" else [["Pony1", "Pony3", 1.6, 0.35, 0.6], ["Scarf1", "Scarf2", 0.9, 0.4, 0.8]]
+	var chains: Array = SPRINGS[figure]
 	var s := SpringBoneSimulator3D.new()
 	s.name = "Springs"
 	skeleton.add_child(s)
@@ -108,7 +144,7 @@ func set_gear(kind: String) -> void:
 	_in_hand = null
 	if kind == "":
 		return
-	_on_back = _attach("Spine", skeleton.get_bone_global_rest(skeleton.find_bone("Spine")).affine_inverse() * Gear.on_back(kind, who))
+	_on_back = _attach("Spine", skeleton.get_bone_global_rest(skeleton.find_bone("Spine")).affine_inverse() * Gear.on_back(kind, figure))
 	_in_hand = _attach("LeftHand" if kind == "bow" else "RightHand", Gear.in_hand())
 	hold_gear(false)
 

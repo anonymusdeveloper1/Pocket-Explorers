@@ -12,6 +12,7 @@ signal joined
 signal lobby_changed
 signal friend_connected
 signal friend_lost ## host: the friend's phone is gone. Their place stays free for as long as it takes
+signal heir_found ## host: the friend goes on without this phone and has the game now. It comes again and again
 signal line_lost ## guest: the host's phone is gone. This phone looks for the room by itself until it is back
 signal page_turned ## the owner looks at something else in the book, or the friend does
 signal finger(zone: String, at: Vector2, down: bool) ## guest: where the owner's finger is in the book
@@ -20,7 +21,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const KNOCK := 7.0 ## seconds for getting in again, once the room has been found
-const VERSION := 13 ## raise when the two phones could no longer play together
+const VERSION := 14 ## raise when the two phones could no longer play together
 const AWAY := -1 ## "peer" of a friend who is lost and may come back
 
 const AI := -7 ## "peer" of the companion
@@ -40,9 +41,10 @@ var online := true ## false when this device has no Wi-Fi or hotspot
 ## Lobby state, owned by the host and mirrored to the guest.
 ## claims: "orange"/"coral" -> peer id. ready: peer id -> bool. done: "host"/"guest" -> the challenges they have won.
 ## book: the host has the challenges open, page: [challenge, picture] it looks at. eyes: what the guest looks at on
-## its own, "" while it follows the host. wish: what the guest would like to play.
+## its own, "" while it follows the host. wish: what the guest would like to play. looks: "orange"/"coral" -> the figure
+## that plays this part, when it is not the usual one (Cast).
 var lobby := EMPTY.duplicate(true)
-const EMPTY := {"claims": {}, "ready": {}, "world": "", "peers": 1, "done": {}, "book": false, "page": ["", 0], "eyes": "", "wish": ""}
+const EMPTY := {"claims": {}, "ready": {}, "world": "", "peers": 1, "done": {}, "book": false, "page": ["", 0], "eyes": "", "wish": "", "looks": {}}
 var _friend := 0 ## host: the peer that has shown the right code
 var _linked_at := 0
 var _patient := true
@@ -64,6 +66,14 @@ var _host_ip := ""
 var _inside := false ## guest: the host has let it in
 var _number := 0 ## guest: the one it had in this room
 var _bye := false ## host: the friend has said goodbye
+var heir := false ## this phone was the guest and has taken the game over, because the host didn't come back
+var heir_at := [] ## where the friend goes on with this phone's game: address and port
+var _heir_seen := 0 ## when it answered last
+var _friend_ip := "" ## where the friend was last time
+var _scout: PacketPeerUDP ## looks for an heir
+var _scout_code := ""
+var _scout_wait := 0.0
+var _scout_round := 0
 var _stale := false ## host: the phone was put away. Its lines may be dead without anybody noticing
 var _launch_data := {}
 var _parting: MultiplayerPeer ## the line of the room just closed stays open a moment longer, so the goodbye arrives
@@ -198,12 +208,13 @@ func renew() -> void:
 
 ## Host: a game that was cut off, because the phone had closed it. The friend's place is free, and they find it with
 ## the same code.
-func reopen(room: String, who: String, world: String, seed_value: int) -> bool:
+func reopen(room: String, who: String, world: String, seed_value: int, looks := {}) -> bool:
 	if not host_room(room):
 		return false
 	in_game = true
 	lobby.claims = {who: 1, ("coral" if who == "orange" else "orange"): AWAY}
 	lobby.world = world
+	lobby.looks = looks.duplicate()
 	_launch_data = {"world": world, "seed": seed_value}
 	return true
 
@@ -223,6 +234,68 @@ func join_room(room_code: String) -> void:
 	_probe_round = 0
 	_connecting = false
 	join_progress.emit("Looking for your friend…")
+
+
+# --- The guest goes on without the host -------------------------------------------------
+
+## The guest can take the game over, with the AI in the host's place (main._carry_on). It then has a room with the same
+## code. A host who comes back must not wait there for ever: it asks around with PXS whether somebody has inherited its
+## game, and only an heir answers that.
+func scout(room: String) -> void:
+	stop_scout()
+	_scout_code = room
+	_scout = PacketPeerUDP.new()
+	_scout.bind(0)
+	_scout_wait = 0.0
+	_scout_round = 0
+
+
+func stop_scout() -> void:
+	if _scout:
+		_scout.close()
+		_scout = null
+	heir_at = []
+
+
+func _look_for_heir(delta: float) -> void:
+	while _scout.get_available_packet_count() > 0:
+		var parts := _scout.get_packet().get_string_from_utf8().split("|")
+		if parts.size() == 4 and parts[0] == "PXR" and parts[1] == _scout_code and parts[2] == "OK":
+			var ip := _scout.get_packet_ip()
+			if mode == Mode.HOST and parts[3].to_int() == open_port and ip in RoomCode.local_addresses(): # that was this phone itself
+				continue
+			heir_at = [ip, parts[3].to_int()]
+			_heir_seen = Time.get_ticks_msec()
+			heir_found.emit()
+			return
+	_scout_wait -= delta
+	if _scout_wait > 0.0:
+		return
+	_scout_wait = 0.5 if _scout_round < 20 else 1.0
+	if _scout_round % 12 == 11: # this phone's own Wi-Fi may have been away
+		_scout.close()
+		_scout.bind(0)
+	var msg := ("PXS|%s|%d" % [_scout_code, VERSION]).to_utf8_buffer()
+	var to := PackedStringArray([_friend_ip] if _friend_ip != "" else [])
+	if _scout_round % 6 == 1: # it may have another address by now
+		for addr in RoomCode.local_addresses():
+			for host in range(1, 255):
+				to.append("%s.%d" % [addr.substr(0, addr.rfind(".")), host])
+	for ip in to:
+		_scout.set_dest_address(ip, probe_port)
+		_scout.put_packet(msg)
+	_scout_round += 1
+
+
+## Is somebody there who goes on with this game?
+func heir_ready() -> bool: return not heir_at.is_empty() and Time.get_ticks_msec() - _heir_seen < 3500
+
+
+## The host becomes the guest of its friend, who has its game now.
+func join_heir() -> void:
+	var at := heir_at.duplicate()
+	come_back(_scout_code)
+	_connect_to(at[0], at[1])
 
 
 func _look_out() -> void:
@@ -279,6 +352,8 @@ func leave() -> void:
 	seeking = false
 	_inside = false
 	_number = 0
+	heir = false
+	stop_scout()
 	_bye = false
 	_stale = false
 	_friend = 0
@@ -302,7 +377,13 @@ func _process(delta: float) -> void:
 			_hang_up()
 	if mode == Mode.HOST:
 		_answer_probes()
-	elif mode == Mode.GUEST:
+		if _scout == null and in_game and friend_away():
+			scout(code)
+		elif _scout and not friend_away():
+			stop_scout()
+	if _scout:
+		_look_for_heir(delta)
+	if mode == Mode.GUEST:
 		if seeking:
 			_sought += delta
 			_knocks -= delta
@@ -318,7 +399,7 @@ func _answer_probes() -> void:
 		var parts := _probe.get_packet().get_string_from_utf8().split("|")
 		var ip := _probe.get_packet_ip()
 		var port := _probe.get_packet_port()
-		if parts.size() != 3 or parts[0] != "PXQ" or parts[1] != code:
+		if parts.size() != 3 or parts[1] != code or parts[0] != "PXQ" and not (parts[0] == "PXS" and heir):
 			continue
 		var status := "OK"
 		if parts[2].to_int() != VERSION:
@@ -534,7 +615,9 @@ func _hello(their_code: String, finished: Array) -> void:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 		return
 	_friend = id
+	_friend_ip = (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).get_remote_address()
 	_stale = false
+	heir = false # from now on it is a room like any other
 	lobby.peers = 2
 	lobby.done = {"host": Settings.finished.duplicate(), "guest": _names(finished)}
 	if has_ai(): # a real friend takes over from the companion
@@ -718,6 +801,9 @@ func _is_back(ip: String) -> bool:
 # --- Lobby ----------------------------------------------------------------------
 
 func _push_lobby() -> void:
+	for who: String in lobby.get("looks", {}).keys():
+		if not lobby.claims.has(who): # nobody plays this part any more
+			lobby.looks.erase(who)
 	_set_lobby.rpc(lobby)
 	lobby_changed.emit()
 
@@ -732,18 +818,19 @@ func _set_lobby(state: Dictionary) -> void:
 ## same moment can never both win.
 func toggle_claim(who: String) -> void:
 	if is_host():
-		_claim(1, who)
+		_claim(1, who, Settings.figure)
 	else:
-		_ask_claim.rpc_id(1, who)
+		_ask_claim.rpc_id(1, who, Settings.figure)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _ask_claim(who: String) -> void:
+func _ask_claim(who: String, likes: String) -> void:
 	if is_host():
-		_claim(multiplayer.get_remote_sender_id(), who)
+		_claim(multiplayer.get_remote_sender_id(), who, likes)
 
 
-func _claim(peer: int, who: String) -> void:
+## likes: the figure this player had last time, taken again if it is free.
+func _claim(peer: int, who: String, likes := "") -> void:
 	if who != "orange" and who != "coral" or in_game:
 		return
 	var owner_id: int = lobby.claims.get(who, 0)
@@ -756,12 +843,61 @@ func _claim(peer: int, who: String) -> void:
 		var old := character_of(peer)
 		if old != "":
 			lobby.claims.erase(old)
+			_trade_looks() # the figure comes along
+		elif may_look(who, likes):
+			lobby.get_or_add("looks", {})[who] = likes
 		lobby.claims[who] = peer
 	else:
 		return
 	lobby.ready = {}
 	if has_ai():
 		_seat_ai()
+	_push_lobby()
+
+
+## Cobalt and Violet change the part together with whoever plays them. Orange and Coral stay what they are.
+func _trade_looks() -> void:
+	var was: Dictionary = lobby.get("looks", {})
+	lobby.looks = {}
+	for who: String in was:
+		if was[who] in Cast.FREE:
+			lobby.looks[Cast.other(who)] = was[who]
+
+
+## Can this part look like that? Not when the other one does already.
+func may_look(who: String, figure: String) -> bool:
+	return figure in Cast.choices(who) and (figure == who or lobby.get("looks", {}).get(Cast.other(who), "") != figure)
+
+
+## May this phone pick the figure of a part? Everybody their own, and the host also that of the AI.
+func may_dress(who: String) -> bool:
+	var o := owner_of(who)
+	return not in_game and o != 0 and (o == my_id() or o == AI and is_host())
+
+
+## Another figure for a part. The host decides, as with everything in the room.
+func dress(who: String, figure: String) -> void:
+	if not may_dress(who):
+		return
+	if owner_of(who) == my_id():
+		Settings.figure = figure if figure in Cast.FREE else ""
+		Settings.save()
+	if is_host():
+		_dress(who, figure)
+	else:
+		_ask_dress.rpc_id(1, who, figure)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_dress(who: String, figure: String) -> void:
+	if is_host() and lobby.claims.get(who, 0) == multiplayer.get_remote_sender_id():
+		_dress(who, figure)
+
+
+func _dress(who: String, figure: String) -> void:
+	if in_game or not may_look(who, figure):
+		return
+	lobby.get_or_add("looks", {})[who] = figure
 	_push_lobby()
 
 
@@ -783,6 +919,7 @@ func _swap_both() -> void:
 	if in_game or has_ai() or not both_claimed():
 		return
 	lobby.claims = {"orange": lobby.claims.coral, "coral": lobby.claims.orange}
+	_trade_looks()
 	lobby.ready = {}
 	_push_lobby()
 

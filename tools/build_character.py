@@ -1,15 +1,22 @@
 """Turns a Meshy auto-rig into a game-ready explorer.
-blender -b -P build_character.py -- <orange|coral> <rig.glb> <anims.glb> <walk.glb> <run.glb> <out.glb>
+blender -b -P build_character.py -- <orange|coral|cobalt|violet> <rig.glb> <anims.glb> <walk.glb> <run.glb> <out.glb>
 
  - mirrors the left limb joints to the right (the auto-rig misplaced Coral's ankle)
  - rigid weights for head and backpack, so blocks stay blocks
- - extra bones for the ponytail, scarf and backpack (sprung in Godot)
+ - extra bones for the ponytail, scarf, backpack, sleeping bag, ears and tail (sprung in Godot)
+ - Cobalt and Violet: every joint sits where the drawing (tools/concepts/explorers.py) has it
  - shares one set of clips between both explorers and adds hand-keyed ones
 """
 import bpy, sys, math
 from mathutils import Vector, Quaternion, Matrix, kdtree
 
 who, rig, anims, walk, run, out = sys.argv[sys.argv.index("--") + 1:]
+## Cobalt and Violet were drawn in blocks first. [how large the drawing is here, how far back its middle is in the rig]
+DRAWN = {'cobalt': (0.985, 0.028), 'violet': (0.802, -0.010)}
+JOINTS = {
+    'cobalt': {'Shoulder': (.06, 0, .945), 'Arm': (.262, 0, .925), 'ForeArm': (.405, 0, .778), 'Hand': (.535, -.01, .635), 'tip': (.655, -.02, .47), 'UpLeg': (.13, 0, .535), 'Leg': (.14, .005, .345), 'Foot': (.15, .02, .125), 'ToeBase': (.152, -.09, .03), 'toe': (.154, -.20, .03)},
+    'violet': {'Shoulder': (.05, 0, .945), 'Arm': (.232, 0, .925), 'ForeArm': (.392, 0, .748), 'Hand': (.538, -.012, .592), 'tip': (.625, -.02, .47), 'UpLeg': (.118, 0, .53), 'Leg': (.124, .005, .335), 'Foot': (.13, .02, .115), 'ToeBase': (.131, -.09, .03), 'toe': (.132, -.20, .03)},
+}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = 24
@@ -105,12 +112,48 @@ def add(name, head, tail, parent):
     b = eb.new(name); b.head = Vector(head) / 100; b.tail = Vector(tail) / 100; b.parent = eb[parent]; return b
 
 
-if who == 'orange':
+if who in DRAWN:
+    K, OY = DRAWN[who]
+    def here(p, side=1): return Vector((p[0] * K * side, p[1] * K + OY, p[2] * K))
+    for n, z0, z1 in (('Hips', .56, .65), ('Spine02', .65, .75), ('Spine01', .75, .86), ('Spine', .86, .93), ('neck', .975, 1.03), ('Head', 1.03, 1.10)):
+        b = eb[n]; b.use_connect = False
+        r = b.z_axis.copy(); b.head = here((0, 0, z0)); b.tail = here((0, 0, z1)); b.align_roll(r)
+    J = JOINTS[who]
+    for side, s in (('Left', 1), ('Right', -1)):
+        for n, to in (('Shoulder', 'Arm'), ('Arm', 'ForeArm'), ('ForeArm', 'Hand'), ('Hand', 'tip'), ('UpLeg', 'Leg'), ('Leg', 'Foot'), ('Foot', 'ToeBase'), ('ToeBase', 'toe')):
+            b = eb[side + n]; b.use_connect = False
+            b.head = here(J[n], s); b.tail = here(J[to], s)
+            b.roll = eb['Left' + n].roll if s > 0 else -eb['Left' + n].roll
+    cx = 0.0
+    def put(name, head, tail, parent): b = eb.new(name); b.head = here(head); b.tail = here(tail); b.parent = eb[parent]
+    if who == 'cobalt':
+        put('Backpack', (0, .17, 1.0), (0, .29, .80), 'Spine')
+    else:
+        put('EarA1', (-.175, .03, 1.76), (-.205, .03, 1.95), 'Head'); put('EarA2', (-.205, .03, 1.95), (-.235, .03, 2.15), 'EarA1')
+        put('EarB1', (.175, .03, 1.74), (.235, .0, 1.94), 'Head'); put('EarB2', (.235, .0, 1.94), (.405, -.05, 1.755), 'EarB1')
+        put('Tail', (0, .15, .62), (0, .28, .62), 'Hips')
+elif who == 'orange':
     add('Backpack', (0, 9, 94), (0, 22, 66), 'Spine')
 else:
     add('Pony1', (14, 14, 153), (30, 19, 160), 'Head'); add('Pony2', (30, 19, 160), (42, 20, 138), 'Pony1'); add('Pony3', (42, 20, 138), (47, 20, 106), 'Pony2')
     add('Scarf1', (-19, 14, 100), (-23, 20, 84), 'Spine'); add('Scarf2', (-23, 20, 84), (-28, 22, 66), 'Scarf1')
 bpy.ops.object.mode_set(mode='OBJECT')
+
+bag = set()
+if who == 'violet': # Meshy has grown her bag into the sleeve. It is cut loose: what has no mirror image on the other side
+    from mathutils.bvhtree import BVHTree
+    me = mesh.data
+    twin = BVHTree.FromPolygons([(-v.co.x, v.co.y, v.co.z) for v in me.vertices], [tuple(q.vertices) for q in me.polygons])
+    for q in me.polygons:
+        c = q.center
+        q.select = .205 < c.x / K < .44 and .40 < c.z / K < .74 and abs((c.y - OY) / K) < .17 and max(twin.find_nearest(me.vertices[v].co)[3] for v in q.vertices) > .011
+    n0 = len(me.vertices)
+    for v in me.vertices: v.select = False
+    for e in me.edges: e.select = False
+    bpy.ops.object.select_all(action='DESELECT'); mesh.select_set(True); bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.split(); bpy.ops.object.mode_set(mode='OBJECT')
+    bag = {v for q in me.polygons if q.select for v in q.vertices}
+    print("BAG", len(bag), "new corners", len(me.vertices) - n0)
 
 # --- weights ------------------------------------------------------------------------
 me = mesh.data
@@ -146,7 +189,7 @@ def ramp(t): return max(0.0, min(1.0, t))
 
 kill = set()
 pony = [Vector((14, 14, 153)), Vector((30, 19, 160)), Vector((42, 20, 138)), Vector((47, 20, 106))]
-for idx in parts.values():
+for idx in parts.values() if who not in DRAWN else []:
     lo = Vector([min(co[i][a] for i in idx) for a in range(3)]); hi = Vector([max(co[i][a] for i in idx) for a in range(3)])
     if who == 'coral':
         mid = (lo + hi) / 2
@@ -178,6 +221,40 @@ for idx in parts.values():
             elif abs(c.x) < 24 and c.z > 74 and lo.x > -31 and hi.x < 31 and hi.x - lo.x > 12:
                 W[i] = {'Spine': ramp((c.z - 74) / 14), 'Spine01': 1 - ramp((c.z - 74) / 14)}
 
+if who in DRAWN: # one skin without loose blocks: what is stiff is told by its place in the drawing
+    for i in range(len(co)):
+        x, y, z = co[i].x / K / 100, (co[i].y / 100 - OY) / K, co[i].z / K / 100
+        w = W[i]
+        if z > 1.045 and abs(x) < .46: w = {'Head': 1.0}
+        elif z > .965 and abs(x) < .33: # collar: between body and head
+            t = ramp((z - .985) / .06); w = {'Head': t, 'Spine': 1 - t}
+        if who == 'cobalt':
+            if y > .175 and z > .755 and z < 1.045 and abs(x) < .34:
+                t = ramp((y - .175) / .05); w = {'Backpack': t, 'Spine': 1 - t}
+            elif y > .165 and .56 < z <= .755 and abs(x) < .20: w = {'Spine01': 1.0} # the pouch below it
+        else:
+            if x < -.09 and z > 1.79:
+                t = ramp((z - 1.79) / .09); u = ramp((z - 1.90) / .10); w = {'Head': 1 - t, 'EarA1': t * (1 - u), 'EarA2': t * u}
+            elif x > .30 and z > 1.68: w = {'EarB2': 1.0}
+            elif x > .09 and z > 1.79:
+                t = ramp((z - 1.79) / .08); u = ramp((x - .225) / .07); w = {'Head': 1 - t, 'EarB1': t * (1 - u), 'EarB2': t * u}
+            elif y > .165 and .50 < z < .74 and abs(x) < .13:
+                t = ramp((y - .165) / .04); w = {'Tail': t, 'Hips': 1 - t}
+            elif i in bag: w = {'Hips': 1.0}
+        if z < .09 and w is W[i]: # stiff soles
+            side = 'Left' if x > 0 else 'Right'; t = ramp((-.06 - y) / .06); w = {side + 'ToeBase': t, side + 'Foot': 1 - t}
+        W[i] = w
+
+if who == 'violet': # the left sleeve moves like the right one, which no bag has disturbed
+    right = [i for i in range(len(co)) if co[i].x < -20 * K and co[i].z < 98 * K]
+    kd = kdtree.KDTree(len(right))
+    for i in right: kd.insert(co[i], i)
+    kd.balance()
+    for i in range(len(co)):
+        if i not in bag and co[i].x > 22 * K and 43 * K < co[i].z < 97 * K:
+            _, j, dist = kd.find(Vector((-co[i].x, co[i].y, co[i].z)))
+            if dist < 5: W[i] = {(n.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')): w for n, w in W[j].items()}
+
 # right leg copies the left, mirrored
 left = [i for i in range(len(co)) if co[i].x > cx * 100 and co[i].z < 70]
 kd = kdtree.KDTree(len(left))
@@ -186,7 +263,7 @@ kd.balance()
 swap = lambda n: n.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
 for i in range(len(co)):
     c = co[i]
-    if c.x < cx * 100 and c.z < 52:
+    if c.x < cx * 100 and c.z < 52 and (who not in DRAWN or c.z < 44 * K and c.x > -25 * K):
         _, j, dist = kd.find(Vector((2 * cx * 100 - c.x, c.y, c.z)))
         if dist < 6: W[i] = {swap(n): w for n, w in W[j].items()}
 
@@ -219,7 +296,7 @@ def bake(name, frames, loop):
     prev = {}
     for f, (d, h) in enumerate(frames):
         for b in bones:
-            if b.name.startswith(('Pony', 'Scarf', 'Backpack')): continue
+            if b.name.startswith(('Pony', 'Scarf', 'Backpack', 'Ear', 'Tail')): continue
             pose = d.get(b.name, ident) @ rest[b.name]
             if b.parent: pp = d.get(b.parent.name, ident) @ rest[b.parent.name]; q = (rest[b.parent.name].inverted() @ rest[b.name]).inverted() @ pp.inverted() @ pose
             else: q = rest[b.name].inverted() @ pose

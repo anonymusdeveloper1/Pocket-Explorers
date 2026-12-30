@@ -8,11 +8,12 @@ Written on 30 December 2026, for the owner of the game. This is a plan. Nothing 
 |---|---|
 | `dev` | The main game. Expansion work never goes there |
 | `expansion` | Collects everything that makes the game bigger |
-| `exp/...` | One branch for each piece of work. Starts from `expansion` and is merged back into `expansion` |
+| `testing` | Where new things are tried that are not in the real game yet |
+| `exp/...` | One branch for each piece of work. Starts from `expansion`, goes to `testing` to be tried, and into `expansion` when the owner likes it |
 
 - `expansion` starts from version 0.9.0 (`54dc305`). New work in `dev` is merged into `expansion` from time to time, so the two
   don't drift apart. 0.9.1 changes `net.gd`, so it has to be committed and merged **before** step 1 starts.
-- `expansion` goes into `dev` only when the owner says so.
+- Nothing of this goes into `dev` or `production` unless the owner says so.
 - The work branches are called `exp/...` and not `expansion/...`, because Git can't have a branch and a folder of branches
   with the same name.
 
@@ -81,7 +82,25 @@ So there are three ways:
 
 With two teams nobody hurts or hinders the other pair. An empty place is taken by the AI, as now.
 
+## New explorers
+
+The owner chose to begin with two new characters, like in the Mario games: everybody picks whom they like. In the 13 challenges for two they
+are only another look, because a higher jump would open shortcuts. In challenges for more players each can do one thing the others can't.
+
+Four designs to choose two from, two strong and two small. [All of them beside Orange and Coral](concepts/lineup.jpg), and from all sides:
+[Sky](concepts/sheet_sky.jpg), [Cobalt](concepts/sheet_cobalt.jpg), [Violet](concepts/sheet_violet.jpg), [Lime](concepts/sheet_lime.jpg).
+`tools/concepts/explorers.py` makes the figures and pictures. `concepts/clean` has the pictures without words, for Meshy, which estimates
+30 credits for a model with its colours. Making it move comes on top.
+
+**The owner picked Cobalt and Violet.** Both are made, move, and can be picked in the camp (30 December 2026, 100 Meshy credits). Still open:
+the new name for Orange.
+
+For somebody who can't tell red from green, Lime has the colour of Orange, and Cobalt that of Violet. The shapes stay different. So a puzzle
+for more players must never go by colour alone.
+
 ## The steps
+
+This order is from before the owner chose the characters. They come first now, then the first challenge for more than two, on the same Wi-Fi.
 
 | | Branch | Result | Needs from the owner |
 |---|---|---|---|

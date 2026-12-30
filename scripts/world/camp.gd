@@ -217,8 +217,26 @@ static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_v
 	Props.scatter(to, Props.rock_mesh(1), sets.rock1, true, "optional")
 
 
+## The figures that have been picked step onto their places.
+func dress() -> void:
+	for who: String in avatars:
+		var old: Avatar = avatars[who]
+		if old.figure == Cast.figure(who):
+			continue
+		var a := Avatar.create(who)
+		a.position = old.position
+		a.rotation = old.rotation
+		old.queue_free()
+		add_child(a)
+		a.reset_physics_interpolation()
+		avatars[who] = a
+		if _view == "lobby":
+			celebrate(who)
+
+
 func show_view(v: String) -> void:
 	_view = v
+	dress()
 	var spots: Dictionary = HOME_SPOTS if v == "home" else SPOTS
 	for who: String in avatars:
 		var a: Avatar = avatars[who]

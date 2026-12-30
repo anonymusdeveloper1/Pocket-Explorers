@@ -6,7 +6,7 @@ Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend 
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
-This guide describes version 0.9.0.
+This guide describes version 0.9.1.
 
 ## Get the game
 
@@ -51,6 +51,13 @@ go wrong: if you fall into the water, you come back, and a wrong try shows what 
 5. The player who made the room opens **Challenges**: tap a small picture and it grows. With 1, 2, 3 and the crown you see
    all three stages from inside and the boss at the end. The clock says how long it takes, and the small tiles what it is
    about. Press **Play**. Both press **I'm ready**, then **Start**.
+
+## Who do you want to be?
+
+Tap an explorer in the camp, then one of the heads beside it: play as the usual one, or as **Cobalt** or **Violet**. They run, jump and
+climb just like the others. What matters in the puzzles is the colour: whoever stands on the golden place carries orange, whoever stands
+on the red one coral, on the sleeping bag, collar and cuffs. Two can't be the same one. With the AI you also pick who it plays. The game
+remembers who you were.
 
 ## Picking a challenge together
 
@@ -400,8 +407,8 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   spot on the ground. After a few seconds it goes on with its own part.
 - Its button (its head with a bulb) shows what it can do right now, as tiles with pictures. **Wait here** makes it stop until
   you choose **Go on**. **An idea?** gives you a tip when you are stuck.
-- If a friend joins with your code in the middle of a game, they take over from the AI. If a friend
-  leaves, the game waits for them, or you go on with the AI.
+- If a friend joins with your code in the middle of a game, they take over from the AI. If one of you
+  leaves, the game waits for them, or the other one goes on with the AI.
 
 ## If something doesn't work
 
@@ -411,4 +418,5 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 | "Get the newest game on both phones" | The two versions are too different to play together. The newest one is always behind the link under "Get the game". |
 | One of you lost the connection | Nothing to do. The game stands still on both phones and waits for as long as it takes. As soon as both phones are in the Wi-Fi again and the game is open on both, it goes on from where you were. |
 | A phone has closed the game, or its battery was empty | Open the game again. It asks **Go on playing?** Tap **Come back**, and you are in the same challenge again. That works for a day, on both phones. If you were in the middle of a boss, only the fight begins again. |
-| The friend can't come back | **Go on with AI**, or **To camp**. If they come back later, they take over from the AI. |
+| The other one can't come back | **Go on with AI**. That works on both phones, also when the owner of the room is gone: then the friend's phone takes the game over. Whoever comes back later finds the game by itself and takes over from the AI. |
+| The friend picks the challenges now | That is so when their phone has taken the game over, because the room is theirs now. To change it back, the owner makes a new room. |

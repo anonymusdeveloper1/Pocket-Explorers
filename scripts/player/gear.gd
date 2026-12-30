@@ -70,7 +70,7 @@ static func model(kind: String, who := "orange", bare := false) -> MeshInstance3
 
 ## How the tool lies on the back, in the standing model's space.
 static func on_back(kind: String, who: String) -> Transform3D:
-	var z := -0.47 if who == "orange" else -0.17
+	var z: float = {"orange": -0.47, "cobalt": -0.44, "violet": -0.24}.get(who, -0.17)
 	var tilt: float = {"hammer": 0.62, "bow": 0.55, "shield": 0.0, "staff": 0.55, "hook": 0.4, "blade": PI - 0.62}[kind]
 	var at := Vector3(0, {"hammer": 0.62, "bow": 0.86, "shield": 0.84, "staff": 0.78, "hook": 0.72, "blade": 1.12}[kind], z)
 	if kind == "hammer":

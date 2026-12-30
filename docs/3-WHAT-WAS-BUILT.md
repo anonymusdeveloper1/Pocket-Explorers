@@ -1,6 +1,6 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.9.0 (30 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.9.1 (30 December 2026): what exists, why it is the way it
 is, how well it is tested, and what is still open. It is written for the owner of the game: "you" means the owner.
 
 ## At a glance
@@ -85,6 +85,14 @@ is, how well it is tested, and what is still open. It is written for the owner o
    is open on both phones: the owner picks, the friend sees every picture and the finger, and can hang a wish in a bubble. A phone
    with 0.9.0 can't play together with an older one.
 
+13. **0.9.1: the friend goes on with the AI too.** When the owner of the room didn't come back, the friend could only wait or leave. You
+   wanted the AI there as well. Now the friend's phone takes the game over, from the same place, and the AI plays the owner's explorer.
+   An owner who comes back later finds that game by itself and takes over from the AI. The room then belongs to the friend's phone.
+   On the way a fault of 0.9.0 came to light: whoever came back in the middle of the ride on the raft of Creek Crossing or in the carts
+   of Skyrail stood on the bank, and the raft stayed out on the water until somebody fell in. Now it comes back by itself. A second one
+   was as old as the game: after a hiccup in the Wi-Fi a lift could hang in the air on the friend's phone while it stood at the bottom on
+   the other one. Now it repeats twice a second where it is.
+
 ## Decisions worth remembering
 
 | Decision | Why |
@@ -160,6 +168,11 @@ is, how well it is tested, and what is still open. It is written for the owner o
   worlds, and both could always go on and win; with Eagle Cliff only before its fight. The same with the friend's app in three worlds,
   with either phone asleep, and after a friend had been away for a minute. All worlds were played to the end again, on two phones and
   with the AI. Two phones picked a challenge together with real taps: the friend sees everything, wishes, and can't start anything.
+- For 0.9.1 the owner's app was closed at 36 more moments in all worlds, and in the middle of both rides. In all thirteen worlds the friend went on with
+  the AI, the owner came back into that game, and both won it. In four worlds the friend won with the AI while the owner stayed away. In three
+  worlds the owner dropped out a second time. Phones with 0.9.0 and 0.9.1 played two worlds together, both ways round.
+- The app of 0.9.1 ran on the virtual phone as the friend: it went on with the AI, and the owner, played by this PC, came back into its game
+  twice. The two saved games were swapped by hand for that, because the virtual phone can't join a room on this PC.
 - The app of 0.9.0 ran on the virtual phone as the owner, with this PC as the friend. The phone was put away for 12 seconds, and the
   app was closed by Android and opened again: both times both went on from the same place. As the friend it could not be tried
   there, the network of the virtual phone doesn't allow it. On two real phones nobody has tried it yet.
@@ -187,7 +200,6 @@ the player waiting for each other because each had a different solution in mind.
 | **Never measured on a phone** | How smooth it runs there since 0.7. If a phone is too slow, the game draws the world coarser by itself. That worked on the slow virtual phone |
 | **Nobody new has tried it** | Whether somebody who has never seen the game, or a child who can't read, understands the tutorial, the menus and the hints, only they can show |
 | **Memory** | Version 0.1 used about 1 GB on the S24. The pictures of 0.7 take about 30 MB more. That may be too much for cheaper phones |
-| **An owner who never comes back** | The friend can wait or leave, but not go on with the AI, because the game runs on the owner's phone |
 | **Difficulty and length** | The times shown in the game are estimates from before the bosses, which add a few minutes. Only real players can tell |
 | **Sound** | Checked for loudness, gaps and seams, but never listened to by the one who made it |
 | **Four climbing worlds still have the old climbing** | Frozen Falls, Clockwork Tower, Elder Tree and Sleeping Giant follow when you like Eagle Cliff |
