@@ -43,6 +43,7 @@ what is untested.
 | know the game from the player's side | `docs/1-HOW-TO-PLAY.md` |
 | change code | `docs/2-HOW-IT-WORKS.md` |
 | know why things are as they are, and what is open | `docs/3-WHAT-WAS-BUILT.md` |
+| make the game bigger: online, more than two players | `docs/4-EXPANSION-PLAN.md` |
 | add a challenge | `scripts/world/trail.gd`, then `scripts/world/grove.gd` as an example |
 | change free climbing, aiming or fights | `scripts/world/cliff.gd`, `scripts/puzzle/free_wall.gd`, `scripts/logic/cling.gd`, `scripts/world/creature.gd` |
 | add a climbing challenge or a tool | `scripts/world/ascent.gd`, `scripts/world/cliff.gd`, `scripts/puzzle/crag.gd`, `scripts/player/gear.gd` |
@@ -94,6 +95,8 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 - **Bots know the answers.** They prove a level can be finished, not that it is fun or how long it takes.
 - **Git:** work goes to the branch `dev`, finished versions to `production`. The repo on GitHub is public: never add
   keys, passwords or private data. Push only when the owner asks.
+- **Expansion work never goes to `dev`.** Each piece gets its own branch `exp/...` from `expansion` and is merged back into
+  `expansion`. That goes into `dev` only when the owner says so.
 - **Other work may be running.** Only close game windows and Godot processes you started yourself.
 - **Ask first** before installing on the owner's phone, spending Meshy credits, downloading assets or
   publishing anything.

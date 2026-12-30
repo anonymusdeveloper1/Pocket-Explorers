@@ -29,7 +29,7 @@ everything, as now. The server knows nothing about puzzles, it is only a postman
 - A lost friend is waited for as now.
 
 **In the code:** all 52 remote calls of the game run through Godot's multiplayer interface. With a line of our own
-(`MultiplayerPeerExtension`) underneath, they stay as they are. What has to change is `scripts/net/net.gd`, where nine lines use ENet,
+(`MultiplayerPeerExtension`) underneath, they stay as they are. What has to change is `scripts/net/net.gd`, where about ten lines use ENet,
 the present kind of line, directly, and where the friend is found by address.
 
 ### Which server
