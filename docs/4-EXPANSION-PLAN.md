@@ -92,6 +92,9 @@ Four designs to choose two from, two strong and two small. [All of them beside O
 `tools/concepts/explorers.py` makes the figures and pictures. `concepts/clean` has the pictures without words, for Meshy, which estimates
 30 credits for a model with its colours. Making it move comes on top.
 
+**The owner picked Cobalt and Violet.** Both are made, move, and can be picked in the camp (30 December 2026, 100 Meshy credits). Still open:
+the new name for Orange.
+
 For somebody who can't tell red from green, Lime has the colour of Orange, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.
 

@@ -968,7 +968,7 @@ func _enter_level(world: String, seed_value: int, ai: String, kept := {}) -> voi
 	if has_meta("returned"):
 		remove_meta("returned")
 		hud.say("Together again!")
-	print("LAUNCH ", world, " seed ", seed_value)
+	print("LAUNCH ", world, " seed ", seed_value, " as ", Cast.figure("orange"), " and ", Cast.figure("coral"))
 	if has_meta("bot"):
 		_seat_bot(str(get_meta("bot")))
 
@@ -1641,6 +1641,8 @@ func _dev_flags() -> void:
 		_create_room()
 		Net.set_ai(true)
 		Net.toggle_claim(a[a.find("--ai-game") + 1])
+		if a.has("--figures"): # the second one is the AI
+			Net._dress(Net.character_of(Net.AI), a[a.find("--figures") + 1].get_slice(",", 1))
 		Net.choose_world(str(get_meta("world", "creek")))
 		Net.set_ready(true)
 		Net.start_game(int(get_meta("seed", 7)))

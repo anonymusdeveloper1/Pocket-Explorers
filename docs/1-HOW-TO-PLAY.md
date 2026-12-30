@@ -52,6 +52,13 @@ go wrong: if you fall into the water, you come back, and a wrong try shows what 
    all three stages from inside and the boss at the end. The clock says how long it takes, and the small tiles what it is
    about. Press **Play**. Both press **I'm ready**, then **Start**.
 
+## Who do you want to be?
+
+Tap an explorer in the camp, then one of the heads beside it: play as the usual one, or as **Cobalt** or **Violet**. They run, jump and
+climb just like the others. What matters in the puzzles is the colour: whoever stands on the golden place carries orange, whoever stands
+on the red one coral, on the sleeping bag, collar and cuffs. Two can't be the same one. With the AI you also pick who it plays. The game
+remembers who you were.
+
 ## Picking a challenge together
 
 ![Both see the same book](images/together.jpg)

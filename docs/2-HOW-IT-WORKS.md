@@ -586,6 +586,21 @@ hold, carry (standing and walking), wave and cheer, five for climbing, and six t
 and for hanging on a wall. New poses are written as directions of the limbs (`reach` in that file).
 `tools/poses.tscn` shows them on one sheet.
 
+**Cobalt and Violet** were first built from blocks (`tools/concepts/explorers.py`), then made in Meshy from four pictures each (Multi-Image to
+3D, texture N1, 30 credits; with only one picture it invents the back). That gives more than a million triangles. `tools/light_character.py` makes
+14,000 of them with a new texture, Meshy adds the bones (5 credits), and `build_character.py` puts every joint where the drawing has it. The
+heavy files are not in the project.
+
+**Parts and figures** (`scripts/player/cast.gd`). "orange" and "coral" are the two *parts* in every puzzle, and stay so everywhere in the
+code. Who plays a part is a *figure*: `Net.lobby.looks`, part -> figure, empty for the usual ones. The host decides (`Net.dress`), a swap
+takes the figure along, a kept game remembers it, and `Settings.figure` is what this phone played last. Only looks differ, never the body.
+- *Names:* sentences in the code always say "Orange" and "Coral", because they are the key to their pictures. `Cast.tell` puts the right name
+  in, and "she" for "he", just before the words are shown (`UI.label`, `UI.write`, toast, task, signs, speech). So a figure is renamed in one
+  place: `Cast.FIGURES`. A new sentence with "he" or "she" for an explorer has to be added to `Cast.HIS` or `Cast.HERS`.
+- *Pictures:* `Icons` asks `Cast.picture`. "=orange_face" is Orange's head, whoever plays.
+- *Colour:* `<figure>_accent.png` says where the colour of the part goes, `Avatar._paint` puts it there. `<figure>_skin.png`
+  (`tools/skin_light.py`) gives the faces a little light, because brim and hood shade them.
+
 ## Sound
 
 `tools/make_audio.py` creates nearly every sound with NumPy. Steps on stone, sand and snow, animals and some hits are
@@ -632,6 +647,7 @@ to start that the test gives up; then fewer at a time tell the truth.
 | `ARGS=` | The bot... |
 |---|---|
 | `--clumsy` | often makes a random move of its own, like a person who tries things |
+| `--figures cobalt,violet` | the host plays as Cobalt, the friend as Violet, also for `playtest.sh` |
 | `--idle` | does nothing; the companion may do its part, but no gate may open |
 | `--orders` | says "Wait here" and then taps everything the companion should do |
 | `--ideas` | asks "Do you have an idea?" for every move |
@@ -659,6 +675,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
 "$G" --headless --path . res://tools/keep_test.tscn                              # the app was closed in the middle: what is kept, offered and put back
+"$G" --headless --path . res://tools/cast_test.tscn                              # Cobalt and Violet: picked with real taps, for me and the AI, swapped, kept; names, pictures and colours follow
 "$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
 "$G" --headless --fixed-fps 60 --path . res://tools/tutorial_test.tscn           # the tutorial with nothing but fingers: well, badly, only copying the hand, skipped in every lesson, and again from the settings
 "$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first
