@@ -9,9 +9,10 @@ def part(c, t): return 0
 
 
 def skin(q, over):
-    toes = (q.z < -.16) & (q.y < .17) & (q.y > -.03) & (q.ax > .212)
-    hind = (q.ax > .250) & (q.y > .06) & (q.z < .10) | toes
-    front = ((q.ax > .165) & (q.z < -.02) & (q.y < -.055) & ((q.y > -.265) | (q.z < -.20)) | (q.ax > .095) & (q.z < -.215) & (q.y < -.20)) & ~hind
+    belly = (q.g > .78) & (q.r > .42) # the light skin never belongs to a leg, or it is pulled out into spikes
+    toes = ~belly & (q.z < -.16) & (q.y < .17) & (q.y > -.03) & (q.ax > .212)
+    hind = ~belly & (q.ax > .250) & (q.y > .06) & (q.z < .10) | toes
+    front = ~belly & ((q.ax > .165) & (q.z < -.02) & (q.y < -.055) & ((q.y > -.265) | (q.z < -.20)) | (q.ax > .095) & (q.z < -.215) & (q.y < -.20)) & ~hind
     over("Head", ss(-.085, -.20, q.y) * ss(-.12, .02, q.z) * ~front)
     for s, e in (("L", q.left), ("R", ~q.left)):
         over("LegF" + s, front * e * ss(.0, -.10, q.z)); over("LegB" + s, hind * e * np.maximum(ss(.248, .272, q.ax), toes)); over("FootB" + s, hind * e * np.maximum(ss(-.215, -.245, q.z), (q.y < .16) * (q.z < -.17)))

@@ -14,7 +14,7 @@ const UP := 1.42 ## what a jump reaches, with a little to spare
 const RUN := 5.0
 const JUMP := 8.3
 const FALL := 23.0
-var ALL := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "tutorial": Tutorial}
+var ALL := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "tutorial": Tutorial}
 
 var lv: Level
 var space: PhysicsDirectSpaceState3D

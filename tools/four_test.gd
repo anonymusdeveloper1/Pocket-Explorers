@@ -141,7 +141,7 @@ func friends() -> void:
 	check("but swap with the AI", Net.figure_of(92) == "coral" and Net.part_at(3) == "orange", str(who_is_there()))
 	await tap(button("CHALLENGES"))
 	await wait(0.6)
-	check("now the book shows only the challenges for four, to three people", ids() == ["ruins"] and book().mates == ["cobalt", "coral"], str([ids(), book().mates]))
+	check("now the book shows only the challenges for four, to three people", ids() == ["ruins", "lagoon"] and book().mates == ["cobalt", "coral"], str([ids(), book().mates]))
 	Net.lobby.wishes[92] = "ruins"
 	Net._push_lobby()
 	await wait(0.2)
@@ -166,7 +166,7 @@ func play() -> void:
 	await tap(ai_button(3, true))
 	await tap(button("CHALLENGES"))
 	await wait(0.6)
-	check("the book shows only the challenges for four", ids() == ["ruins"], str(ids()))
+	check("the book shows only the challenges for four", ids() == ["ruins", "lagoon"], str(ids()))
 	await tap(button("PLAY"))
 	await wait(2.0)
 	var l: Level = main.level

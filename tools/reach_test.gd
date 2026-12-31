@@ -8,7 +8,7 @@ func _ready() -> void:
 	var bad := {}
 	var checked := 0
 	for sd in int(a[1]):
-		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "tutorial": Tutorial}[a[0]].new()
+		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "tutorial": Tutorial}[a[0]].new()
 		lv.world_seed = sd * 37 + 1
 		lv.offline = true
 		add_child(lv)
@@ -33,10 +33,12 @@ func _ready() -> void:
 			var p: Part = lv.parts[id]
 			var k: int = p.get_meta("stage", 0)
 			var at := p.global_position
+			if p is Stool and at.y > -20.0: # one gets onto it from the rim
+				at = ((p as Stool).machine as LeafFloor).rim((p as Stool).slot)
 			if not (p is Knob or p is GearStand or p is Lever or p is Weight or p is Slot or p is Machines.Scale or p is Board or p is Socket) or is_nan(lv.walk_height(at.x, at.z)) and at.y > 1.6 or p is Knob and (p as Knob).small:
 				continue
 			var under := lv.terrain.height(at.x, at.z)
-			if not (p is Knob and (p.get_parent() as Node3D) != lv) and p.get_parent() == lv and at.y > -20.0 and under < at.y - 0.5:
+			if not (p is Knob and (p.get_parent() as Node3D) != lv) and p.get_parent() == lv and at.y > -20.0 and under < at.y - 0.5 and not p is Stool:
 				bad["%s stands on nothing at %s (layout %d)" % [id, at.snappedf(0.1), lv.world_seed]] = true
 			if id.begins_with("canal_v") or a[0] == "creek" and (id in ["w_latch", "w_decoy", "k1", "release", "b_raft", "h1", "h2"]):
 				continue # reached by raft, ferry or jump; the bots play those
@@ -49,6 +51,9 @@ func _ready() -> void:
 				from = Vector3(Ascent.MID[k], lv.high[k + 1], Ascent.PLANE[k] - (4.0 if k == 0 else 6.0))
 			if lv is Creek and at.x > Creek.EXIT_X: # the meadow of the turtle, from where the raft lands
 				from = Vector3(85.2, 1, 1.6)
+			for q: Part in lv.parts.values(): # behind a pond, from where the frog puts them ashore
+				if q is FrogPond and q.get_meta("stage", -1) == k and at.x > (q as FrogPond).dock().x:
+					from = (q as FrogPond).ashore(0)
 			var door: Part = lv.parts.get("gate_boss")
 			if door and k == 2 and at.x > door.global_position.x: # in the hall of the boss
 				from = Vector3(door.global_position.x + 3.0, 1, door.global_position.z)

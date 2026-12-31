@@ -9,11 +9,11 @@ extends Node
 ## more (boxes that are added).
 
 const SIZE := 640
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon"]
 const GROUPS := ["tools", "faces", "bosses", "golden"]
 const WATER := [Color(0.10, 0.52, 0.86), Color(0.22, 0.66, 0.94), Color(0.62, 0.90, 1.0)]
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon}
 var _studio: SubViewport
 var _table: Node3D ## what is photographed lies here and is turned, so the light always falls the same way
 var _cam: Camera3D
@@ -726,6 +726,39 @@ func _ruins(lv: Ruins) -> Dictionary:
 	}
 	for who: String in TeamLogic.FOUR:
 		out["mark_" + who] = [[Vox.node(TeamMachines.LampFloor.tile(who, Vector3.ZERO, cell), 0.02)], {"yaw": 0, "pitch": 56}]
+	return out
+
+
+func _lagoon(lv: Lagoon) -> Dictionary:
+	var out := {
+		"pad": [[Vox.node(FrogPond.pad_boxes(Color(0.36, 0.70, 0.31)), 0.03)], {"yaw": 24, "pitch": 34}],
+		"lotus": [[Vox.node(FrogPond.flower_boxes(), 0.03)], {"yaw": 24, "pitch": 34}],
+		"log_raft": [[Vox.node(FrogPond.log_boxes(), 0.03)], {"yaw": 28, "pitch": 30}],
+		"fly": [[FrogPond.fly_node()], {"yaw": 34, "pitch": 18}],
+		"cushion": [[Vox.node([[Vector3(0, 0.15, 0), Vector3(0.78, 0.16, 0.78), Color(0.96, 0.88, 0.66)], [Vector3(0, 0.23, 0), Vector3(0.58, 0.08, 0.58), Color(1.0, 0.95, 0.80)]], 0.04)], {"yaw": 28, "pitch": 30}],
+	}
+	var m: LeafFloor = lv.parts.leaf
+	m.begin([m.rounds[1]])
+	m._load_round(true)
+	m._leaf.basis = Basis(Vector3.BACK, -0.16)
+	out["wobble_leaf"] = [[m._leaf], {"yaw": 18, "pitch": 26, "labels": true}]
+	for q: Array in [["frog", FrogRig.new(), "sit", 34, 14], ["frog_lick", FrogRig.new(), "lick", 52, 12], ["pike", PikeRig.new(), "lurk", 62, 14]]:
+		if not _wants(q[0], "lagoon"):
+			q[1].free()
+			continue
+		var rig: BossRig = q[1]
+		add_child(rig)
+		rig.place(Vector3.ZERO, 0.0, q[2])
+		for i in 90:
+			rig.step(1.0 / 60.0, Vector3.ZERO, 0.0, q[2])
+		rig.bones.force_update_all_bone_transforms()
+		var mesh: MeshInstance3D = rig.find_children("*", "MeshInstance3D", true, false).filter(func(n): return n.skin != null)[0]
+		var all: Array = [_still(mesh, rig.bones)]
+		if q[0] == "frog_lick":
+			var at: Vector3 = rig.mouth()
+			all.append(Vox.node([[at + Vector3(0, 0, 0.75), Vector3(0.24, 0.14, 1.5), Color(0.98, 0.45, 0.55)], [at + Vector3(0, 0, 1.55), Vector3(0.40, 0.24, 0.30), Color(1.0, 0.55, 0.64)]], 0.03))
+		out[q[0]] = [all, {"yaw": q[3], "pitch": q[4]}]
+		rig.visible = false
 	return out
 
 

@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -101,6 +101,45 @@ func _pose(lv: Level, w: String, k: int) -> void:
 		lv.cam.fov = 44.0
 		lv.cam.global_position = m.global_position + Vector3(13.5, 13.0, 24.5)
 		lv.cam.look_at(m.global_position + Vector3(13.5, -0.6, 6.0))
+		return
+	if lv is Lagoon: # all four on the frog, or on the leaf, one of them still at the edge
+		lv.set_process(true)
+		for p: Player in lv.players.values():
+			p.set_process(true)
+		if m is FrogPond:
+			for s: Saddle in m.saddles:
+				lv.set_state(s.id, {"by": s.only})
+			var l: LagoonLogic.Frog = m.l()
+			var way := l.solve(l.start())
+			var to := l.start()
+			for q in way.size() - 1: # as far as it takes until one sees its face
+				to = l.step(to, way[q])
+				if q > 1 and to[1] < 2:
+					break
+			await wait(0.8)
+			m.state.s = to
+			m._at = Vector3.ZERO
+			m.apply({}, true)
+			await wait(0.9)
+			var pond := m as FrogPond
+			if k == 0: # in the middle of a leap
+				var b := pond._at + Vector3(3.4, 0, 1.2)
+				pond._acts = [["leap", pond._at, b, 1.2, 1.2, 1.0]]
+				await wait(0.47)
+			lv.set_process(false)
+			pond.set_process(false)
+			for p: Player in lv.players.values():
+				p.set_process(false)
+			var at := pond._at if k == 0 else pond._at.lerp(pond._next.global_position, 0.4)
+			lv.cam.fov = 42.0
+			lv.cam.global_position = at + (Vector3(4.6, 3.0, 6.6) if k == 0 else Vector3(3.4, 6.2, 8.6))
+			lv.cam.look_at(at + Vector3(0.2, 1.7 if k == 0 else 0.6, 0))
+			return
+		else:
+			var way: Array = m.logic().solve(m.state.s)
+			for q in 3:
+				lv.set_state(m.id, {"s": m.logic().step(m.state.s, way[q])})
+		await wait(1.2)
 		return
 	if lv is Ruins: # all four: on their tiles, or each behind their button
 		for i in 4:

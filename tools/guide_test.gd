@@ -15,7 +15,7 @@ func _ready() -> void:
 	Settings.keep = false
 	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
 	var only := OS.get_cmdline_user_args()
-	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins"]:
+	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon"]:
 		if not only.is_empty() and not w in only:
 			continue
 		await _begin(w)
