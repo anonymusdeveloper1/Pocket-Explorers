@@ -248,7 +248,7 @@ The slabs are stored as whole layouts, because `tools/make_slabs.js` searches th
 
 ## Challenges for four (branch `exp/four-explorers`)
 
-`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second, `scripts/world/meadow.gd` the third, `scripts/world/penguin_pass.gd` the fourth.
+`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second, `scripts/world/meadow.gd` the third, `scripts/world/penguin_pass.gd` the fourth, `scripts/world/season_shore.gd` the fifth.
 
 - **A part is a figure.** In the challenges for two there are the parts "orange" and "coral", and `Cast` says which figure plays them.
   In a `Team` the four parts are the four figures themselves (the room for four has no `looks`), each with its own colour (`Props.who_color`). `crew()` lists
@@ -314,10 +314,31 @@ every phone lets the baby fly by itself.
 - Layouts: `TossLogic.SEEDS`, 228, from `tools/make_team.gd`. The way home is laid first, the holes and pillars round it. `grade` counts in how many
   ways one can go wrong.
 
+**Paths that come and go** (Season Shore). `YearField` shows `YearLogic`. The state knows on which island everybody is, the season, how far the
+beanstalk is, and which cracked paths are used up. A season has the number of whoever brings it.
+
+- **Everybody walks by themselves**, there is no button for it. The host sees who gets to which island (`place_of`) and writes it into the state.
+  Whoever is over the water still counts as where they were.
+- **All shores are shut** by unseen walls, but for the gates of the paths (`YearLogic.GATES`). `there` says if a gate is open. There is always a
+  floor over the water, and `Terrain.decks` tells the AIs that one can walk there.
+- **A new season runs like a wave** from the bell (`season_at`), and every phone works that out from when it heard of the bell. A path opens and
+  closes when the wave gets there. Whoever is still on it swims (`swim`), and every phone does that for the explorers it moves.
+- **A cracked path** lets through whoever is on it, by a collision exception, and nobody else. The host notes it as used when they arrive.
+- **Nobody gets stuck:** swimming back is a move of the rules, but it counts as much as three steps, so the AIs walk if they can. In no layout anybody has
+  to swim.
+- **`solve`** writes a state as one number and not as a list, or a phone would think for seconds. The longest took 67 milliseconds on a PC.
+- Layouts: `YearLogic.SEEDS`, 265, from `tools/make_team.gd`. `grade` counts how often a bell has to ring, and rejects a layout that would work without
+  the beanstalk, or whose cracks change nothing.
+- **How the land changes:** `Year` (`scripts/world/year.gd`) gives the ground and all plants a shader that knows the seasons
+  (`shaders/year.gdshaderinc`, switched on with `YEAR`), and changes light, water and what is in the air. The other worlds keep the old shaders.
+
 | Test | What it proves |
 |---|---|
 | `tools/toss_test.tscn` | all layouts of Penguin Pass; taking, turning, every reason why a throw is not possible, catching, fish, wind, putting it down, starting again, AIs that wait and that stand in your ring |
 | `tools/toss_view.tscn` | takes pictures of every throw and of the end |
+| `tools/year_test.tscn` | all layouts of Season Shore (`layouts year4` only some); closed paths, bells, the wave, falling in, cracks, the beanstalk, the lifebuoy, a new round (`lake`); AIs that wait (`alone`) |
+| `tools/year_view.tscn` | takes pictures of every bell and of the end |
+| `tools/stage_film.tscn` | a real game for four that begins at a later stage, to film it with `--write-movie` |
 | `tools/meadow_test.tscn` | all layouts of Midnight Meadow; animals that wake up, one place for one, shadows, climbing on shoulders and down, carrying, gliding, the wrong island, starting again, AIs that wait |
 | `tools/meadow_view.tscn` | takes pictures of every round, of the bridges and of the sunrise |
 | `tools/lagoon_test.tscn` | all layouts of Lily Lagoon; getting on and off, riding, the pike, changing seats, starting again, an AI that takes over a rider, AIs that wait |

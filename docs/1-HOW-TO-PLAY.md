@@ -481,6 +481,26 @@ afternoon and ends at night. Behind the last gate the whole family waits.
 
 ![At night the wind helps, or it doesn't](images/penguins_wind.jpg)
 
+## The fifth challenge for four: Season Shore (10 to 15 minutes)
+
+![Cobalt has rung the bell, and winter runs over the lake](images/seasons.jpg)
+
+Only in the test version. A lake with six islands, and every path over the water is there **in one season only**. Each of you can bring one
+season: **Coral spring, Violet summer, Rusty autumn, Cobalt winter**. The sign of your season floats over your head.
+
+- **Ring a bell**, and your season comes. It runs over the land like a wave: grass, trees, water and paths change where it gets to.
+- **The tiles on the water show which path will be there when.** Leaf: autumn. Blossom: spring. Snowflake: winter. Sun: summer.
+- **Everybody has to get to the island with their flag**, and all four have to be there at the same time.
+- Not every island has a bell. So talk: who goes ahead, and who stays behind to ring?
+- **Whoever is still on a path when its season ends** falls into the water and swims back to the shore. Stuck on an island? Use the lifebuoy.
+
+In **Season by season** you learn that. In **The beanstalk** a bean grows between two islands: it wants its seasons one after the other, as the signs
+over it show, and somebody has to be on one of the two islands all the time. A wrong season, and it begins again. When it is grown, it is a path for
+every season. In **Cracks** some paths are broken: they carry only one of you, until a bell rings again. At the end stands a tree with
+all four seasons in it.
+
+![Everybody at their flag, and the beanstalk is a path](images/seasons_bean.jpg)
+
 ## Playing with the AI
 
 - **It knows what to do and does its own part by itself**: the buttons, tiles and tool moves in its colour. You

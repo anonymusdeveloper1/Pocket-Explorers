@@ -57,7 +57,7 @@ func _lake(k: int, rounds: Array) -> void:
 	var m := YearField.new()
 	m.begin(rounds)
 	m.view_area = rect(k)
-	m.view_at = Vector3(x + YearField.WIDE * 0.5 - 0.7, 1, -0.3)
+	m.view_at = Vector3(x + YearField.WIDE * 0.5 - 0.5, 1, 0.8)
 	m.view_scale = 2.22
 	m.view_pull = 0.90
 	add_part(m, IDS[k], Vector3(x, 1, 0))

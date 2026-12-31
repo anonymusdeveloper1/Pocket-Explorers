@@ -47,7 +47,7 @@ what is untested.
 | add a challenge | `scripts/world/trail.gd`, then `scripts/world/grove.gd` as an example |
 | change free climbing, aiming or fights | `scripts/world/cliff.gd`, `scripts/puzzle/free_wall.gd`, `scripts/logic/cling.gd`, `scripts/world/creature.gd` |
 | let explorers sit or ride | `scripts/puzzle/seat.gd`, `scripts/puzzle/saddle.gd`, `scripts/puzzle/frog_pond.gd` |
-| add a puzzle or a challenge for four | `scripts/world/team.gd`, `scripts/world/ruins.gd`, `scripts/logic/team.gd`, `scripts/puzzle/team_machines.gd`, `scripts/world/team_mate.gd`; `scripts/puzzle/grid_field.gd` for a floor of cells, `scripts/puzzle/spot_field.gd` where one only has to stand, `scripts/puzzle/toss_field.gd` where one throws, `scripts/puzzle/seat.gd` where one sits or is carried |
+| add a puzzle or a challenge for four | `scripts/world/team.gd`, `scripts/world/ruins.gd`, `scripts/logic/team.gd`, `scripts/puzzle/team_machines.gd`, `scripts/world/team_mate.gd`; `scripts/puzzle/grid_field.gd` for a floor of cells, `scripts/puzzle/spot_field.gd` where one only has to stand, `scripts/puzzle/toss_field.gd` where one throws, `scripts/puzzle/year_field.gd` for islands and paths that come and go, `scripts/puzzle/seat.gd` where one sits or is carried |
 | add a climbing challenge or a tool | `scripts/world/ascent.gd`, `scripts/world/cliff.gd`, `scripts/puzzle/crag.gd`, `scripts/player/gear.gd` |
 | add a puzzle type | `scripts/logic/logic.gd`, `scripts/puzzle/machine.gd`, `scripts/puzzle/machines2.gd` |
 | change the AI companion | `scripts/world/companion.gd` |
