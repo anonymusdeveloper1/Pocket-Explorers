@@ -5,11 +5,12 @@ class_name Cast
 ## The room knows who has picked what (Net.lobby.looks), so both phones show the same.
 ##
 ## Everything a player reads or sees of an explorer goes through here: name_of, tell and picture. The sentences in the code
-## always say "Orange" and "Coral", because they are also the key to their pictures (Phrases).
+## always say "Orange" and "Coral", because they are also the key to their pictures (Phrases). The players read "Rusty": that is
+## the name of the boy with the orange cap since 31 December 2026. Orange is still his colour.
 
 ## name: what the players read. To rename a figure, change it here. girl: she, her. voice: how much higher or lower
 const FIGURES := {
-	"orange": {"name": "Orange", "girl": false, "voice": 1.0},
+	"orange": {"name": "Rusty", "girl": false, "voice": 1.0},
 	"coral": {"name": "Coral", "girl": true, "voice": 1.0},
 	"cobalt": {"name": "Cobalt", "girl": false, "voice": 0.84, "sounds": "orange"},
 	"violet": {"name": "Violet", "girl": true, "voice": 1.16, "sounds": "coral"},
@@ -20,6 +21,7 @@ const FREE := ["cobalt", "violet"] ## can play either part
 const HIS := ["Then he pulls her", "cannot move while he holds", "and he follows, or to", "to the block next to him", "nearest weight in his line", "a weight toward him", "toward him, Coral", "a flower in line with him", "or beside him, Coral", "bat him on with", "raise his blade", "holds his blade", "and he comes to her", "exactly in his line", "he can't move"]
 const HERS := ["Then he pulls her", "Then she pulls Orange", "in line with her", "and she comes to the block", "the wheel beside her", "wheel she hangs", "away from her", "she bats it on", "to a gold ring she", "and he comes to her", "She has only one: a new rope", "her only rope", "she is safe", "she can't come", "She bats it to its kind", "bats her nut", "Her hook", "her stone", "her next stone", "Her stone was", "Pull her only when", "when she stands on one stone"]
 
+static var _told := {} ## sentences that have been asked for already: many are drawn anew in every frame
 static var _names: RegEx
 static var _his: RegEx
 static var _hers: RegEx
@@ -51,8 +53,15 @@ static func voice(sound: String, who: String) -> Array:
 static func tell(text: String) -> String:
 	var o: Dictionary = FIGURES[figure("orange")]
 	var c: Dictionary = FIGURES[figure("coral")]
-	if o.name == "Orange" and c.name == "Coral":
-		return text
+	var key: String = o.name + c.name + "|" + text
+	if not _told.has(key):
+		if _told.size() > 600: # numbers that count make a new sentence every time
+			_told.clear()
+		_told[key] = _say(text, o, c)
+	return _told[key]
+
+
+static func _say(text: String, o: Dictionary, c: Dictionary) -> String:
 	if _names == null:
 		_names = RegEx.create_from_string("\\b(Orange|ORANGE|Coral|CORAL)\\b(?! tiles)")
 		_his = RegEx.create_from_string("\\b([Hh])(e|im|is)\\b")
@@ -82,7 +91,7 @@ static func _reversed(a: Array) -> Array:
 	return a
 
 
-## The picture of whoever plays the part, instead of the one of Orange or Coral. "=orange_face" is Orange, whoever plays.
+## The picture of whoever plays the part, instead of the one of Rusty or Coral. "=orange_face" is Rusty, whoever plays.
 static func picture(n: String) -> String:
 	if n.begins_with("="):
 		return n.substr(1)

@@ -18,7 +18,7 @@ func _ready() -> void:
 	for i in 3:
 		b.append([Vector3(-0.1 + (i % 2) * 0.1, 1.45 - i * 0.2, 0.13), Vector3(0.95 - i * 0.14, 0.07, 0.03), c.darkened(0.25)])
 	add_child(Vox.node(b, 0.0))
-	var mark := Glyphs.label("?" if only == "" else only.substr(0, 1).to_upper(), 0.6, c.lightened(0.25))
+	var mark := Glyphs.label("?" if only == "" else Cast.name_of(only).left(1), 0.6, c.lightened(0.25))
 	mark.position = Vector3(0, 2.35, 0)
 	add_child(mark)
 	body(Vector3(1.7, 1.8, 0.3), Vector3(0, 0.9, 0))
