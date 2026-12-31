@@ -43,7 +43,7 @@ func _ready() -> void:
 		lv.stage = mini(k, 2)
 		var lo: float = starts[k]
 		var at := Vector3.INF
-		var perch: Array = lv.parts.values().filter(func(q): return (q is Lever or q is Knob or q is Board) and q.global_position.x > lo and q.global_position.x < gates[k] and not (q is Machines.TilePad))
+		var perch: Array = lv.parts.values().filter(func(q): return (q is Lever or q is Knob or q is Board) and q.global_position.x > lo and q.global_position.x < gates[k] and not (q is Machines.TilePad) and q.global_position.y > -20.0)
 		if tries % 2 and perch.size() > 0: # start on top of something tall
 			at = perch[r.randi() % perch.size()].global_position + Vector3(0, 2.0, 0)
 		else:

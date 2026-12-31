@@ -167,8 +167,8 @@ func _pose(lv: Level, w: String, k: int) -> void:
 					await wait(0.8)
 		else:
 			var f := m as BeamField
-			var way: Array = m.logic().solve(m.state.s)
-			f.state.s = m.logic().walk(m.state.s, way.slice(0, 4))
+			var way: Array = m.logic().solve(m.logic().start())
+			f.state = {"round": 0, "won": 0, "s": m.logic().walk(m.logic().start(), way.slice(0, 4))}
 			f.apply({}, true)
 			for who: String in lv.crew():
 				lv.players[who].teleport(f.home(who))

@@ -42,7 +42,7 @@ func _ready() -> void:
 			lv._stage(k)
 			for who: String in ["orange", "coral"]:
 				lv.players[who].teleport(lv.spawn(k, who))
-			lv.companion.reset()
+			lv._think_anew()
 			lv.eye.snap()
 		await _play(secs, k)
 		_all_up()

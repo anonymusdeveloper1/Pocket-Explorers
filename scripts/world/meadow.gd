@@ -44,7 +44,7 @@ func _build() -> void:
 	_building = 1
 	var s := ShadowField.new()
 	s.begin([MeadowLogic.Shadows.sized(4, 3, 3).make(seed_of("shadow1")), MeadowLogic.Shadows.sized(5, 3, 3, 1).make(seed_of("shadow2")), MeadowLogic.Shadows.sized(5, 3, 4, 2).make(seed_of("shadow3"))])
-	_view(s, 1, Vector3(46.0, 2.6, -0.6), 1.86, 0.90)
+	_view(s, 1, Vector3(44.9, 3.5, -0.6), 1.98, 0.90) # left of it and above it there has to be room for the card with the task
 	for who: String in ["orange", "coral", "cobalt"]: # nobody is lighter than Violet
 		var b := Shoulders.new()
 		b.machine = s
@@ -160,14 +160,13 @@ func _land() -> void:
 	night.water = [t.add_water(Rect2(-40, -30, 219, 70), Vector3(0.10, 0, 0.05)).material_override]
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(27.6, 1, 6.6), Vector3(33.0, 1, 6.6), Vector3(58.6, 1, -6.6), Vector3(63.6, 1, 6.6), Vector3(82.0, 1, -6.6), Vector3(113.4, 1, -6.8)])
 	trees([[4.0, -10.4, 1.1], [16.0, -10.2], [27.0, -10.4, 1.2], [38.0, -10.1], [53.0, -10.4, 1.15], [66.0, -10.3], [79.0, -10.2, 1.2], [92.0, -10.4], [104.0, -10.2, 1.1], [118.0, -10.3]])
-	for i in 9: # in the last meadow, behind where they stand for the picture
+	for i in 9: # behind where they stand for the last picture
 		var f := GardenField.flower(i % 3 == 0)
 		for p: Node in f[3]:
 			p.queue_free()
 		(f[2] as Node3D).scale = Vector3.ONE * 0.001
-		(f[0] as Node3D).position = Vector3(117.6 + (i * 37 % 9), 1, -7.2 + (i * 5 % 7) * 0.55)
-		for q: Node in (f[0] as Node3D).get_children():
-			q.set_meta("optional", true)
+		(f[0] as Node3D).position = Vector3(118.0 + (i * 5 % 9) * 0.95, 1, -3.0 - (i * 4 % 9) * 0.36)
+		(f[2] as Node3D).set_meta("optional", true) # the buds are solid
 		add_child(f[0])
 		_last.append(f)
 	Camp.decorate(self, t, Rect2(0, -8, 126, 16), 0.30, 47, func(x: float, z: float): return absf(z) < 3.6 or busy(x, z) or absf(z) < 6.4 and x > 6.6 and x < 25.0 or absf(z) < 7.0 and x > 38.0 and x < 54.0 or x > 62.0 and x < 116.0)

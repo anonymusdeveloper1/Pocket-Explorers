@@ -188,7 +188,7 @@ func _labels() -> void:
 			continue
 		var o := _owner(n)
 		for b: Dictionary in all:
-			if b.o != o and (b.a as AABB).grow(-0.02).has_point(at):
+			if b.o != o and (b.a as AABB).grow(-0.02).abs().has_point(at):
 				found.append(["LABEL", "%s \"%s\" in %s" % [o, n.text if n is Label3D else "picture", b.o], at, 0.0])
 				break
 

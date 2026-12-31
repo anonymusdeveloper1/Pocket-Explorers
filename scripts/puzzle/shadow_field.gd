@@ -3,7 +3,7 @@ extends SpotField
 ## The shadow wall (MeadowLogic.Shadows): a large cloth, a row of lamps in front of it, and between them the field. Everybody's
 ## shadow moves over the cloth with them. The towers painted on it have to be filled exactly: then they turn to gold.
 
-const BLOCK := 0.60 ## metres on the cloth
+const BLOCK := 0.54 ## metres on the cloth
 const TOP := 9 ## blocks it is high
 const FOOT := 1.30 ## of the cloth, over the floor
 const INK := Color(0.09, 0.08, 0.17)
