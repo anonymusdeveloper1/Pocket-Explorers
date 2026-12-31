@@ -3,6 +3,7 @@ extends Node3D
 ## A small lantern in the hand of an explorer, for the night. It has their colour and lights the ground round them.
 
 var player: Player
+var night: Dusk ## only when it is dark enough. Without one: always
 var _bone := -1
 var _swing := Vector2.ZERO
 var _was := Vector3.INF
@@ -26,7 +27,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var a := player.avatar
-	visible = a != null and a.visible and player.visible
+	visible = a != null and a.visible and player.visible and (night == null or night.power > 0.45)
 	if a == null:
 		return
 	var s := a.skeleton

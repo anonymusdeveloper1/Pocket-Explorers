@@ -528,6 +528,7 @@ func _play() -> void:
 	elif level is Ruins: await _ruins()
 	elif level is Lagoon: await _lagoon()
 	elif level is Meadow: await _meadow()
+	elif level is PenguinPass: await _penguins()
 
 
 # --- Eagle Cliff: free climbing and the balloon -------------------------------------------
@@ -1021,18 +1022,84 @@ func _meadow() -> void:
 	say("FINISHED in %.1fs of game time" % level.clock)
 
 
-## Over the field from cell to cell, round whatever stands on it.
-func _over(m: SpotField, to: Vector3) -> void:
+func _penguins() -> void:
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		var m: TossField = level.parts[PenguinPass.IDS[k]]
+		if not m.solved():
+			await go(m.global_position.x - 9.0, side(), 0.8)
+		await _toss(m)
+		var z := 6.6 if who in ["orange", "violet"] else 5.9
+		await until(func(): return not level.me().seated(), "empty hands", 12.0)
+		await _over(m, Vector3(level.me().global_position.x, 0, z))
+		await go(m.global_position.x + 9.6, z, 0.5)
+		if k < 2:
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+## Throws and catches with the others, like a person who knows the way: with the stick and the buttons.
+func _toss(m: TossField) -> void:
+	var from := -1
+	while not m.solved():
+		if m.state.round != from:
+			from = m.state.round
+			_shot_in(1.2, "%s_%d" % [m.id, from + 1])
+		if m.busy > 0.0 or m.state.get("won", 0) > m.state.round or level.me().seated() and level.me().seat == null:
+			await tick()
+			continue
+		var job := m.job(who, m.t().solve(m.state.s))
+		match job[0]:
+			"grab":
+				if level.usable(who) != m.mound:
+					await _over(m, m.mound.global_position, 1.4)
+				await nap(0.4)
+				if level.usable(who) == m.mound:
+					await use(m.mound.id)
+			"down":
+				level.me().press_jump()
+				await nap(0.6)
+			"turn":
+				level.me().move = Vector2(TossLogic.WAYS[job[1]])
+				await nap(0.15)
+				level.me().move = Vector2.ZERO
+				await nap(0.3)
+			"throw":
+				await nap(0.3)
+				if level.me().seat and m.ready_throw() >= 0:
+					level.press_use(true)
+					level.press_use(false)
+					_shot_in(0.25, "%s_fly" % m.id)
+				await nap(0.4)
+			"stand":
+				await _over(m, m.stand_at(job[1]))
+				await nap(0.2)
+			"aside":
+				await _over(m, m.asides[TeamLogic.FOUR.find(who)].global_position)
+		await tick()
+	say("solved " + m.id)
+
+
+## Over the field from cell to cell, round whatever stands on it. near: so close is enough.
+func _over(m: GridField, to: Vector3, near := 0.35) -> void:
 	var t := 0
-	while t < 40:
+	while t < 40 and Vector2(level.me().global_position.x - to.x, level.me().global_position.z - to.z).length() > near:
 		t += 1
 		var way := m.way(level.me().global_position, to)
-		if way.is_empty():
+		if way.size() < 2: # the last one is where they want to be
 			break
 		await go(way[0].x, way[0].z, 0.45)
-		if way.size() == 1:
-			break
-	await go(to.x, to.z, 0.35)
+	await go(to.x, to.z, near)
 
 
 ## A place to stand, somebody's shoulders, or a bridge.

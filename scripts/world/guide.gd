@@ -490,6 +490,8 @@ func _idea(who: String) -> Array[Mark]:
 		return marks
 	if m is FrogPond:
 		return [_rider(m, mv)]
+	if m is TossField:
+		return _tossed(m, mv, by, who)
 	if m is SpotField:
 		var to: Array[Mark] = [_place(m, mv, Props.who_color(by))]
 		if by != who:
@@ -546,6 +548,22 @@ func _solved(l: Logic, s: Array, key: Array) -> Variant:
 ## Whoever has to do something on the frog: over their seat, not over the stone on the shore.
 func _rider(m: FrogPond, i: int) -> Mark:
 	return _spot(func(): return m.saddles[i].place().origin if is_instance_valid(m) else Vector3.INF, 2.0, 0.6, Props.who_color(TeamLogic.FOUR[i]))
+
+
+## The baby on its heap of snow; and later the place where it has to land, with whoever throws and whoever catches it.
+func _tossed(m: TossField, mv: int, by: String, who: String) -> Array[Mark]:
+	var out: Array[Mark] = []
+	if mv < 4:
+		out.append(_spot(func(): return m.mound.global_position if is_instance_valid(m) else Vector3.INF, 1.5, 0.8, Props.who_color(by)))
+	elif mv >= 8:
+		var c := m.t().aim(m.state.s[0], (mv - 8) / 16, (mv - 8) / 4 % 4)
+		var them: String = TeamLogic.FOUR[(mv - 8) % 4]
+		out.append(_spot(func(): return m.stand_at(c) if is_instance_valid(m) else Vector3.INF, 2.0, 1.0, Props.who_color(them)))
+		if them != by and them != who:
+			out.append(_explorer(them))
+	if by != who or mv >= 4 and mv < 8:
+		out.append(_explorer(by))
+	return out
 
 
 ## Where somebody has to stand, or on whose shoulders they have to climb.

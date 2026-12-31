@@ -63,11 +63,67 @@ func _my_part() -> bool:
 	var m := _machine()
 	if m is FrogPond and _with_me(m) and not await _rides(m):
 		return true
+	if m is TossField and _with_me(m):
+		return await _toss(m)
 	if me().seated():
 		if not me().seat is Glider and me().seat != null: # on a bridge of light it only has to wait
 			await _my_move(m) if m else null
 		return true
 	return m != null and _with_me(m) and await _my_move(m)
+
+
+## The baby penguin. It takes it, turns, throws and catches when its turn comes, and stands in the ring of whoever looks another
+## way than it would itself.
+func _toss(m: TossField) -> bool:
+	if m.solved():
+		return false
+	if m.busy > 0.0 or m.state.get("won", 0) > m.state.round or me().seated() and me().seat == null:
+		return true
+	var key: Array = [m.state.round] + m.state.s
+	if key != _seen: # the last throw has just landed
+		_seen = key
+		_since = level.clock
+	var t := _token
+	var way := await _think(m.t(), m.state.s.duplicate())
+	if t != _token or key != [m.state.round] + m.state.s or m.solved():
+		return true
+	var job := m.job(who, way)
+	var held := m.holds()
+	if held != "" and not held in team.bots and m.stand_in(team.bots, way) != "":
+		job = ["stand", m.ring()] if m.stand_in(team.bots, way) == who else ["wait"]
+	var long := level.clock - _since
+	match job[0]:
+		"grab":
+			if long < 1.6: # everybody shall see the ice first
+				return true
+			var at := m.mound.global_position
+			if flat(me().global_position, at) < 1.6 or await walk(at.x, at.z + 1.25, 0.6) or await walk(at.x + 1.25, at.z, 0.6) or await walk(at.x - 1.25, at.z, 0.6):
+				if key == [m.state.round] + m.state.s and m.mound.prompt(who) != "":
+					_use(m.mound.id)
+		"down":
+			if long > 2.4:
+				say("From here it does not get home. We start again!", "again%d" % level.stage)
+				level._stand(who)
+		"turn":
+			if long > 0.7:
+				level._change(who, m.id, TossField.TURN + job[1])
+		"throw":
+			if long > 1.1:
+				_use(me().seat.id) if me().seat else null
+		"stand":
+			var c: int = job[1]
+			if m.live[TeamLogic.FOUR.find(who)] != c or flat(me().global_position, m.stand_at(c)) > 0.6:
+				await walk(m.stand_at(c).x, m.stand_at(c).z, 0.35)
+		"aside":
+			var q := m.asides[TeamLogic.FOUR.find(who)].global_position
+			await walk(q.x, q.z, 0.6)
+		_:
+			var by: String = m.t().who(way[0]) if not way.is_empty() and way[0] >= 8 else ""
+			if by == who and long > 3.0:
+				say("Stand in the ring, please!", "ring%d.%d" % [level.stage, m.state.round])
+			elif by in team.people() and long > 1.2 and way[0] >= 8:
+				_your_turn()
+	return true
 
 
 ## Gets on the frog as soon as the people are there. True when all four sit.
@@ -166,7 +222,7 @@ func _follow() -> void:
 		return
 	var p := you().global_position
 	var m := _machine()
-	if (m is SpotField or m is BeamField) and _with_me(m): # there everybody has a place of their own
+	if (m is GridField or m is BeamField) and _with_me(m): # there everybody has a place of their own
 		return
 	if flat(me().global_position, p) < (8.0 if m and _with_me(m) else 4.2):
 		return

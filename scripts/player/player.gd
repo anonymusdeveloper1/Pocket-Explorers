@@ -470,8 +470,8 @@ func _process(delta: float) -> void:
 	facing = there.basis.get_euler().y
 	avatar.global_basis = avatar.global_basis.orthonormalized().slerp(there.basis.orthonormalized(), 1.0 - exp(-18.0 * delta))
 	avatar.hold_gear(false)
-	if avatar.current() != "idle":
-		avatar.play("idle", 0.2)
+	if avatar.current() != seat.clip():
+		avatar.play(seat.clip(), 0.2)
 
 
 ## What the thumbs do meanwhile.

@@ -14,6 +14,8 @@ func place() -> Transform3D: return Transform3D(global_basis, global_position)
 func off() -> Vector3: return global_position
 ## Do they sit there? Else they stand.
 func folds() -> bool: return true
+## What they do meanwhile, as the name of a clip.
+func clip() -> String: return "idle"
 ## May they get off now?
 func lets_go() -> bool: return true
 ## Host: they would like to.
