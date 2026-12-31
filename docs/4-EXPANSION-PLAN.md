@@ -135,6 +135,8 @@ behind. Built in code, no Meshy credits.
 
 ![Cobalt has rung the bell, and winter runs over the lake](images/seasons.jpg)
 
+On 31 December 2026 Season Shore went into the test version 0.10.0-test6.
+
 Next: the owner tries all five. If they are fun: a boss for four, perhaps ridden on the frog.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle

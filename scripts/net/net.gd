@@ -22,7 +22,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const KNOCK := 7.0 ## seconds for getting in again, once the room has been found
-const VERSION := 18 ## raise when the phones could no longer play together
+const VERSION := 19 ## raise when the phones could no longer play together
 const AWAY := -1 ## "peer" of a friend who is lost and may come back
 
 const AI := -7 ## "peer" of the companion. In a room for four there may be three: AI on place 1, AI - 1 on place 2, AI - 2 on place 3
