@@ -82,7 +82,7 @@ static func small(path: String) -> Texture2D:
 ## "bridge|hold": the first of them there is a picture of.
 static func first_of(names: String) -> String:
 	for n in names.split("|"):
-		if ResourceLoader.exists("res://assets/ui/icons/%s.svg" % n) or ResourceLoader.exists("res://assets/ui/things/%s.webp" % n):
+		if n == "four_face" or ResourceLoader.exists("res://assets/ui/icons/%s.svg" % n) or ResourceLoader.exists("res://assets/ui/things/%s.webp" % n):
 			return n
 	return "question"
 
@@ -364,11 +364,12 @@ func _show(_slide: bool) -> void:
 ## One of the things it is about, on a small tile of paper.
 func _thing(n: String) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(66, 64)
+	var w := 132.0 if n == "four_face" else 66.0
+	c.custom_minimum_size = Vector2(w, 64)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
-		KitBox.stamp(c.get_canvas_item(), "paper_s", Rect2(0, 0, 66, 64))
-		Icons.draw(c, n, Vector2(33, 29), 50))
+		KitBox.stamp(c.get_canvas_item(), "paper_s", Rect2(0, 0, w, 64))
+		PicRow.one(c, n, Vector2(w * 0.5, 29), 50))
 	return c
 
 

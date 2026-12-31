@@ -56,7 +56,7 @@ var _treads := [Vector4(0, -1000, 0, 0), Vector4(0, -1000, 0, 0)] ## where the t
 
 func _ready() -> void:
 	name = "Level"
-	active = "orange" if offline else Net.my_character() # the parts already ask for it when they are built
+	active = "orange" if offline else part_of(Net.my_id()) # the parts already ask for it when they are built
 	rng.seed = world_seed
 	terrain = Terrain.new()
 	add_child(terrain)
@@ -64,7 +64,7 @@ func _ready() -> void:
 	_fence_in()
 	_building = -1
 	_note_things()
-	for w: String in ["orange", "coral"]:
+	for w: String in crew():
 		var h := Rescue.new()
 		h.of = w
 		add_part(h, "rescue_" + w, Vector3.ZERO)
@@ -75,12 +75,12 @@ func _ready() -> void:
 	for id: String in parts:
 		parts[id].apply({}, true)
 	_slippery()
-	for who in ["orange", "coral"]:
+	for who: String in crew():
 		var p := Player.new()
 		p.who = who
 		p.level = self
 		p.position = spawn(0, who)
-		p.local = offline or who == ai or Net.my_character() == who
+		p.local = is_mine(who)
 		players[who] = p
 		add_child(p)
 		p.fell.connect(_on_fell)
@@ -165,6 +165,23 @@ func finish_look() -> void:
 
 func me() -> Player:
 	return players[active]
+
+
+## Who is in this challenge: the two parts "orange" and "coral", or in a challenge for four all figures (Team).
+func crew() -> Array: return ["orange", "coral"]
+func others(who: String) -> Array: return crew().filter(func(w): return w != who)
+## The part a phone plays.
+func part_of(peer: int) -> String: return Net.character_of(peer)
+## Does this phone move this explorer?
+func is_mine(who: String) -> bool: return offline or who == ai or part_of(Net.my_id()) == who
+## Is there a fight at the end?
+func has_boss() -> bool: return true
+## The parts that the AI plays.
+func robots() -> Array: return [ai] if ai != "" else []
+## Host: does the friend who just came play one of them from now on?
+func taken_over() -> bool: return ai != ""
+## Host: somebody has made a move in a puzzle.
+func moved(_who: String) -> void: pass
 
 
 func other(who: String) -> String:
@@ -371,7 +388,7 @@ func _find_way() -> void:
 			may[c] = true
 	var queue: Array[Vector2i] = []
 	for k in STAGES:
-		for who: String in ["orange", "coral"]:
+		for who: String in crew():
 			var s := spawn(k, who)
 			queue.append(Vector2i(floori(s.x), floori(s.z)))
 	for p: Part in parts.values():
@@ -1117,7 +1134,7 @@ func tap_tool(who: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_tap(at: Vector3) -> void:
 	if is_host():
-		_tapped(Net.character_of(multiplayer.get_remote_sender_id()), at)
+		_tapped(part_of(multiplayer.get_remote_sender_id()), at)
 
 
 func _tapped(who: String, at: Vector3) -> void:
@@ -1137,7 +1154,7 @@ func turned(id: String, to: float) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_turned(id: String, to: float) -> void:
-	if is_host() and parts.get(id) is TurnPost and parts[id].state.get("by", "") == Net.character_of(multiplayer.get_remote_sender_id()):
+	if is_host() and parts.get(id) is TurnPost and parts[id].state.get("by", "") == part_of(multiplayer.get_remote_sender_id()):
 		set_state(id, {"angle": to})
 
 
@@ -1250,7 +1267,7 @@ func _fights(delta: float) -> void:
 	for p: Part in parts.values():
 		if (p is Pack or p is Swooper) and p.get_meta("stage", -1) == stage:
 			p.host_step(delta)
-	_both_down = _both_down + delta if players.orange.down and players.coral.down else 0.0
+	_both_down = _both_down + delta if players.values().all(func(p: Player): return p.down) else 0.0
 	if _both_down > 2.2:
 		_both_down = 0.0
 		var k := pack()
@@ -1600,7 +1617,7 @@ func ask_move(id: String, m: int, from: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_move(id: String, m: int, from: int) -> void:
 	if is_host() and parts.get(id) is Crag:
-		(parts[id] as Crag).host_move(Net.character_of(multiplayer.get_remote_sender_id()), m, from)
+		(parts[id] as Crag).host_move(part_of(multiplayer.get_remote_sender_id()), m, from)
 
 
 # --- Use button -----------------------------------------------------------------
@@ -1681,7 +1698,7 @@ func press_use(down: bool) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_use(id: String, down: bool, at: Vector3) -> void:
 	if is_host():
-		_use(Net.character_of(multiplayer.get_remote_sender_id()), id, down, at)
+		_use(part_of(multiplayer.get_remote_sender_id()), id, down, at)
 
 
 ## `at` comes from the phone that pressed the button and is always believed: the
@@ -1751,7 +1768,7 @@ func _all_states() -> Dictionary:
 
 ## Host: everything that has to be kept to go on with this game later, see SavedGame.
 func snapshot() -> Dictionary:
-	return {"states": _all_states(), "spots": {"orange": players.orange.safe_point, "coral": players.coral.safe_point}, "stage": stage, "clock": clock}
+	return {"states": _all_states(), "spots": crew().reduce(func(all, who): all[who] = players[who].safe_point; return all, {}), "stage": stage, "clock": clock}
 
 
 ## Host: goes on with a game this phone has kept, because the app was closed in the middle of it. Nobody holds or
@@ -1832,6 +1849,10 @@ func finish() -> void:
 	_finish.rpc(clock)
 
 
+## Place in a row, counted from its middle: two stand at 0.5 and -0.5.
+func _in_row(who: String) -> float: return (crew().size() - 1) * 0.5 - crew().find(who)
+
+
 @rpc("authority", "call_local", "reliable")
 func _finish(seconds: float) -> void:
 	done = true
@@ -1842,14 +1863,14 @@ func _finish(seconds: float) -> void:
 		p.keep_tool(false)
 		if p.aim_on:
 			p.end_aim(false)
-		p.facing = end_yaw - 0.22 + (0.2 if p.who == "orange" else -0.2)
+		p.facing = end_yaw - 0.22 + 0.4 * _in_row(p.who)
 		p.do_emote("cheer", 9.0)
 	# stand side by side for the victory picture
 	var mid := victory_spot((me().global_position + friend().global_position) * 0.5)
 	var right := Vector3(cos(end_yaw - 0.22), 0, -sin(end_yaw - 0.22))
 	for p: Player in players.values():
 		if p.local:
-			p.teleport(mid + right * (0.8 if p.who == "orange" else -0.8) + Vector3(0, 0.05, 0))
+			p.teleport(mid + right * 1.6 * _in_row(p.who) + Vector3(0, 0.05, 0))
 	Sfx.jingle("win", 5.0)
 	finish_look()
 	for i in 3:

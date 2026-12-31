@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -101,6 +101,18 @@ func _pose(lv: Level, w: String, k: int) -> void:
 		lv.cam.fov = 44.0
 		lv.cam.global_position = m.global_position + Vector3(13.5, 13.0, 24.5)
 		lv.cam.look_at(m.global_position + Vector3(13.5, -0.6, 6.0))
+		return
+	if lv is Ruins: # all four: on their tiles, or each behind their button
+		for i in 4:
+			var who: String = lv.crew()[i]
+			var at: Vector3 = m.view_at
+			if k == 0:
+				var tiles := range(m.logic().moves()).filter(func(t): return m.logic().who(t) == who)
+				at = lv.parts["lamps_t%d" % tiles[-1 if i % 2 else 0]].global_position
+			else:
+				at = lv.parts["%s_%d" % [m.id, i]].global_position + Vector3(0, 0, 1.05)
+			lv.players[who].teleport(at + Vector3(0, 0.1, 0))
+			lv.players[who].facing = PI if k else [0.6, -0.5, 0.2, -0.3][i]
 		return
 	var x := 0.0
 	var z := 0.0

@@ -78,7 +78,7 @@ func _ready() -> void:
 func _paint(mi: MeshInstance3D) -> void:
 	var m := (mi.mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
 	var dot := Image.create(4, 4, false, Image.FORMAT_RGB8)
-	dot.fill(Props.who_color(who))
+	dot.fill(Cast.accent(who))
 	m.detail_enabled = true
 	m.detail_mask = ACCENT[figure]
 	m.detail_albedo = ImageTexture.create_from_image(dot)

@@ -191,7 +191,7 @@ func let_go() -> void:
 	await until(func(): return me().holding != id, "release", 5.0)
 
 
-func side() -> float: return 0.7 if who == "orange" else -0.7
+func side() -> float: return (level as Team).lane(who) if level is Team else 0.7 if who == "orange" else -0.7
 func mine(i: int) -> bool: return (i % 2 == 0) == (who == "orange")
 func pos(id: String) -> Vector3: return level.parts[id].global_position
 func nap(t: float) -> void:
@@ -412,8 +412,12 @@ func boss() -> void:
 	var k: Pack = level.parts.pack_boss
 	if not k.state.on and not level.parts.has("gate_boss"): # it comes to where the puzzle was
 		var at: Vector3 = k.start_at[0 if who == "orange" else 1]
-		if not k.area.grow(-0.5).has_point(Vector2(me().global_position.x, me().global_position.z)):
-			await go(at.x, at.z, 0.5)
+		var time := 0.0
+		while not k.state.on and time < 30.0:
+			if not k.area.grow(-0.5).has_point(Vector2(me().global_position.x, me().global_position.z)): # also when the friend has pushed it out again
+				await go(at.x, at.z, 0.5)
+			await tick()
+			time += get_physics_process_delta_time()
 	elif not k.state.on: # whoever comes back in the middle is already inside
 		var g := pos("gate_boss")
 		await until(func(): return level.parts.gate_boss.state.open or k.state.on, "the door to the boss")
@@ -521,6 +525,7 @@ func _play() -> void:
 	elif level is Observatory: await _observatory()
 	elif level is Cliff: await _free_cliff()
 	elif level is Ascent: await _ascent()
+	elif level is Ruins: await _ruins()
 
 
 # --- Eagle Cliff: free climbing and the balloon -------------------------------------------
@@ -933,6 +938,64 @@ func _grove() -> void:
 		_shot_in(7.0, "machine2")
 		await machine("rings", func(m): return "rings_%d" % m)
 	await finale()
+
+
+## Rainbow Ruins, as one of four. The others are bots like this one, or the AIs.
+func _ruins() -> void:
+	var at := [Vector3(8.0, 1, 3.0), Vector3(37.0, 1, 4.6), Vector3(67.0, 1, 4.6)]
+	var ids := ["lamps", "roll", "twin"]
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		await go(at[k].x, at[k].z + side(), 0.8)
+		await _together(ids[k])
+		if k < 2:
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+## Solves a machine with three others: makes a move of its own as soon as one is possible, else waits for theirs.
+func _together(id: String) -> void:
+	var m: Machine = level.parts[id]
+	var from := -1
+	while not m.solved():
+		if m.state.get("won", 0) > m.state.round or m.busy > 0.0:
+			await tick()
+			continue
+		if m.state.round != from: # a picture of every round
+			from = m.state.round
+			_shot_in(1.2, "%s_%d" % [id, from + 1])
+		var s: Array = m.state.s.duplicate()
+		var r: int = m.state.round
+		var plan := m.logic().solve(s)
+		var i := m.logic().early(s, plan, who) if plan != [-1] else -1
+		var changed := func(): return m.state.s != s or m.state.round != r or m.solved()
+		if plan == [-1]:
+			say("STUCK no way in %s from %s" % [id, s])
+			get_tree().quit(3)
+			return
+		if i < 0:
+			await until(changed, "the others to move in %s, next is %s" % [id, m.logic().who(plan[0]) if not plan.is_empty() else "-"], 60.0)
+			continue
+		await nap(0.5)
+		if changed.call():
+			continue
+		await push(("%s_t%d" if m is Machines2.PadField else "%s_%d") % [id, plan[i]])
+		var t := 0.0
+		while not changed.call() and t < 1.5:
+			await tick()
+			t += get_physics_process_delta_time()
+		await nap(m.move_time())
+	say("solved " + id)
 
 
 func _mine() -> void:

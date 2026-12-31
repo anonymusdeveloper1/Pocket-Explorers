@@ -19,6 +19,7 @@ const WORLDS := [
 	{"id": "clockwork", "name": "Clockwork Tower", "time": "15-20 min", "about": "Hook and hammer: turning wheels, heavy brass", "boss": "Ticktock, the wind-up beetle", "pics": ["hook|throw", "hammer|hit", "cog|gear"], "open": true},
 	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "pics": ["bow|shoot", "shield|block", "climb"], "open": true},
 	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "pics": ["blade|sparkle", "hook|throw", "climb"], "open": true},
+	{"id": "ruins", "name": "Rainbow Ruins", "time": "10-15 min", "about": "For four: everybody can do one thing", "pics": ["four_face", "lamp_tile", "roll_stone"], "open": true},
 ]
 const TUTORIAL := {"id": "tutorial", "name": "Tutorial"} ## it is no challenge, so it is not in the book
 ## The switches in the settings: name, what it is called in Settings.
@@ -944,6 +945,7 @@ func _make_level(world: String) -> Level:
 		"tree": return ElderTree.new()
 		"giant": return Giant.new()
 		"tutorial": return Tutorial.new()
+		"ruins": return Ruins.new()
 	return Creek.new()
 
 
@@ -990,9 +992,9 @@ func _pause_window() -> void:
 	var both := HBoxContainer.new() # it is the same pause for both of you
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
 	both.add_theme_constant_override("separation", 10)
-	for who: String in ["orange", "coral"]:
-		both.add_child(Icons.rect("ai_head" if who == level.ai else who + "_head", 58))
-	if level.ai != "" and Net.online and not teaches: # a friend can come in and take over
+	for who: String in level.crew():
+		both.add_child(Icons.rect("ai_head" if who in level.robots() else who + "_head", 58))
+	if (level.ai != "" or level is Team and Net.has_ai()) and Net.online and not teaches: # a friend can come in and take over
 		both.add_child(Icons.rect("plus", 26))
 		var c := UI.chip(Net.code, "gold", "radio", 20)
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1044,8 +1046,8 @@ func _stage_again() -> Control:
 func _two_heads(px := 78.0) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 2)
-	for who: String in ["orange", "coral"]:
-		h.add_child(Icons.rect("ai_head" if level and who == level.ai else who + "_head", px))
+	for who: String in level.crew() if level else ["orange", "coral"]:
+		h.add_child(Icons.rect("ai_head" if level and who in level.robots() else who + "_head", px))
 	return h
 
 
@@ -1076,7 +1078,7 @@ func _results(seconds: float) -> void:
 	var ticks := HBoxContainer.new()
 	ticks.alignment = BoxContainer.ALIGNMENT_CENTER
 	ticks.add_theme_constant_override("separation", 64)
-	for i in 4:
+	for i in 4 if level.has_boss() else 3:
 		var t := UI.check_tile(false, 54)
 		ticks.add_child(t)
 		var w := t.create_tween() # one after the other
@@ -1284,7 +1286,7 @@ func _learned_all() -> void:
 func _on_friend() -> void:
 	Sfx.play("join")
 	if level and Net.in_game:
-		if level.ai != "":
+		if level.taken_over():
 			level.set_ai("")
 			hud.say("Your friend takes over from the AI")
 			if has_meta("bot"): # one that plays with the AI can't play with a friend
@@ -1340,7 +1342,7 @@ func _wait_window(found := false) -> void:
 	if me == "":
 		me = SavedGame.waiting().get("who", "orange")
 	_waited = 0.0
-	_wait = WaitCard.new(me, "coral" if me == "orange" else "orange")
+	_wait = WaitCard.new(me, level.other(me) if level else "coral" if me == "orange" else "orange")
 	v.add_child(_wait)
 	_wait_words = UI.label("", 22, UI.INK, true)
 	_wait_words.custom_minimum_size = Vector2(540, 34)
@@ -1403,7 +1405,7 @@ func _together_again() -> void:
 ## Guest: everything that is needed to go on with this game without the host, {} if this phone doesn't know enough.
 func _my_copy() -> Dictionary:
 	if level and level.started:
-		return {} if level.done else {"who": level.active, "world": _last_world, "seed": _last_seed, "level": level.snapshot(), "looks": Net.lobby.get("looks", {}).duplicate()}
+		return {} if level.done else {"who": Net.my_character() if level is Team else level.active, "world": _last_world, "seed": _last_seed, "level": level.snapshot(), "looks": Net.lobby.get("looks", {}).duplicate()}
 	if level == null and where != "home":
 		return {}
 	var g := SavedGame.waiting()
@@ -1432,7 +1434,7 @@ func _carry_on() -> void:
 func _ai_steps_in() -> void:
 	SavedGame.drop()
 	var who := level.other(level.active)
-	Net.lobby.claims[who] = Net.AI
+	Net.lobby.claims[Cast.other(Net.my_character())] = Net.AI
 	Net.lobby.ai = true
 	Net.lobby.peers = 2
 	level.set_ai(who)
@@ -1453,7 +1455,7 @@ func _on_room_closed(reason: String) -> void:
 
 ## Writes the game down when something in it has changed, see SavedGame. The game with the AI is not kept.
 func _keep_game(at_once := false) -> void:
-	if not SavedGame.on() or level == null or level.done or level.offline or level.ai != "" or Net.mode == Net.Mode.NONE:
+	if not SavedGame.on() or level == null or level.done or level.offline or level is Team or level.ai != "" or Net.mode == Net.Mode.NONE:
 		return
 	if not level.started and not Net.is_host(): # it doesn't know yet how things are
 		return
@@ -1574,6 +1576,8 @@ func _dev_flags() -> void:
 				if level.parts.has("boss") and level.parts.boss is Boss: # the same boss at the same place on both phones
 					var b: Boss = level.parts.boss
 					st += " boss=%s hp=%d fails=%d x=%.1f z=%.1f pose=%s door=%s rail=%s hearts=%s" % [b.state.mode, b.state.hp, b.state.fails, b.spot.x, b.spot.z, b.pose(), level.parts.gate_boss.state.open if level.parts.has("gate_boss") else "-", level.parts.boss_fence.state.up if level.parts.has("boss_fence") else "-", level.hearts]
+				if level is Team:
+					st += " me=%s robots=%s bots=%s mine=%s" % [level.active, level.robots(), level.bots, level.crew().filter(func(w): return level.players[w].local)]
 				if level is Cliff:
 					var st_: Array = level.cliffs.map(func(w): return [w.state.round, w.state.s])
 					st += " tools=%s,%s walls=%s hearts=%s hanging=%s" % [level.players.orange.gear, level.players.coral.gear, st_, level.hearts, level.players.values().any(func(p): return p.cling != null)]
@@ -1631,6 +1635,8 @@ func _dev_flags() -> void:
 			var bot := Autoplay.new()
 			bot.level = level
 			bot.who = level.active
+			if shots != "":
+				bot.shot.connect(func(n: String): get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s.png" % [shots, get_meta("world", "creek"), level.active, n]))
 			level.add_child(bot)
 	if a.has("--peek"): # --ai-game who --peek x z file [book|ask]
 		var i := a.find("--peek")
@@ -1662,7 +1668,7 @@ func _dev_flags() -> void:
 		await get_tree().create_timer(0.8).timeout
 		_challenges()
 		var book: ChallengeBook = screen.find_children("*", "ChallengeBook", true, false)[0]
-		for step: Array in [["1", 1.2, func(): book.choose(4)], ["2", 0.12, Callable()], ["3", 0.9, func(): book.look(1)], ["4", 0.9, func(): book.choose(11)], ["5", 1.0, func(): book.choose(4)], ["6", 0.9, func(): book.look(-1)], ["7", 1.0, Callable()]]:
+		for step: Array in [["1", 1.2, func(): book.choose(4)], ["2", 0.12, Callable()], ["3", 0.9, func(): book.look(1)], ["4", 0.9, func(): book.choose(11)], ["5", 1.0, func(): book.choose(13)], ["6", 0.9, func(): book.look(-1)], ["7", 1.0, Callable()]]:
 			await get_tree().create_timer(step[1]).timeout
 			get_viewport().get_texture().get_image().save_png("%s/book_%s.png" % [shots, step[0]])
 			if (step[2] as Callable).is_valid():
@@ -1913,7 +1919,7 @@ func _seat_bot(tag: String) -> void:
 	var snap: Callable = get_meta("snap") if has_meta("snap") else func(_n: String): pass
 	var bot := Autoplay.new()
 	bot.level = level
-	bot.who = Net.my_character()
+	bot.who = level.active
 	bot.shot.connect(func(n: String): snap.call(n))
 	level.finished.connect(func(_s: float):
 		await get_tree().create_timer(0.7, true, false, true).timeout

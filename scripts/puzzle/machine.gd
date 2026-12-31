@@ -10,6 +10,7 @@ var view_scale := 1.55
 var view_pull := 0.55 ## 0 follows the player, 1 stays on the machine
 var busy := 0.0
 var _queued := [] ## one tap made while the last move was still running
+var _line := {} ## the same for everybody: explorer -> move, first come first served
 
 
 func logic() -> Logic:
@@ -38,12 +39,17 @@ func can(who: String, m: int) -> bool:
 ## A button was pushed. Quick taps are remembered instead of lost.
 func tap(who: String, m: int) -> void:
 	if busy > 0.0:
-		_queued = [who, m]
+		_line.erase(who)
+		_line[who] = m
 	else:
 		press(who, m)
 
 
 func _next_tap() -> void:
+	if busy <= 0.0 and _queued.is_empty() and not _line.is_empty():
+		var who: String = _line.keys()[0]
+		_queued = [who, _line[who]]
+		_line.erase(who)
 	if busy <= 0.0 and not _queued.is_empty() and state.get("won", 0) <= state.get("round", 0):
 		var q := _queued
 		_queued = []
@@ -67,6 +73,7 @@ func press(who: String, m: int) -> void:
 	if n.is_empty():
 		level.event.rpc("refuse", id, who)
 		return
+	level.moved(who)
 	_advance(n)
 
 
@@ -98,6 +105,7 @@ func host_tick(delta: float) -> void:
 		if r < rounds.size():
 			busy = 1.2
 			_queued = []
+			_line.clear()
 			level.set_state(id, {"round": r, "s": rounds[r].start()})
 		else:
 			level.set_state(id, {"round": r})

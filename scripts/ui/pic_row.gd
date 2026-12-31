@@ -47,6 +47,8 @@ static func _part(n: String) -> float:
 		return 0.36
 	if n.begins_with("both_face"):
 		return 1.42
+	if n.begins_with("four_face"):
+		return 2.5
 	return 0.72 if n.begins_with("#") else 1.0
 
 
@@ -82,6 +84,10 @@ static func one(on: CanvasItem, n: String, c: Vector2, s: float, alpha := 1.0) -
 		Icons.draw(on, "coral_face", c + Vector2(s * 0.23, 0), s * 0.96, tint)
 		Icons.draw(on, "orange_face", c - Vector2(s * 0.23, 0), s * 0.96, tint)
 		c.x += s * 0.2
+	elif a[0] == "four_face":
+		for i in 4:
+			Icons.draw(on, TeamLogic.FOUR[3 - i] + "_face", c + Vector2(s * 0.50 * (1.5 - i), 0), s * 0.94, tint)
+		c.x += s * 0.76
 	elif a[0].begins_with("#"):
 		number(on, a[0].substr(1), c, s * 0.62, alpha)
 	else:
