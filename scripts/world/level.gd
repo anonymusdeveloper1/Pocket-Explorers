@@ -1853,6 +1853,9 @@ func finish() -> void:
 func _in_row(who: String) -> float: return (crew().size() - 1) * 0.5 - crew().find(who)
 
 
+func _end_facing(who: String) -> float: return end_yaw - 0.22 + 0.4 * _in_row(who)
+
+
 @rpc("authority", "call_local", "reliable")
 func _finish(seconds: float) -> void:
 	done = true
@@ -1863,14 +1866,14 @@ func _finish(seconds: float) -> void:
 		p.keep_tool(false)
 		if p.aim_on:
 			p.end_aim(false)
-		p.facing = end_yaw - 0.22 + 0.4 * _in_row(p.who)
+		p.facing = _end_facing(p.who)
 		p.do_emote("cheer", 9.0)
 	# stand side by side for the victory picture
 	var mid := victory_spot((me().global_position + friend().global_position) * 0.5)
 	var right := Vector3(cos(end_yaw - 0.22), 0, -sin(end_yaw - 0.22))
 	for p: Player in players.values():
 		if p.local:
-			p.teleport(mid + right * 1.6 * _in_row(p.who) + Vector3(0, 0.05, 0))
+			p.teleport(mid + right * (1.6 if players.size() == 2 else 1.2) * _in_row(p.who) + Vector3(0, 0.05, 0))
 	Sfx.jingle("win", 5.0)
 	finish_look()
 	for i in 3:

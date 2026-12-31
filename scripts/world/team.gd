@@ -152,6 +152,8 @@ func _whose(p: Part, who: String, y: float) -> void:
 	Glyphs.row(n, [who + "_face"], 0.56)
 
 
+## All four look into the camera.
+func _end_facing(who: String) -> float: return end_yaw + 0.15 + 0.1 * _in_row(who)
 func handle_of(who: String) -> Part: return parts["h%d" % (crew().find(who) + 1)]
 func _all(test: Callable) -> bool: return players.values().all(test)
 

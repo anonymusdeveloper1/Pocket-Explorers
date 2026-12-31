@@ -1127,7 +1127,7 @@ func _show_result(board: Control) -> void:
 	overlay.add_child(Confetti.new())
 	overlay.move_child(overlay.get_child(-1), 0)
 	for i in 2:
-		var h := Icons.rect(["orange_head", "coral_head"][i], 94)
+		var h := Icons.rect((["orange", "coral"] if not level is Team else [level.active, level.other(level.active)])[i] + "_head", 94)
 		overlay.add_child(h)
 		overlay.move_child(h, 0)
 		h.size = Vector2(94, 94)
@@ -1793,7 +1793,7 @@ func _screens(shots: String, a: PackedStringArray) -> void:
 	Net.pick("cobalt")
 	await snap.call("lobby_ai_chosen", 1.4)
 	_direct = true
-	Net.choose_world("creek")
+	Net.choose_world(str(get_meta("world", "creek")))
 	Net.set_ready(true)
 	Net.start_game(7)
 	_direct = false

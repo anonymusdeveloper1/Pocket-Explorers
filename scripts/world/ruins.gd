@@ -20,6 +20,7 @@ func seed_of(kind: String) -> int:
 func _build() -> void:
 	rooms = [[0, 28, 0], [29, 58, 0], [59, 88, 0]]
 	wall_kind = "stone"
+	end_yaw = -0.12
 	Atmosphere.add(self, Vector3(-46, -40, 0))
 	Atmosphere.clouds(self, Vector3(45, 7, 0))
 	for k in 3:
@@ -70,7 +71,8 @@ func task(s: int, _who: String) -> String: return ["Light every lamp, each in yo
 func hint(_who: String) -> String: return ["Violet switches only one lamp. So let the others do the big ones first, and let her put right what is left.", "Think backwards: where must the stone come from to stop on the green field?", "One stone can stop the other. Let one lie against a rock while the other still rolls."][mini(stage, 2)]
 
 
-func finish_look() -> void:
+func finish_look() -> void: # the last band rises when all four are through
+	await get_tree().create_timer(1.0).timeout
 	for i in _bands.size():
 		_wake(i)
 
@@ -80,7 +82,7 @@ func _wake(i: int) -> void:
 	if b.visible:
 		return
 	b.visible = true
-	b.scale = Vector3(1, 0.02, 1)
+	b.scale = Vector3(0.02, 1, 0.02)
 	b.create_tween().tween_property(b, "scale", Vector3.ONE, 1.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play("chime", 0.9 + i * 0.15)
 
@@ -92,7 +94,7 @@ func _physics_process(delta: float) -> void:
 			_wake(k)
 
 
-## Overgrown walls behind the rooms, broken pillars, and the arch of the rainbow at the end of the way.
+## Overgrown walls behind the rooms, broken pillars, and the rainbow on the meadow at the end of the way.
 func _land() -> void:
 	var t := terrain
 	finish_ground(-8, 8, "grass")
@@ -120,20 +122,22 @@ func _land() -> void:
 	for i in 4: # the bands of the rainbow, one for each
 		var c := Props.who_color(crew()[i])
 		var arc := []
-		var far := 9.4 - i * 0.95
-		for k in 25:
-			var a := PI * k / 24.0
-			arc.append([Vector3(0, sin(a) * far, cos(a) * far), Vector3(0.7, 0.92, 0.92), c.lightened(0.06 * (k % 2)), true])
+		var far := 4.9 - i * 0.74
+		for x in range(-14, 15): # small tiles, so that it is round
+			for z in range(-14, 3):
+				var at := Vector3(x * 0.37, 0, z * 0.37)
+				if absf(at.length() - far) < 0.37:
+					arc.append([at, Vector3(0.37, 0.10, 0.37), c.lightened(0.10 * ((x + z) & 1)), true])
 		var n := Vox.node(arc, 0.0)
-		n.position = Vector3(96.5, 0.6, 0)
+		n.position = Vector3(94.6, 1.04, 1.4) # on the meadow, where the victory picture looks
 		n.visible = false
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.set_meta("optional", true)
 		add_child(n)
 		_bands.append(n)
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(26.0, 1, 6.6), Vector3(30.4, 1, 6.6), Vector3(56.4, 1, -6.6), Vector3(60.4, 1, 6.6), Vector3(86.0, 1, 6.6)])
-	trees([[5.0, -10.4, 1.1], [18.0, -10.2], [36.0, -10.4, 1.2], [50.0, -10.1], [68.0, -10.3], [80.0, -10.2, 1.15], [92.0, -7.0]])
-	Camp.decorate(self, t, Rect2(0, -8, 99, 16), 0.24, 23, func(x: float, z: float): return absf(z) < 5.9 and x < 88.0 or busy(x, z) or absf(z) < 3.0)
+	trees([[5.0, -10.4, 1.1], [18.0, -10.2], [36.0, -10.4, 1.2], [50.0, -10.1], [68.0, -10.3], [80.0, -10.2, 1.15]])
+	Camp.decorate(self, t, Rect2(0, -8, 99, 16), 0.24, 23, func(x: float, z: float): return absf(z) < 5.9 and x < 88.0 or busy(x, z) or absf(z) < 3.0 or Vector2(x - 94.6, z - 1.4).length() < 5.8)
 	var m := Fx.motes(Vector3(44, 2.4, 7), 90)
 	m.position = Vector3(45, 3.0, 0)
 	add_child(m)

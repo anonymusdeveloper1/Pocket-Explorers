@@ -105,4 +105,4 @@ static func picture(n: String) -> String:
 			var f := figure(who)
 			if f != who:
 				return f + ("_whole" if n.ends_with("_whole") else "_face")
-	return n
+	return n.replace("_head", "_face") if n in ["cobalt_head", "violet_head"] else n # only the first two have a drawn head

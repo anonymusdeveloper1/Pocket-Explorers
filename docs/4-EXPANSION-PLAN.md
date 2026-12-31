@@ -97,6 +97,13 @@ owner also gave Orange a new name: **Rusty**. The first test version for phones 
 After trying it the owner asked for a clearer camp: everybody has a place of their own and picks from all four (`exp/camp-places`).
 For four phones, two more places come beside them.
 
+**The first challenge for four is there: Rainbow Ruins** (31 December 2026, branch `exp/four-explorers`). Always all four explorers, each with
+one thing that only they can do, and the AI plays whoever is missing. So it can be tried with one or two people before the room holds four.
+
+![The floor of lamps: each switches them in their own way](images/ruins_lamps.jpg)
+
+Next: the owner tries it. If it is fun: a boss for four, and the camp and the room for four phones.
+
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.
 
@@ -119,7 +126,8 @@ Each step is tested, shown, and merged into `expansion` before the next one star
 Both need a yes from the owner:
 
 1. "No server, no internet" becomes: **Wi-Fi play needs no internet. Online is an extra.**
-2. "Always two explorers" stays for steps 1 to 4. Only step 5 would make an exception, for that one challenge.
+2. "Always two explorers" stays for steps 1 to 4. Only step 5 makes an exception: in its challenge there are always four, never fewer. **The
+   owner asked for this on 31 December 2026.**
 
 ## Not known yet
 
