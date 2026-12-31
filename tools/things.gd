@@ -9,11 +9,11 @@ extends Node
 ## more (boxes that are added).
 
 const SIZE := 640
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins"]
 const GROUPS := ["tools", "faces", "bosses", "golden"]
 const WATER := [Color(0.10, 0.52, 0.86), Color(0.22, 0.66, 0.94), Color(0.62, 0.90, 1.0)]
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}
 var _studio: SubViewport
 var _table: Node3D ## what is photographed lies here and is turned, so the light always falls the same way
 var _cam: Camera3D
@@ -830,6 +830,48 @@ func _meadow(lv: Meadow) -> Dictionary:
 			for i in 4:
 				b.append([Vector3(0, 0.12, -0.75 + i * 0.5), Vector3(0.22, 0.10, 0.22), Color(0.36, 0.46, 0.62)])
 		out["light_bridge" if lit else "dark_bridge"] = [[Vox.node(b, 0.03)], {"yaw": 62, "pitch": 26}]
+	return out
+
+
+func _penguins(lv: PenguinPass) -> Dictionary:
+	var out := {
+		"ice_pillar": [[Vox.node(TossField.pillar_boxes(4), 0.06)], {"yaw": 24, "pitch": 14}],
+		"ice_hole": [[Vox.node(TossField.hole_boxes(Vector3.ZERO, 5), 0.03)], {"yaw": 24, "pitch": 40}],
+		"fish": [[Vox.node(TossField.fish_boxes(), 0.02)], {"yaw": 60, "pitch": 12}],
+	}
+	var i := 0
+	for q: Array in [["chick", "wait", 24], ["chick_fly", "held", 24], ["nest", "nest", 20]]:
+		var c := Chick.mother() if q[0] == "nest" else Chick.baby()
+		c.level = lv
+		c.mood = q[1]
+		add_child(c)
+		c.global_position = Vector3(400 + 6 * i, 0, 0)
+		c._hop = -1.0
+		c._next_hop = 9.0
+		c._process(0.0)
+		c.set_process(false)
+		i += 1
+		var all: Array = [c]
+		if q[0] == "chick_fly": # wings out, and lines behind it
+			for k in 2:
+				c._limbs[k].rotation.z = (-1.0 if k == 0 else 1.0) * 1.35
+			c._turn.rotation.z = -0.35
+			for k in 3:
+				all.append(_moved(Vox.node([[Vector3.ZERO, Vector3(0.55 - 0.12 * k, 0.07, 0.07), Color(0.75, 0.90, 1.0)]], 0.0), c.global_position + Vector3(-0.95, 0.25 + 0.26 * k, 0)))
+		elif q[0] == "nest":
+			all.append(_moved(Vox.node(TossField.nest_boxes(), 0.04), c.global_position - Vector3(0, 0.10, 0)))
+		out[q[0]] = [all, {"yaw": q[2], "pitch": 12}]
+	for good: bool in [false, true]: # where it lands, and whether somebody is there
+		var b := []
+		for k in 16:
+			var a := TAU * k / 16.0
+			b.append([Vector3(cos(a), 0, sin(a)) * 0.78, Vector3(0.24, 0.10, 0.24), Color(0.36, 0.90, 0.40) if good else Color(1.0, 0.78, 0.18), true])
+		out["ring_ok" if good else "ring_wait"] = [[Vox.node(b, 0.0)], {"yaw": 0, "pitch": 42}]
+	var red := Color(0.95, 0.28, 0.26)
+	var f := [[Vector3(0, 1.0, 0), Vector3(0.16, 2.0, 0.16), Props.WOOD], [Vector3(0, 2.06, 0), Vector3(0.28, 0.18, 0.28), Props.GOLD]]
+	for k in 4:
+		f.append([Vector3(0.26 + k * 0.32, 1.60 - 0.04 * k, 0), Vector3(0.34, 0.66 - k * 0.12, 0.10), red.lightened(0.10 * (k % 2))])
+	out["wind_flag"] = [[Vox.node(f, 0.02)], {"yaw": 10, "pitch": 8}]
 	return out
 
 

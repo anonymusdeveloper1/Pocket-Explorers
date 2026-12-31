@@ -113,7 +113,8 @@ func _toss(m: TossField) -> bool:
 		"stand":
 			var c: int = job[1]
 			if m.live[TeamLogic.FOUR.find(who)] != c or flat(me().global_position, m.stand_at(c)) > 0.6:
-				await walk(m.stand_at(c).x, m.stand_at(c).z, 0.35)
+				if not await walk(m.stand_at(c).x, m.stand_at(c).z, 0.35):
+					_hop_out(m)
 		"aside":
 			var q := m.asides[TeamLogic.FOUR.find(who)].global_position
 			await walk(q.x, q.z, 0.6)
@@ -146,9 +147,19 @@ func _stand_at(q: Spot) -> bool:
 		level._stand(who)
 		return true
 	var to := q.global_position
-	if q in m.asides and not nav.is_point_solid(_cell(to.x, to.z)):
-		return await walk(to.x, to.z, 0.5)
-	return await walk(to.x, to.z, 0.35)
+	var there := await walk(to.x, to.z, 0.5 if q in m.asides else 0.35)
+	if not there:
+		_hop_out(m)
+	return there
+
+
+## Wedged in between two bushes or holes: a hop onto the next free place.
+func _hop_out(m: GridField) -> void:
+	if not m.shut_in(me().global_position) or me().seated():
+		return
+	Fx.dust(level, me().global_position, 14)
+	me().teleport(m.nearest_open(me().global_position) + Vector3(0, 0.05, 0))
+	Fx.dust(level, me().global_position, 14)
 
 
 ## Up onto the shoulders of somebody who may still be walking.

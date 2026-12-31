@@ -53,6 +53,7 @@ var tool_on := false ## holds the tool up for as long as the button is down
 var tool_dir := 0 ## where the stick points meanwhile: -1 left, 1 right
 var draw := 0.0 ## how far the bow is drawn, 0 to 1
 var hand_up := false ## holds a hand up for a high five
+var crown := 0.0 ## so much higher is the name, because a puzzle has something over their head
 var seat: Seat ## sits there, and goes wherever it goes
 var _hop_from := Vector3.ZERO ## a hop onto a seat, or down from it, begins here...
 var _hop_to := Vector3.INF ## ...and ends here, INF: on the seat

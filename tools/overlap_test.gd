@@ -4,7 +4,7 @@ extends Node
 ## godot --headless --path . res://tools/overlap_test.tscn -- <world> [seed] [--shots <folder>]   (pictures need a window)
 
 const DEEP := 0.10 ## so many metres two things may stick in each other
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "tutorial", "ruins", "lagoon", "meadow"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "tutorial", "ruins", "lagoon", "meadow", "penguins"]
 var lv: Level
 var all: Array = [] ## one entry for every box: {o: whose, n: node, t: place, s: size, a: aabb, c: colour}
 var found: Array = [] ## [kind, what, where, how much]
@@ -14,7 +14,7 @@ func _ready() -> void:
 	Settings.keep = false
 	var a := OS.get_cmdline_user_args()
 	var w: String = a[0]
-	lv = [Creek, Switchworks, Lighthouse, Floodworks, Skyrail, Grove, Mine, Observatory, Cliff, Falls, Clockwork, ElderTree, Giant, Tutorial, Ruins, Lagoon, Meadow][WORLDS.find(w)].new()
+	lv = [Creek, Switchworks, Lighthouse, Floodworks, Skyrail, Grove, Mine, Observatory, Cliff, Falls, Clockwork, ElderTree, Giant, Tutorial, Ruins, Lagoon, Meadow, PenguinPass][WORLDS.find(w)].new()
 	lv.world_seed = int(a[1]) if a.size() > 1 and a[1].is_valid_int() else 7
 	lv.offline = true
 	add_child(lv)

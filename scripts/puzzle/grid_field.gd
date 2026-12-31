@@ -10,6 +10,7 @@ var asides: Array[Spot] = [] ## where each of the four steps aside
 var live := [-1, -1, -1, -1]
 var _base: Node3D ## what belongs to this round
 var _body: StaticBody3D
+var _low: StaticBody3D ## the same for what is flat, like a hole: nobody gets in, but one looks over it
 var _wait: Array[CollisionShape3D] = [] ## solid as soon as nobody stands there any more
 
 
@@ -33,6 +34,29 @@ func cell_of(p: Vector3, was := -1) -> int:
 	return y * gw() + x if x >= 0 and x < gw() and y >= 0 and y < gh() and is_open(y * gw() + x) else -1
 
 
+## Is this inside the field, but in no free cell? There somebody could be shut in between two bushes.
+func shut_in(p: Vector3) -> bool:
+	var d := p - global_position
+	return absf(d.x) < gw() * CELL * 0.5 and absf(d.z) < gh() * CELL * 0.5 and cell_of(p) < 0
+
+
+## The middle of the free cell that is closest to here, inside or just outside of the field.
+func nearest_open(p: Vector3) -> Vector3:
+	var best := p
+	var least := 999.0
+	for y in range(-1, gh() + 1):
+		for x in range(-1, gw() + 1):
+			var inside := x >= 0 and x < gw() and y >= 0 and y < gh()
+			if inside and not is_open(y * gw() + x):
+				continue
+			var q := global_position + Vector3((x - (gw() - 1) * 0.5) * CELL, 0.05, (y - (gh() - 1) * 0.5) * CELL)
+			var far := Vector2(q.x - p.x, q.z - p.z).length()
+			if far < least:
+				least = far
+				best = q
+	return best
+
+
 ## From here to there over free cells and round the outside, for the test bot: the next corners in the world. If possible not
 ## over a cell where somebody stands.
 func way(from: Vector3, to: Vector3, over_them := false) -> Array:
@@ -43,6 +67,10 @@ func way(from: Vector3, to: Vector3, over_them := false) -> Array:
 		return Vector2i(clampi(roundi(q.x + (w - 1) * 0.5), 0, w - 1), clampi(roundi(q.z + (h - 1) * 0.5), 0, h - 1))
 	var a: Vector2i = cell.call(from)
 	var b: Vector2i = cell.call(to)
+	var out := []
+	if shut_in(from) and a != b: # on the edge of a hole or of a bush: first back to where they came from
+		out.append(nearest_open(from))
+		a = cell.call(out[0])
 	var seen := {b: b}
 	var queue := [b]
 	while not queue.is_empty() and not seen.has(a):
@@ -59,7 +87,6 @@ func way(from: Vector3, to: Vector3, over_them := false) -> Array:
 			queue.append(n)
 	if not seen.has(a) and not over_them:
 		return way(from, to, true)
-	var out := []
 	while seen.has(a) and a != b:
 		a = seen[a]
 		out.append(global_position + Vector3((a.x - (w - 1) * 0.5) * CELL, 0, (a.y - (h - 1) * 0.5) * CELL))
@@ -72,6 +99,9 @@ func _ready() -> void:
 	_body = StaticBody3D.new()
 	_body.set_meta("slip", true)
 	add_child(_body)
+	_low = StaticBody3D.new()
+	_low.collision_layer = Level.UNSEEN
+	add_child(_low)
 	for i in most_cells() + 4:
 		var s := Spot.new()
 		s.machine = self
@@ -86,7 +116,7 @@ func _scenery() -> void: pass
 
 func _load_round(instant: bool) -> void:
 	clear(_base)
-	for c in _body.get_children():
+	for c in _body.get_children() + _low.get_children():
 		c.queue_free()
 	_wait.clear()
 	for i in spots.size():
@@ -103,15 +133,15 @@ func _load_round(instant: bool) -> void:
 func _dress(_instant: bool) -> void: pass
 
 
-## Something solid that stands in cell c, once nobody is in the way.
-func block(c: int, wide: float, high: float) -> void:
+## Something solid that stands in cell c, once nobody is in the way. flat: it is only high for the feet, see _low.
+func block(c: int, wide: float, high: float, flat := false) -> void:
 	var s := BoxShape3D.new()
 	s.size = Vector3(wide, high, wide)
 	var n := CollisionShape3D.new()
 	n.shape = s
 	n.position = at(c) + Vector3(0, high * 0.5, 0)
 	n.disabled = true
-	_body.add_child(n)
+	(_low if flat else _body).add_child(n)
 	_wait.append(n)
 
 
@@ -126,16 +156,18 @@ func rise(n: Node3D, instant: bool, late := 0.0) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if not _wait.is_empty():
-		for c: CollisionShape3D in _wait.duplicate():
-			var near: bool = level.players.values().any(func(p): return p.seat == null and Vector2(p.global_position.x - c.global_position.x, p.global_position.z - c.global_position.z).length() < c.shape.size.x * 0.5 + 0.55)
-			if near: # it pushes them aside
-				for p: Player in level.players.values():
-					var d: Vector3 = (p.global_position - c.global_position) * Vector3(1, 0, 1)
-					if p.local and p.seat == null and d.length() < c.shape.size.x * 0.5 + 0.55:
-						p.global_position += (d.normalized() if d.length() > 0.05 else Vector3(0, 0, 1)) * 0.07
+		var all_out := true
+		for p: Player in level.players.values(): # whoever stands where something grows is slid onto the nearest free place
+			if p.seat != null or not shut_in(p.global_position):
 				continue
-			c.disabled = false
-			_wait.erase(c)
+			all_out = false
+			if p.local:
+				var to := (nearest_open(p.global_position) - p.global_position) * Vector3(1, 0, 1)
+				p.global_position += to.limit_length(0.09)
+		if all_out:
+			for c in _wait:
+				c.disabled = false
+			_wait.clear()
 		if _wait.is_empty() and level is Team and level.started:
 			for m: TeamMate in (level as Team).mates:
 				m.remap(Rect2(global_position.x - 9.0, global_position.z - 7.0, 18.0, 14.0))

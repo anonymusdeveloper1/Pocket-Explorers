@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -140,6 +140,38 @@ func _pose(lv: Level, w: String, k: int) -> void:
 			for q in 3:
 				lv.set_state(m.id, {"s": m.logic().step(m.state.s, way[q])})
 		await wait(1.2)
+		return
+	if lv is PenguinPass: # it flies, from one to the next
+		(lv as PenguinPass).night.want = PenguinPass.DARK[k]
+		(lv as PenguinPass).night.jump()
+		var f := m as TossField
+		f.state = {"round": 1 if k == 1 else 0, "s": f.rounds[1 if k == 1 else 0].start(), "won": 0, "dir": 0}
+		f.apply({}, true)
+		lv.set_process(true)
+		for p: Player in lv.players.values():
+			p.set_process(true)
+			p.teleport(f.asides[lv.crew().find(p.who)].global_position)
+		await wait(0.8)
+		var way: Array = f.t().solve(f.state.s)
+		for q in 3 if k != 1 else 2: # so many moves, and in the middle of the last one the picture is taken
+			var mv: int = way[q]
+			var who: String = f.t().who(mv)
+			if mv >= 8:
+				f.press(who, TossField.TURN + (mv - 8) / 4 % 4)
+				lv.players[lv.crew()[(mv - 8) % 4]].teleport(f.stand_at(f.ring()))
+				await wait(0.6)
+			f.press(who, mv if mv < 8 else TossField.THROW)
+			if q < (2 if k != 1 else 1):
+				await wait(1.6)
+		while f._flights.is_empty() or f._flights.since / f._flights.time < 0.45:
+			await get_tree().process_frame
+		var mid: Vector3 = f._chick.global_position
+		f.set_process(false)
+		f._chick.set_process(false)
+		lv.set_process(false)
+		lv.cam.fov = 44.0
+		lv.cam.global_position = f.global_position + Vector3(1.6 + (mid.x - f.global_position.x) * 0.3, 7.8, 13.6)
+		lv.cam.look_at(f.global_position.lerp(mid, 0.25) + Vector3(0, 0.2, 0.6))
 		return
 	if lv is Meadow: # almost solved: one of them is still on the way
 		lv.set_process(true)

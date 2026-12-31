@@ -15,7 +15,7 @@ func _ready() -> void:
 	Settings.keep = false
 	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
 	var only := OS.get_cmdline_user_args()
-	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow"]:
+	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins"]:
 		if not only.is_empty() and not w in only:
 			continue
 		await _begin(w)
@@ -234,6 +234,22 @@ func _more_meadow() -> void:
 	mv = b.logic().solve(b.state.s)[0]
 	marked = await _ask(b.logic().who(mv))
 	check("at the bridges: the stone from which to glide", marked.size() == 1 and marked[0].id == b.part_for(mv).id, str(marked.map(func(q): return q.id)))
+
+
+## The baby on its heap of snow, and then the ring in which it has to land.
+func _more_penguins() -> void:
+	await _at(0)
+	var m: TossField = lv.parts.toss1
+	var way := m.t().solve(m.state.s)
+	var by := m.t().who(way[0])
+	var marked := await _ask(by)
+	check("first the baby penguin", marked.size() == 1 and marked[0].at.call().distance_to(m.mound.global_position) < 0.3, str(marked.map(func(q): return q.at.call())))
+	hud.guide.stop()
+	m.press(by, way[0])
+	await wait(1.0)
+	marked = await _ask(by)
+	var c := m.t().aim(m.state.s[0], TeamLogic.FOUR.find(by), (way[1] - 8) / 4 % 4)
+	check("then where it has to land", marked.size() >= 1 and marked[0].at.call().distance_to(m.stand_at(c)) < 0.3, str(marked.map(func(q): return q.at.call())))
 
 
 func _more_grove() -> void:

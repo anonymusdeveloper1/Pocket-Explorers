@@ -272,13 +272,14 @@ func _dress(instant: bool) -> void:
 			b.append([at(c) + Vector3(0, 0.02, 0), Vector3(CELL - 0.06, 0.07, CELL - 0.06), Color(0.66, 0.86, 0.98).lightened(0.10 * ((c % gw() + c / gw()) % 2)), false, "ice"])
 	_base.add_child(Vox.node(b, 0.03))
 	for i in g.hole.size():
-		block(g.hole[i], 1.62, 2.2)
+		block(g.hole[i], 1.62, 2.2, true)
 	for i in g.pillar.size():
 		var n := Vox.node(pillar_boxes(g.pillar[i] + 9), 0.06)
 		n.position = at(g.pillar[i])
 		n.rotation.y = g.pillar[i] * 1.7
 		rise(n, instant, 0.05 * i)
-		block(g.pillar[i], 1.40, 3.0)
+		block(g.pillar[i], 1.40, 1.25)
+		block(g.pillar[i], 0.94, 2.25)
 	var nest := Vox.node(nest_boxes(), 0.04)
 	nest.position = at(g.nest)
 	rise(nest, instant, 0.2)
@@ -336,6 +337,15 @@ func _make_flags(way: Vector3) -> Node3D:
 		for i in 4:
 			b.append([p + way * (0.24 + i * 0.32) + Vector3(0, 2.24 - 0.03 * i, 0), Vector3(0.34 if way.x else 0.08, 0.62 - i * 0.12, 0.34 if way.z else 0.08), red.lightened(0.10 * (i % 2))])
 		n.add_child(Vox.node(b, 0.02))
+		var pole := StaticBody3D.new()
+		pole.collision_layer = Level.THIN
+		var c := CollisionShape3D.new()
+		var s_ := BoxShape3D.new()
+		s_.size = Vector3(0.22, 2.7, 0.22)
+		c.shape = s_
+		c.position = p + Vector3(0, 1.35, 0)
+		pole.add_child(c)
+		n.add_child(pole)
 	for i in 3: # large arrows on the snow in front of the ice
 		var a := Glyphs.arrow(way, Color(0.55, 0.80, 1.0), 0.9)
 		a.position = Vector3((i - 1) * 2.2, 0.10, gh() * CELL * 0.5 + 0.95)
@@ -472,6 +482,7 @@ func _process(delta: float) -> void:
 		_marks[k][0].visible = p != null and on and left > 0
 		if p == null:
 			continue
+		p.crown = 0.72 if _marks[k][0].visible else 0.0
 		_marks[k][0].global_position = p.get_global_transform_interpolated().origin + Vector3(0, 2.05, 0)
 		for i in 2:
 			_marks[k][1][i].visible = t().times > 1 and i < left

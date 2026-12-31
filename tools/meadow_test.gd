@@ -115,6 +115,19 @@ func _garden() -> void:
 	check("all four right: solved", m.state.get("won", 0) == 1, m.state)
 	await wait(3.2)
 	check("the next round has other plants, and nobody stands inside one", m.state.round == 1 and _all_free(m), lv.players.values().map(func(p): return p.global_position))
+	# somebody between two things that grow
+	var shut: Array = m.l().cfg.shut
+	var stuck := 0
+	for c: int in shut:
+		for d: Vector3 in [Vector3(0.85, 0, 0), Vector3(-0.85, 0, 0), Vector3(0, 0, 0.85), Vector3(0, 0, -0.85)]:
+			if not m.shut_in(m.global_position + m.at(c) + d):
+				continue
+			lv.players.cobalt.teleport(m.global_position + m.at(c) + d + Vector3(0, 0.05, 0))
+			m._load_round(false)
+			for i in 30: # half a second of the game
+				await get_tree().physics_frame
+			stuck += int(m.shut_in(lv.players.cobalt.global_position) or not m._wait.is_empty())
+	check("nobody is shut in when the next garden grows", stuck == 0, stuck)
 	lv.restart_stage()
 	await wait(0.8)
 	check("a new start: the first round again", m.state.round == 0 and m.state.s == m.logic().start())

@@ -1888,6 +1888,8 @@ func next_stage() -> void:
 @rpc("authority", "call_local", "reliable")
 func _stage(n: int) -> void:
 	stage = n
+	for p: Player in players.values():
+		p.crown = 0.0
 	notes.clear()
 	stage_changed.emit(n)
 	objective_changed.emit()

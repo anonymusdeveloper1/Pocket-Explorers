@@ -553,7 +553,7 @@ func _draw() -> void:
 		if f.seat is Saddle and level.me().seat is Saddle: # the four sit too close together for names
 			continue
 		var speaks: bool = level.crew().size() == 2 or them == _voice
-		var at := f.get_global_transform_interpolated().origin + Vector3(0, 2.15, 0)
+		var at := f.get_global_transform_interpolated().origin + Vector3(0, 2.15 + f.crown, 0)
 		var col := Props.who_color(f.who)
 		var e := _edge(at)
 		p = e[1]

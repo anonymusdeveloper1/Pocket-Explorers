@@ -158,6 +158,7 @@ func _process(_delta: float) -> void:
 		if p == null:
 			continue
 		var x := p.get_global_transform_interpolated().origin
+		p.crown = 0.72 if _marks[k].visible else 0.0
 		_marks[k].global_position = x + Vector3(0, 2.05, 0)
 		var on := d().rides(state.s, k)
 		var foot := 0.0

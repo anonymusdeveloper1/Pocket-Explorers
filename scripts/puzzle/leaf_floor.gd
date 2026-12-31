@@ -178,5 +178,7 @@ func _process(delta: float) -> void:
 	for k in 4:
 		var p: Player = level.players.get(TeamLogic.FOUR[k])
 		_marks[k].visible = p != null and state.s[k] >= 0 and p.seat is Stool
+		if p:
+			p.crown = 0.72 if _marks[k].visible else 0.0
 		if _marks[k].visible:
 			_marks[k].global_position = p.global_position + Vector3(0, 2.05, 0)

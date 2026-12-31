@@ -77,7 +77,7 @@ func _files(t: String, where: String) -> void:
 
 
 static func make(world: String) -> Level:
-	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow}[world].new()
+	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}[world].new()
 
 
 static func _worlds() -> Dictionary:
@@ -129,13 +129,13 @@ func _strings() -> void:
 
 
 static func _world_by(script: String) -> String:
-	return {"elder_tree": "tree", "storm_eagle": "cliff"}.get(script, script)
+	return {"elder_tree": "tree", "storm_eagle": "cliff", "penguin_pass": "penguins"}.get(script, script)
 
 
 ## The challenges for four: as each of them.
 func _four(seen: Dictionary) -> void:
-	for w: String in ["ruins", "lagoon", "meadow"]:
-		await _four_in(w, {"ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow}[w].new(), seen)
+	for w: String in ["ruins", "lagoon", "meadow", "penguins"]:
+		await _four_in(w, {"ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}[w].new(), seen)
 
 
 func _four_in(world: String, lv: Team, seen: Dictionary) -> void:
