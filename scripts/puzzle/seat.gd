@@ -12,6 +12,8 @@ func _process(_delta: float) -> void: pass
 func place() -> Transform3D: return Transform3D(global_basis, global_position)
 ## Where they stand when they get off.
 func off() -> Vector3: return global_position
+## Do they sit there? Else they stand.
+func folds() -> bool: return true
 ## May they get off now?
 func lets_go() -> bool: return true
 ## Host: they would like to.

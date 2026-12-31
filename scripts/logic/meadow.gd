@@ -9,11 +9,9 @@ const SEEDS := {
 	"garden3": [5, 6, 16, 18, 22, 23, 34, 35, 58, 61, 63, 95, 105, 122, 143, 162, 173, 181, 200, 215, 229, 230, 245, 251, 258, 270, 377, 386, 422, 455, 463, 475, 502, 505, 520, 528, 529, 534, 539, 562],
 	"shadow1": [3, 4, 14, 27, 42, 50, 62, 74, 90, 100, 105, 123, 131, 135, 145, 161, 165, 168, 172, 174, 180, 193, 198, 200, 212, 214, 230, 231, 237, 250, 259, 267, 289, 295, 327, 340, 343, 346, 348, 365],
 	"shadow2": [6, 11, 13, 23, 33, 36, 43, 45, 48, 55, 56, 57, 60, 73, 76, 84, 85, 91, 93, 95, 96, 103, 105, 116, 137, 151, 161, 165, 183, 184, 188, 190, 195, 197, 206, 207, 226, 232, 234, 235],
-	"shadow3": [8, 164, 203, 205, 505, 708, 709, 740, 785, 843, 861, 910, 997, 1030, 1033, 1174, 1201, 1207, 1255, 1288, 1319, 1424, 1480, 1515, 1587, 1611, 1855, 1874, 1935, 2014, 2100, 2135, 2215, 2272, 2289, 2301, 2321, 2322, 2688, 2693],
-	"shadow4": [7, 11, 13, 23, 24, 26, 31, 35, 45, 54, 55, 56, 60, 63, 70, 85, 92, 103, 105, 112, 133, 136, 141, 142, 146, 155, 156, 159, 169, 195, 214, 239, 245, 249, 251, 252, 266, 274, 275, 285],
+	"shadow3": [7, 11, 13, 23, 24, 26, 31, 35, 45, 54, 55, 56, 60, 63, 70, 85, 92, 103, 105, 112, 133, 136, 141, 142, 146, 155, 156, 159, 169, 195, 214, 239, 245, 249, 251, 252, 266, 274, 275, 285],
 	"beams1": [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17, 18, 19, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43, 45, 46, 48],
 	"beams2": [9, 34, 40, 57, 70, 74, 78, 81, 118, 123, 125, 131, 136, 157, 160, 173, 187, 189, 199, 210, 212, 213, 218, 220, 231, 249, 298, 318, 331, 337, 340, 346, 347, 353, 373, 374, 380, 384, 394, 404],
-	"beams3": [212, 218, 253, 342, 382, 438, 456, 590, 625, 630, 646, 782, 816, 826, 936, 975, 1031, 1032, 1053, 1058, 1072, 1076, 1125, 1138, 1202, 1242, 1298, 1300, 1313, 1370, 1374, 1417, 1471, 1491, 1543, 1590, 1616, 1757, 1758, 1759],
 }
 
 
@@ -60,6 +58,14 @@ class Places extends Logic:
 
 	func _answers() -> Array: return []
 	func won(s: Array) -> bool: return s in answers()
+
+	## Nobody climbs onto somebody who still has to walk to their place.
+	func early(from: Array, way: Array, me: String) -> int:
+		var i := super(from, way, me)
+		if i < 0 or way[i] % span() < many() or way[i] % span() == many() + 4:
+			return i
+		var j: String = TeamLogic.FOUR[way[i] % span() - many()]
+		return -1 if range(i).any(func(q): return who(way[q]) == j) else i
 
 	## The answer for which the fewest have to move. banned: moves that nobody makes.
 	func solve(from: Array, _cap := 0, banned: Array = []) -> Array:
@@ -256,16 +262,13 @@ class Shadows extends Places:
 	const SIZE := [3, 2, 4, 1] ## in the order of TeamLogic.FOUR
 	var holes := 2
 	var towers := 0 ## so many have to sit on somebody's shoulders
-	var hidden := false ## somebody has to stand in the shadow of another
 
-	static func sized(a: int, b: int, holes_: int, towers_ := 0, hidden_ := false, most_ := 2) -> Shadows:
+	static func sized(a: int, b: int, holes_: int, towers_ := 0) -> Shadows:
 		var l := Shadows.new()
 		l.w = a
 		l.h = b
 		l.holes = holes_
 		l.towers = towers_
-		l.hidden = hidden_
-		l.most = most_
 		return l
 
 	func carries(j: int, k: int) -> bool: return towers > 0 and SIZE[j] > SIZE[k]
@@ -353,7 +356,7 @@ class Shadows extends Places:
 			var cols := {}
 			for k: int in stand:
 				cols[int(s[k]) % w] = true
-			if (cols.size() < stand.size()) != hidden:
+			if cols.size() < stand.size(): # nobody has to hide behind another
 				return 0
 		return 4
 

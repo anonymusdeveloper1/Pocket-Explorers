@@ -8,7 +8,7 @@ func _ready() -> void:
 	var bad := {}
 	var checked := 0
 	for sd in int(a[1]):
-		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "tutorial": Tutorial}[a[0]].new()
+		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "tutorial": Tutorial}[a[0]].new()
 		lv.world_seed = sd * 37 + 1
 		lv.offline = true
 		add_child(lv)
@@ -51,6 +51,10 @@ func _ready() -> void:
 				from = Vector3(Ascent.MID[k], lv.high[k + 1], Ascent.PLANE[k] - (4.0 if k == 0 else 6.0))
 			if lv is Creek and at.x > Creek.EXIT_X: # the meadow of the turtle, from where the raft lands
 				from = Vector3(85.2, 1, 1.6)
+			if p is Pier: # from the middle of the same island: the bridges lead from one to the other
+				from = (p as Pier).field().global_position + (p as Pier).field().middle((p as Pier).node())
+			elif a[0] == "meadow" and k == 2 and at.x > 90.0: # the last handles, from where the last bridges end
+				from = (lv.parts.beam2 as BeamField).global_position + (lv.parts.beam2 as BeamField).middle((lv.parts.beam2 as BeamField).b().goal())
 			for q: Part in lv.parts.values(): # behind a pond, from where the frog puts them ashore
 				if q is FrogPond and q.get_meta("stage", -1) == k and at.x > (q as FrogPond).dock().x:
 					from = (q as FrogPond).ashore(0)

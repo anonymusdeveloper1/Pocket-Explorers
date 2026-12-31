@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -140,6 +140,49 @@ func _pose(lv: Level, w: String, k: int) -> void:
 			for q in 3:
 				lv.set_state(m.id, {"s": m.logic().step(m.state.s, way[q])})
 		await wait(1.2)
+		return
+	if lv is Meadow: # almost solved: one of them is still on the way
+		lv.set_process(true)
+		(lv as Meadow).night.want = Meadow.DARK[k]
+		(lv as Meadow).night.jump()
+		for p: Player in lv.players.values():
+			p.set_process(true)
+		if m is SpotField:
+			var f := m as SpotField
+			f.state = {"round": 1 if k == 0 else 2, "s": f.rounds[0].start(), "won": 0}
+			f.apply({}, true)
+			await wait(0.5)
+			for who: String in lv.crew():
+				lv.players[who].teleport(f.asides[lv.crew().find(who)].global_position)
+			var way: Array = f.logic().solve(f.state.s)
+			for q in way.size() - (1 if k == 0 else 0):
+				var to: int = way[q] % f.l().span()
+				var who: String = f.logic().who(way[q])
+				if to < f.l().many():
+					lv.players[who].teleport(f.global_position + f.at(to) + Vector3(0, 0.05, 0))
+					lv.players[who].facing = 0.4
+					await wait(0.6)
+				else:
+					f.press(who, way[q])
+					await wait(0.8)
+		else:
+			var f := m as BeamField
+			var way: Array = m.logic().solve(m.state.s)
+			f.state.s = m.logic().walk(m.state.s, way.slice(0, 4))
+			f.apply({}, true)
+			for who: String in lv.crew():
+				lv.players[who].teleport(f.home(who))
+			await wait(1.2)
+			var who: String = m.logic().who(way[4])
+			lv.players[who].teleport(f.part_for(way[4]).global_position)
+			lv.set_process(false)
+			lv.cam.fov = 44.0
+			lv.cam.global_position = f.global_position + Vector3(8.6, 8.6, 14.0)
+			lv.cam.look_at(f.global_position + Vector3(6.3, 0.6, 0.6))
+			lv._use(who, f.part_for(way[4]).id, true, f.part_for(way[4]).global_position)
+			while f.gliders[lv.crew().find(who)]._t < 0.5:
+				await get_tree().process_frame
+			f.gliders[lv.crew().find(who)].set_process(false)
 		return
 	if lv is Ruins: # all four: on their tiles, or each behind their button
 		for i in 4:

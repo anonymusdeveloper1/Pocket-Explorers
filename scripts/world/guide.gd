@@ -490,6 +490,11 @@ func _idea(who: String) -> Array[Mark]:
 		return marks
 	if m is FrogPond:
 		return [_rider(m, mv)]
+	if m is SpotField:
+		var to: Array[Mark] = [_place(m, mv, Props.who_color(by))]
+		if by != who:
+			to.append(_explorer(by))
+		return to
 	var out: Array[Mark] = []
 	if m is Machines.Canal:
 		var at: int = s[0 if by == "orange" else 1]
@@ -541,6 +546,12 @@ func _solved(l: Logic, s: Array, key: Array) -> Variant:
 ## Whoever has to do something on the frog: over their seat, not over the stone on the shore.
 func _rider(m: FrogPond, i: int) -> Mark:
 	return _spot(func(): return m.saddles[i].place().origin if is_instance_valid(m) else Vector3.INF, 2.0, 0.6, Props.who_color(TeamLogic.FOUR[i]))
+
+
+## Where somebody has to stand, or on whose shoulders they have to climb.
+func _place(m: SpotField, mv: int, col: Color) -> Mark:
+	var q := m.part_for(mv)
+	return _spot(func(): return q.global_position if is_instance_valid(q) else Vector3.INF, 2.6 if q is Shoulders else 2.0, 0.75 if q is Shoulders else 1.0, col)
 
 
 static func _find_knob(parts: Dictionary, m: Machine, index: int) -> Knob:

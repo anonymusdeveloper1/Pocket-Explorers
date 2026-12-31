@@ -64,7 +64,8 @@ func _my_part() -> bool:
 	if m is FrogPond and _with_me(m) and not await _rides(m):
 		return true
 	if me().seated():
-		await _my_move(m) if m else null
+		if not me().seat is Glider and me().seat != null: # on a bridge of light it only has to wait
+			await _my_move(m) if m else null
 		return true
 	return m != null and _with_me(m) and await _my_move(m)
 
@@ -82,8 +83,42 @@ func _rides(m: FrogPond) -> bool:
 	return m.aboard()
 
 
+## Goes to a place where one only has to stand, and off somebody's shoulders first if need be.
+func _stand_at(q: Spot) -> bool:
+	var m: SpotField = q.machine
+	if me().seated():
+		level._stand(who)
+		return true
+	var to := q.global_position
+	if q in m.asides and not nav.is_point_solid(_cell(to.x, to.z)):
+		return await walk(to.x, to.z, 0.5)
+	return await walk(to.x, to.z, 0.35)
+
+
+## Up onto the shoulders of somebody who may still be walking.
+func _climb_on(s: Shoulders) -> bool:
+	for i in 4:
+		var to := s.global_position
+		if flat(me().global_position, to) < 1.4 or await walk(to.x, to.z + 0.8, 0.7):
+			if s.prompt(who) != "" and flat(me().global_position, s.global_position) < 1.6:
+				_use(s.id)
+				return true
+		await tick()
+	return false
+
+
 ## A seat is used where one sits. On the leaf the AIs hop over to where they want to sit.
 func press(id: String, still := Callable()) -> bool:
+	if level.parts[id] is Spot:
+		return await _stand_at(level.parts[id])
+	if level.parts[id] is Shoulders:
+		return await _climb_on(level.parts[id])
+	if level.parts[id] is Pier: # one stands on it
+		var at := pos(id)
+		if not await walk(at.x, at.z, 0.6) or still.is_valid() and not still.call() or level.parts[id].prompt(who) == "":
+			return false
+		_use(id)
+		return true
 	var s := level.parts[id] as Seat
 	if s == null:
 		return await super(id, still)
@@ -131,6 +166,8 @@ func _follow() -> void:
 		return
 	var p := you().global_position
 	var m := _machine()
+	if (m is SpotField or m is BeamField) and _with_me(m): # there everybody has a place of their own
+		return
 	if flat(me().global_position, p) < (8.0 if m and _with_me(m) else 4.2):
 		return
 	var side := Vector3(-1.9, 0, 0).rotated(Vector3.UP, (nth - 1) * 0.9)

@@ -448,7 +448,7 @@ func seated() -> bool: return seat != null or _hop < 1.0
 
 func _process(delta: float) -> void:
 	if avatar:
-		avatar.sit.k = move_toward(avatar.sit.k, 1.0 if seat and _hop > 0.55 else 0.0, delta * 5.0)
+		avatar.sit.k = move_toward(avatar.sit.k, 1.0 if seat and seat.folds() and _hop > 0.55 else 0.0, delta * 5.0)
 	if not seated() or level == null:
 		return
 	var there := seat.place() if seat else Transform3D(Basis(Vector3.UP, facing), _hop_to)
