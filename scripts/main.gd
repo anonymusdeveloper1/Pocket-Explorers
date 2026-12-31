@@ -42,7 +42,6 @@ var _rejoin := false
 var _last_seed := 0
 var _last_world := "creek"
 var _walkie: Walkie ## the screen for the code, while it is open
-var _quick := false ## came in with PLAY WITH AI: from the explorer on to the challenges
 var _direct := false ## with the AI a chosen challenge begins at once
 var _wait: WaitCard ## the window that waits for a lost friend, while it is open
 var _wait_words: Label
@@ -200,7 +199,6 @@ func _back(action: Callable) -> void:
 func _home() -> void:
 	camp.show_view("home")
 	_swap("home")
-	_quick = false
 	var m := UI.safe_margins(get_viewport())
 	var sign_ := HomeSign.new()
 	_place(sign_, Vector2(0, 1), Vector2(46 + m.x, 4))
@@ -234,7 +232,6 @@ func _play_ai() -> void:
 	if Net.host_room():
 		Net.set_ai(true)
 		Sfx.play("join")
-		_quick = true
 		_lobby()
 
 
@@ -289,41 +286,33 @@ func _lobby() -> void:
 	Net.open_book(false)
 	Net.look_at_page("")
 	var m := UI.safe_margins(get_viewport())
-	var btns := {}
-	var tags := {}
-	var since := {"orange": 0, "coral": 0} # when somebody has taken or left them
-	var areas := {}
-	for who: String in ["orange", "coral"]: # the explorers themselves can be tapped too
-		var area := Button.new()
+	var tags := []
+	var areas := []
+	var racks := []
+	for i in 2: # the two places: that of the owner on the left, that of the friend or the AI on the right
+		var area := Button.new() # whoever stands there waves when tapped
 		area.focus_mode = Control.FOCUS_NONE
 		for st: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 			area.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		area.pressed.connect(func():
 			Sfx.play("click")
-			var o := Net.owner_of(who)
-			if o == 0 or o == Net.AI:
-				Net.toggle_claim(who)
-			else:
-				camp.celebrate(who))
+			if Net.part_at(i) != "":
+				camp.celebrate(Net.part_at(i)))
 		screen.add_child(area)
-		areas[who] = area
+		areas.append(area)
+		var tag := NameTag.new()
+		screen.add_child(tag)
+		tags.append(tag)
+	var nobody := Icons.rect("question", 116) # nobody stands there yet
+	screen.add_child(nobody)
 	var show_code := _code_plate()
 	var show_heads := _heads_plate()
 	var spare := UI.chip(Net.code, "glass", "radio", 17) # with the AI a friend can still come in
 	_place(spare, Vector2(1, 0), Vector2(-30 - m.z, 108))
-	for who: String in ["orange", "coral"]:
-		var b := UI.button("SELECT", "gold", 25, Vector2(250, 74), "point")
-		_place(b, Vector2(0.5, 1), Vector2(-294 if who == "orange" else 294, -106)) # under the pedestals, on every screen
-		_enter(b, Vector2(0, 260), 0.05)
-		b.pressed.connect(func():
-			if Net.owner_of(who) != Net.my_id():
-				Net.toggle_claim(who)
-			elif Net.both_claimed() and not Net.has_ai() and Time.get_ticks_msec() - since[who] > 700: # not with the second tap of a double tap
-				Net.swap()) # else it is yours, and stays yours
-		btns[who] = b
-		var tag := NameTag.new(who)
-		screen.add_child(tag)
-		tags[who] = tag
+	for i in 2:
+		var rack := FigureRack.new(i)
+		_place(rack, Vector2(0.5, 1), Vector2(-294 if i == 0 else 294, -104)) # under the places, on every screen
+		racks.append(rack)
 	var next := UI.button("CHALLENGES", "teal", 28, Vector2(400, 80), "map")
 	next.go = true
 	_place(next, Vector2(0.5, 1), Vector2(0, -12))
@@ -336,79 +325,47 @@ func _lobby() -> void:
 	wait.add_theme_stylebox_override("panel", KitBox.make("glass", Vector4(20, 8, 22, 8), 0.0))
 	wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(wait)
-	var ai := UI.button("PLAY WITH AI", "lila", 24, Vector2(318, 74), "ai_head")
-	_place(ai, Vector2(0.5, 1), Vector2(0, -106))
+	var ai := UI.button("PLAY WITH AI", "lila", 24, Vector2(318, 84), "ai_head") # it takes the empty place
+	_place(ai, Vector2(0.5, 1), Vector2(294, -104))
 	_enter(ai, Vector2(0, 260), 0.10)
-	var racks := {} # beside each explorer: who could play this part
-	for who: String in ["orange", "coral"]:
-		var rack := FigureRack.new(who)
-		screen.add_child(rack)
-		racks[who] = rack
-	ai.pressed.connect(func(): Net.set_ai(not Net.has_ai()))
-	var before := {"orange": Net.owner_of("orange"), "coral": Net.owner_of("coral")}
+	ai.pressed.connect(func(): Net.set_ai(true))
+	var real := UI.tile("phones", "FRIEND", "paper", Vector2(136, 92), 17) # and gives it back
+	_place(real, Vector2(0.5, 1), Vector2(0, -100))
+	real.pressed.connect(func(): Net.set_ai(false))
 	_refresh = func():
-		var mine := Net.my_character()
-		var alone := not Net.friend_present()
-		camp.dress()
-		for r: FigureRack in racks.values():
-			r.refresh()
-		for who: String in btns:
-			var o := Net.owner_of(who)
-			if o != before[who]:
-				before[who] = o
-				since[who] = Time.get_ticks_msec()
-				if o != 0:
-					camp.celebrate(who)
-					Sfx.play("chime", 1.0 if who == "orange" else 1.12, -4.0)
-			var b: KitButton = btns[who]
-			b.disabled = o != 0 and o != Net.my_id() and o != Net.AI
-			var full: bool = o == Net.my_id() and Net.owner_of("coral" if who == "orange" else "orange") not in [0, Net.AI] # your friend has the other one: now you can only change with each other
-			var look: Array = ["CHANGE", "paper", "swap"] if full else ["YOU", "green", "check"] if o == Net.my_id() else (["TAKEN", "navy", "friend"] if b.disabled else (["CHANGE", "paper", "swap"] if mine != "" else ["SELECT", "gold", "point"]))
-			b.text = look[0]
-			b.pic = look[2]
-			if b.kind != look[1]:
-				b.kind = look[1]
-			UI.wink(b, mine == "" and not alone and not b.disabled)
-			(tags[who] as NameTag).queue_redraw() # somebody else may stand there now
-			(tags[who] as NameTag).turn("you" if o == Net.my_id() else ("ai" if o == Net.AI else ("friend" if o != 0 else "")), Net.done_by(who).size() if Net.friend_present() and not Net.has_ai() else -1)
+		if camp.dress():
+			Sfx.play("chime", 1.0, -4.0)
+		for i in 2:
+			var part := Net.part_at(i)
+			var o := Net.owner_of(part)
+			var tag: NameTag = tags[i]
+			tag.visible = part != ""
+			tag.who = part
+			tag.turn("" if part == "" else ("you" if o == Net.my_id() else ("ai" if o == Net.AI else "friend")), Net.done_by(part).size() if Net.friend_present() and not Net.has_ai() else -1)
+			(areas[i] as Control).visible = part != ""
+			(racks[i] as FigureRack).refresh()
 		show_code.call()
 		show_heads.call()
+		var alone := not Net.friend_present()
+		nobody.visible = alone
 		spare.visible = Net.has_ai() and Net.online
-		var ready_ := Net.both_claimed()
-		next.visible = ready_ # the friend may look at them too
+		next.visible = Net.both_claimed() # the friend may look at them too
 		UI.wink(next, next.visible)
 		wish.call()
-		ai.visible = Net.is_host() and multiplayer.get_peers().is_empty()
-		ai.text = "WITH A FRIEND" if Net.has_ai() else "PLAY WITH AI"
-		ai.pic = "phones" if Net.has_ai() else "ai_head"
-		if ai.kind != ("paper" if Net.has_ai() else "lila"):
-			ai.kind = "paper" if Net.has_ai() else "lila"
+		ai.visible = Net.is_host() and alone
+		real.visible = Net.has_ai()
 		trip.visible = alone and Net.online
-		var say := []
-		if alone and not Net.online:
-			say = ["No Wi-Fi: play with the AI", "wifi_off", "right", "ai_head"]
-		elif alone:
-			say = []
-		elif mine == "":
-			say = ["Who do you want to be?", "orange_head", "question", "coral_head"]
-		elif not ready_:
-			say = ["Your friend is choosing", "friend", "wait"]
 		for c in wait.get_children():
 			wait.remove_child(c)
 			c.queue_free()
-		wait.visible = not say.is_empty()
+		wait.visible = alone and not Net.online
 		if wait.visible:
-			wait.add_child(_picture_line(say[0], say.slice(1), 56, 20, UI.CREAM))
+			wait.add_child(_picture_line("No Wi-Fi: play with the AI", ["wifi_off", "right", "ai_head"], 56, 20, UI.CREAM))
 			_pin(wait, Vector2(0.5, 1), Vector2(0, -14))
-		if _quick and Net.has_ai() and ready_: # the AI has taken the other one: on to the challenges
-			_quick = false
-			var here := screen
-			await get_tree().create_timer(1.1).timeout
-			if screen == here and Net.has_ai() and Net.both_claimed() and not here.has_meta("stay"): # who picks a figure is not done yet
-				_challenges()
 	screen.set_meta("tags", tags)
 	screen.set_meta("areas", areas)
 	screen.set_meta("racks", racks)
+	screen.set_meta("nobody", nobody)
 	_refresh.call()
 
 
@@ -530,19 +487,18 @@ func _process(delta: float) -> void:
 		if _wait.has_meta("found") and level and level.started and Net.is_host(): # the friend's phone has built the level
 			_together_again()
 	if where == "lobby" and screen and screen.has_meta("tags") and camp:
-		var tags: Dictionary = screen.get_meta("tags")
-		var areas: Dictionary = screen.get_meta("areas")
-		for who: String in tags:
-			var at := (camp.avatars[who] as Avatar).global_position
+		var tags: Array = screen.get_meta("tags")
+		var areas: Array = screen.get_meta("areas")
+		for i in 2:
+			var at: Vector3 = Camp.SPOTS[i]
 			var p := camp.cam.unproject_position(at + Vector3(0, 1.98, 0))
-			(tags[who] as Control).position = p - Vector2(98, 90)
+			(tags[i] as Control).position = p - Vector2(98, 90)
 			var foot := camp.cam.unproject_position(at)
 			var h := foot.y - p.y + 26.0
-			(areas[who] as Control).position = Vector2(p.x - h * 0.34, p.y - 14.0)
-			(areas[who] as Control).size = Vector2(h * 0.68, h)
-			var rack: FigureRack = (screen.get_meta("racks") as Dictionary)[who]
-			var out := -1.0 if who == "orange" else 1.0 # on the side of the thumb
-			rack.position = Vector2(p.x + out * (h * 0.40 + rack.size.x * 0.5) - rack.size.x * 0.5, (p.y + foot.y - rack.size.y) * 0.5)
+			(areas[i] as Control).position = Vector2(p.x - h * 0.34, p.y - 14.0)
+			(areas[i] as Control).size = Vector2(h * 0.68, h)
+			if i == 1:
+				(screen.get_meta("nobody") as Control).position = (p + foot) * 0.5 - Vector2(58, 58)
 
 
 func _challenges() -> void:
@@ -657,7 +613,7 @@ func _ready_screen() -> void:
 	v.add_child(h)
 	var ticks := {}
 	var chips := {}
-	for who: String in ["orange", "coral"]:
+	for who: String in [Net.part_at(0), Net.part_at(1)]:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", KitBox.make("card", Vector4(14, 8, 14, 10), 0.0))
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1640,9 +1596,8 @@ func _dev_flags() -> void:
 		await get_tree().create_timer(0.3).timeout
 		_create_room()
 		Net.set_ai(true)
-		Net.toggle_claim(a[a.find("--ai-game") + 1])
-		if a.has("--figures"): # the second one is the AI
-			Net._dress(Net.character_of(Net.AI), a[a.find("--figures") + 1].get_slice(",", 1))
+		var two := a[a.find("--figures") + 1].split(",") if a.has("--figures") else PackedStringArray(["", ""]) # me, and the AI
+		Net.force_part(a[a.find("--ai-game") + 1], two[0], two[1] if two.size() > 1 else "")
 		Net.choose_world(str(get_meta("world", "creek")))
 		Net.set_ready(true)
 		Net.start_game(int(get_meta("seed", 7)))
@@ -1697,7 +1652,7 @@ func _dev_flags() -> void:
 		_create_room()
 		await get_tree().create_timer(1.2).timeout
 		get_viewport().get_texture().get_image().save_png(shots + "/lobby_alone.png")
-		Net.toggle_claim("coral")
+		Net.pick("coral")
 		Net.set_ai(true)
 		await get_tree().create_timer(1.6).timeout
 		get_viewport().get_texture().get_image().save_png(shots + "/lobby_ai.png")
@@ -1828,9 +1783,8 @@ func _screens(shots: String, a: PackedStringArray) -> void:
 	Net.mode = Net.Mode.HOST
 	Net.leave()
 	_play_ai()
-	_quick = false
 	await snap.call("lobby_ai", 1.0)
-	Net.toggle_claim("orange")
+	Net.pick("cobalt")
 	await snap.call("lobby_ai_chosen", 1.4)
 	_direct = true
 	Net.choose_world("creek")
@@ -1911,17 +1865,16 @@ func _autotest(host: bool, path: String, shots: String) -> void:
 		f.close()
 	else:
 		_join()
-		_code_text = path if path.length() == 6 and path.is_valid_int() else FileAccess.get_file_as_string(path)
-		var digits := _code_text
+		var digits := func() -> String: return path if path.length() == 6 and path.is_valid_int() else FileAccess.get_file_as_string(path) # it may not be written yet
+		_code_text = digits.call()
 		Net.join_failed.connect(func(why: String): # on a busy PC the other window may not be ready yet
 			print("JOIN failed: ", why)
 			await nap.call(1.5)
-			Net.join_room(digits))
+			Net.join_room(digits.call()))
 		Net.join_room(_code_text)
 	while not Net.friend_present():
 		await nap.call(0.1)
-	Net.toggle_claim("orange" if host else "coral")
-	while not Net.both_claimed():
+	while not Net.both_claimed(): # everybody stands there from the start
 		await nap.call(0.1)
 	await nap.call(0.9)
 	snap.call("lobby")

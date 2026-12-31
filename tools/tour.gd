@@ -135,7 +135,6 @@ func launch(world: String, seed_ := 7) -> void:
 	Net.leave()
 	Net.host_room()
 	Net.set_ai(true)
-	Net.toggle_claim("orange")
 	Net.choose_world(world)
 	Net.set_ready(true)
 	Net.start_game(seed_)
@@ -161,7 +160,7 @@ func menu() -> void:
 	await wait(1.7)
 	await press("AI")
 	await wait(1.5)
-	await press("SELECT")
+	await press("CHALLENGES")
 	await wait(1.3)
 	await wait(1.6)
 	var book: Node = get_tree().root.find_children("*", "ChallengeBook", true, false)[0]

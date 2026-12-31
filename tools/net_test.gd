@@ -25,7 +25,7 @@ func _ready() -> void:
 		f.store_string(Net.code)
 		f.close()
 		print("HOST code=", Net.code)
-		Net.friend_connected.connect(func(): print("HOST friend joined at ", snappedf(t, 0.01)); Net.toggle_claim("orange"))
+		Net.friend_connected.connect(func(): print("HOST friend joined at ", snappedf(t, 0.01)))
 		Net.friend_lost.connect(func(): print("HOST friend lost"))
 		Net.launch.connect(func(w, s): print("HOST launch ", w, " ", s))
 	else:
@@ -42,8 +42,8 @@ func _lobby() -> void:
 	print(role, " lobby claims=", Net.lobby.claims.keys(), " peers=", Net.lobby.peers, " ready=", Net.lobby.ready.size())
 	if role == "--guest" and Net.lobby.claims.has("orange") and step == 1:
 		step = 2
-		Net.toggle_claim("orange") # must be refused: already taken
-		Net.toggle_claim("coral")
+		Net._ask_pick.rpc_id(1, "orange") # must be refused: already taken
+		Net.pick("violet")
 	if role == "--host" and Net.both_claimed() and step == 0:
 		step = 1
 		Net.choose_world("creek")

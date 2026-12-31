@@ -1,6 +1,6 @@
 class_name Cast
 ## Who plays whom. "orange" and "coral" are the two PARTS in every puzzle, with their colours: which button is whose. Each
-## part is played by a FIGURE: the one that has always been there, or one of the free ones, Cobalt and Violet. A figure is
+## part is played by a FIGURE: Rusty always plays the orange part and Coral the coral one, Cobalt and Violet play either. A figure is
 ## only another look: it runs, jumps and climbs like the others, and it carries the colour of its part.
 ## The room knows who has picked what (Net.lobby.looks), so both phones show the same.
 ##
@@ -15,7 +15,6 @@ const FIGURES := {
 	"cobalt": {"name": "Cobalt", "girl": false, "voice": 0.84, "sounds": "orange"},
 	"violet": {"name": "Violet", "girl": true, "voice": 1.16, "sounds": "coral"},
 }
-const FREE := ["cobalt", "violet"] ## can play either part
 
 ## Where "he, him, his" means the orange explorer and "she, her" the coral one. Everywhere else it is an animal or a boss.
 const HIS := ["Then he pulls her", "cannot move while he holds", "and he follows, or to", "to the block next to him", "nearest weight in his line", "a weight toward him", "toward him, Coral", "a flower in line with him", "or beside him, Coral", "bat him on with", "raise his blade", "holds his blade", "and he comes to her", "exactly in his line", "he can't move"]
@@ -34,10 +33,6 @@ static func other(who: String) -> String: return "coral" if who == "orange" else
 static func figure(who: String) -> String:
 	var f: String = Net.lobby.get("looks", {}).get(who, who)
 	return f if FIGURES.has(f) else who
-
-
-## What a part may look like.
-static func choices(who: String) -> Array: return [who] + FREE if who in ["orange", "coral"] else []
 
 
 static func name_of(who: String) -> String: return FIGURES[figure(who)].name

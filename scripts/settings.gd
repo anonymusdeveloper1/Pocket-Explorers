@@ -16,7 +16,7 @@ var signs := true ## signs open by themselves when you stand near them
 var bubbles := true ## you see what the AI says
 var finished: Array = [] ## the challenges you have won before
 var lessons: Array = [] ## the first steps you have done once: walk, look, jump... (FirstSteps)
-var figure := "" ## Cobalt or Violet, if you played as one of them last time (Cast)
+var figure := "" ## who you played as last time (Cast): "orange", "coral", "cobalt" or "violet"
 var tutorial := "" ## "" as long as nobody has decided: then it is offered at the start. Then "skipped" or "done"
 var keep := true ## tests switch this off, so they don't change what the player chose
 

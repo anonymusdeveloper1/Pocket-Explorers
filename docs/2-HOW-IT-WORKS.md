@@ -55,7 +55,8 @@ joins again from the same address gets in at once, also while the host still wai
   both phones (`Level._sync_part`), and `apply` turns the state into visuals.
 - **Joining late:** `Level._begin` sends all states, the stage, the clock and safe positions.
 - **Same layout on both phones:** the host sends one seed; everything else follows from it.
-- **Swapping explorers** in the camp: when both have chosen, CHANGE swaps them at once (`Net.swap`, the host does it for both).
+- **Places in the camp:** everybody has one, `Net.part_at(0)` for the host and `(1)` for the friend or the AI. Who comes stands there at once
+  (`Net._seat`) and may pick another figure (`Net.pick`, the host decides). Nobody chooses a part: `claims` and `looks` follow from the figures.
 - **Leaving:** whoever leaves on purpose says goodbye first (`Net._farewell`, `Net._goodbye`; the line stays open 0.3 seconds longer
   for it), and the friend reads "Room closed", or the explorer is free again. Without that word the line is only broken, see below.
 
@@ -592,8 +593,8 @@ and for hanging on a wall. New poses are written as directions of the limbs (`re
 heavy files are not in the project.
 
 **Parts and figures** (`scripts/player/cast.gd`). "orange" and "coral" are the two *parts* in every puzzle, and stay so everywhere in the
-code. Who plays a part is a *figure*: `Net.lobby.looks`, part -> figure, empty for the usual ones. The host decides (`Net.dress`), a swap
-takes the figure along, a kept game remembers it, and `Settings.figure` is what this phone played last. Only looks differ, never the body.
+code. Who plays a part is a *figure*: `Net.lobby.looks`, part -> figure. Players only pick the figure. Rusty always gets the part "orange" and Coral
+"coral", so their clothes fit; between Cobalt and Violet the host is orange. A kept game remembers it, and `Settings.figure` is what this phone played last. Only looks differ, never the body.
 - *Names:* sentences in the code always say "Orange" and "Coral", because they are the key to their pictures. `Cast.tell` puts the right name
   in, and "she" for "he", just before the words are shown (`UI.label`, `UI.write`, toast, task, signs, speech). So a figure is renamed in one
   place: `Cast.FIGURES`. That is how the boy with the orange cap, once called Orange, became **Rusty**. His part and its colour are still "orange". A new sentence with "he" or "she" for an explorer has to be added to `Cast.HIS` or `Cast.HERS`.
@@ -675,7 +676,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/close_test.tscn                             # every text can be closed and brought back
 "$G" --headless --path . res://tools/leave_test.tscn                             # back button, a friend who drops out, the end of a game
 "$G" --headless --path . res://tools/keep_test.tscn                              # the app was closed in the middle: what is kept, offered and put back
-"$G" --headless --path . res://tools/cast_test.tscn                              # Cobalt and Violet: picked with real taps, for me and the AI, swapped, kept; names, pictures and colours follow
+"$G" --headless --path . res://tools/cast_test.tscn                              # the camp: a place for everybody, all pairs of the four figures, picked with real taps, for me and the AI; names, pictures and colours follow
 "$G" --headless --path . res://tools/menu_test.tscn                              # every way through the menus, with real taps on the screen
 "$G" --headless --fixed-fps 60 --path . res://tools/tutorial_test.tscn           # the tutorial with nothing but fingers: well, badly, only copying the hand, skipped in every lesson, and again from the settings
 "$G" --headless --path . res://tools/compile_test.tscn                           # do all scripts compile? 3 seconds, run it first

@@ -94,6 +94,8 @@ Four designs to choose two from, two strong and two small. [All of them beside R
 
 **The owner picked Cobalt and Violet.** Both are made, move, and can be picked in the camp (30 December 2026, 100 Meshy credits). The
 owner also gave Orange a new name: **Rusty**. The first test version for phones is 0.10.0-test1, an app of its own beside the real game.
+After trying it the owner asked for a clearer camp: everybody has a place of their own and picks from all four (`exp/camp-places`).
+For four phones, two more places come beside them.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

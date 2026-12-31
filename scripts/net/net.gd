@@ -21,7 +21,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const KNOCK := 7.0 ## seconds for getting in again, once the room has been found
-const VERSION := 14 ## raise when the two phones could no longer play together
+const VERSION := 15 ## raise when the two phones could no longer play together
 const AWAY := -1 ## "peer" of a friend who is lost and may come back
 
 const AI := -7 ## "peer" of the companion
@@ -42,7 +42,7 @@ var online := true ## false when this device has no Wi-Fi or hotspot
 ## claims: "orange"/"coral" -> peer id. ready: peer id -> bool. done: "host"/"guest" -> the challenges they have won.
 ## book: the host has the challenges open, page: [challenge, picture] it looks at. eyes: what the guest looks at on
 ## its own, "" while it follows the host. wish: what the guest would like to play. looks: "orange"/"coral" -> the figure
-## that plays this part, when it is not the usual one (Cast).
+## that plays this part (Cast). claims and looks follow from who plays as whom, see _seat.
 var lobby := EMPTY.duplicate(true)
 const EMPTY := {"claims": {}, "ready": {}, "world": "", "peers": 1, "done": {}, "book": false, "page": ["", 0], "eyes": "", "wish": "", "looks": {}}
 var _friend := 0 ## host: the peer that has shown the right code
@@ -166,6 +166,7 @@ func host_room(again := "") -> bool:
 	_listen(addresses)
 	lobby = EMPTY.duplicate(true)
 	lobby.done.host = Settings.finished.duplicate()
+	_seat(_free(Settings.figure)) # the owner stands in the camp at once
 	room_opened.emit(code)
 	lobby_changed.emit()
 	return true
@@ -494,34 +495,105 @@ func set_ai(on: bool) -> void:
 	if not is_host() or on and not multiplayer.get_peers().is_empty():
 		return
 	lobby.ai = on
-	_forget_friend()
 	lobby.peers = 2 if on or not multiplayer.get_peers().is_empty() else 1
 	if on:
-		_seat_ai()
+		_seat(figure_of(1), AI, _free("", figure_of(1)))
 	else:
-		for who: String in lobby.claims.keys():
-			if lobby.claims[who] == AI:
-				lobby.claims.erase(who)
-		lobby.ready = {}
+		_seat(figure_of(1))
 	_push_lobby()
 
 
-## Host: whoever was lost is not waited for any more, their explorer is free.
-func _forget_friend() -> void:
-	for who: String in lobby.claims.keys():
-		if lobby.claims[who] == AWAY:
-			lobby.claims.erase(who)
+# --- Places and figures ---------------------------------------------------------
+
+## In the camp everybody has a place of their own: the owner of the room on the left (0), the friend or the AI on the right
+## (1). Who comes stands there at once, as the figure they had last time or the first one that is free, and may pick any
+## other. Nobody chooses a part: the part follows the figure.
+
+## The part that is played by whoever stands on a place, "" when nobody is there.
+func part_at(place: int) -> String:
+	for who: String in lobby.claims:
+		var o := owner_of(who)
+		if o != 0 and (o == 1) == (place == 0):
+			return who
+	return ""
 
 
-## The companion takes whichever explorer you do not.
-func _seat_ai() -> void:
-	for who: String in lobby.claims.keys():
-		if lobby.claims[who] == AI:
-			lobby.claims.erase(who)
-	for who: String in ["orange", "coral"]:
-		if not lobby.claims.has(who) and lobby.claims.has("coral" if who == "orange" else "orange"):
-			lobby.claims[who] = AI
-	lobby.ready[AI] = true
+func figure_of(peer: int) -> String:
+	var who := character_of(peer)
+	return Cast.figure(who) if who != "" else ""
+
+
+## The figure somebody would like, if nobody else is it, or else the first free one.
+func _free(likes: String, taken := "") -> String:
+	if Cast.FIGURES.has(likes) and likes != taken:
+		return likes
+	return Cast.FIGURES.keys().filter(func(f): return f != taken)[0]
+
+
+## Host: the owner plays as `mine`, and `peer` as `theirs`. Rusty is always the orange one and Coral the coral one, so their
+## clothes fit. Between Cobalt and Violet the owner is the orange one.
+func _seat(mine: String, peer := 0, theirs := "") -> void:
+	var part := "coral" if mine == "coral" or theirs == "orange" else "orange"
+	lobby.claims = {part: 1}
+	lobby.looks = {part: mine}
+	if peer != 0:
+		lobby.claims[Cast.other(part)] = peer
+		lobby.looks[Cast.other(part)] = theirs
+	lobby.ready = {AI: true} if peer == AI else {}
+
+
+## Is somebody else already this figure?
+func is_taken(figure: String, peer: int) -> bool:
+	return lobby.claims.values().any(func(o: int): return o != peer and o != AWAY and figure_of(o) == figure)
+
+
+## May this phone say who somebody plays as? Everybody for themselves, and the owner also for the AI.
+func may_pick(peer: int) -> bool:
+	return not in_game and peer != 0 and character_of(peer) != "" and (peer == my_id() or peer == AI and is_host())
+
+
+## Play as another figure. The host decides, so two who tap at the same moment can never both get it.
+func pick(figure: String, peer := 0) -> void:
+	peer = my_id() if peer == 0 else peer
+	if not may_pick(peer) or is_taken(figure, peer):
+		return
+	if peer == my_id():
+		Settings.figure = figure
+		Settings.save()
+	if is_host():
+		_pick(peer, figure)
+	else:
+		_ask_pick.rpc_id(1, figure)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_pick(figure: String) -> void:
+	if is_host():
+		_pick(multiplayer.get_remote_sender_id(), figure)
+
+
+func _pick(peer: int, figure: String) -> void:
+	if in_game or character_of(peer) == "" or not Cast.FIGURES.has(figure) or is_taken(figure, peer):
+		return
+	if peer != 1:
+		_seat(figure_of(1), peer, figure)
+	else:
+		var others: Array = lobby.claims.values().filter(func(o): return o != 1)
+		if others.is_empty():
+			_seat(figure)
+		else: # a friend who is away gives the figure up
+			_seat(figure, others[0], _free(figure_of(others[0]), figure))
+	_push_lobby()
+
+
+## Tests: the owner plays this part, whoever it is played by. mine, theirs: the figures, "" for the usual ones.
+func force_part(part: String, mine := "", theirs := "") -> void:
+	var others: Array = lobby.claims.values().filter(func(o): return o != 1)
+	lobby.claims = {part: 1}
+	lobby.looks = {part: mine if mine != "" else part, Cast.other(part): theirs if theirs != "" else Cast.other(part)}
+	if not others.is_empty():
+		lobby.claims[Cast.other(part)] = others[0]
+	_push_lobby()
 
 
 # --- Connection events --------------------------------------------------------
@@ -530,7 +602,7 @@ func _on_connected() -> void:
 	if _probe:
 		_probe.close()
 		_probe = null
-	_hello.rpc_id(1, code, Settings.finished)
+	_hello.rpc_id(1, code, Settings.finished, Settings.figure)
 
 
 func _on_connection_failed() -> void:
@@ -591,7 +663,7 @@ func _on_peer_disconnected(id: int) -> void:
 	var who := character_of(id)
 	if who != "": # their explorer waits for them, also in the camp
 		if _bye and not in_game:
-			lobby.claims.erase(who)
+			_seat(figure_of(1))
 		else:
 			lobby.claims[who] = AWAY
 	lobby.eyes = ""
@@ -606,8 +678,9 @@ func _on_peer_disconnected(id: int) -> void:
 		renew.call_deferred()
 
 
+## likes: the figure the friend played as last time.
 @rpc("any_peer", "call_remote", "reliable")
-func _hello(their_code: String, finished: Array) -> void:
+func _hello(their_code: String, finished: Array, likes: String) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -620,19 +693,16 @@ func _hello(their_code: String, finished: Array) -> void:
 	heir = false # from now on it is a room like any other
 	lobby.peers = 2
 	lobby.done = {"host": Settings.finished.duplicate(), "guest": _names(finished)}
-	if has_ai(): # a real friend takes over from the companion
-		lobby.ai = false
-		for who: String in lobby.claims.keys():
-			if lobby.claims[who] == AI:
-				if in_game:
-					lobby.claims[who] = id
-				else:
-					lobby.claims.erase(who)
-		lobby.ready = {}
+	if in_game: # a friend comes back, or takes over from the companion: as the figure that is already in the level
+		for who: String in lobby.claims:
+			if lobby.claims[who] in [AI, AWAY]:
+				lobby.claims[who] = id
+		if has_ai():
+			lobby.ready = {}
+	else:
+		_seat(figure_of(1), id, _free(likes if likes != "" else figure_of(AWAY), figure_of(1)))
+	lobby.ai = false
 	_welcome.rpc_id(id, in_game)
-	for who: String in lobby.claims:
-		if lobby.claims[who] == AWAY:
-			lobby.claims[who] = id
 	_push_lobby()
 	if in_game:
 		_launch.rpc_id(id, _launch_data.world, _launch_data.seed)
@@ -801,9 +871,6 @@ func _is_back(ip: String) -> bool:
 # --- Lobby ----------------------------------------------------------------------
 
 func _push_lobby() -> void:
-	for who: String in lobby.get("looks", {}).keys():
-		if not lobby.claims.has(who): # nobody plays this part any more
-			lobby.looks.erase(who)
 	_set_lobby.rpc(lobby)
 	lobby_changed.emit()
 
@@ -812,116 +879,6 @@ func _push_lobby() -> void:
 func _set_lobby(state: Dictionary) -> void:
 	lobby = state
 	lobby_changed.emit()
-
-
-## Select, deselect or switch explorer. The host decides, so two taps at the
-## same moment can never both win.
-func toggle_claim(who: String) -> void:
-	if is_host():
-		_claim(1, who, Settings.figure)
-	else:
-		_ask_claim.rpc_id(1, who, Settings.figure)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_claim(who: String, likes: String) -> void:
-	if is_host():
-		_claim(multiplayer.get_remote_sender_id(), who, likes)
-
-
-## likes: the figure this player had last time, taken again if it is free.
-func _claim(peer: int, who: String, likes := "") -> void:
-	if who != "orange" and who != "coral" or in_game:
-		return
-	var owner_id: int = lobby.claims.get(who, 0)
-	if owner_id in [AI, AWAY]: # you may always swap with the companion, and nobody has to wait for a lost friend here
-		lobby.claims.erase(who)
-		owner_id = 0
-	if owner_id == peer:
-		lobby.claims.erase(who)
-	elif owner_id == 0:
-		var old := character_of(peer)
-		if old != "":
-			lobby.claims.erase(old)
-			_trade_looks() # the figure comes along
-		elif may_look(who, likes):
-			lobby.get_or_add("looks", {})[who] = likes
-		lobby.claims[who] = peer
-	else:
-		return
-	lobby.ready = {}
-	if has_ai():
-		_seat_ai()
-	_push_lobby()
-
-
-## Cobalt and Violet change the part together with whoever plays them. Orange and Coral stay what they are.
-func _trade_looks() -> void:
-	var was: Dictionary = lobby.get("looks", {})
-	lobby.looks = {}
-	for who: String in was:
-		if was[who] in Cast.FREE:
-			lobby.looks[Cast.other(who)] = was[who]
-
-
-## Can this part look like that? Not when the other one does already.
-func may_look(who: String, figure: String) -> bool:
-	return figure in Cast.choices(who) and (figure == who or lobby.get("looks", {}).get(Cast.other(who), "") != figure)
-
-
-## May this phone pick the figure of a part? Everybody their own, and the host also that of the AI.
-func may_dress(who: String) -> bool:
-	var o := owner_of(who)
-	return not in_game and o != 0 and (o == my_id() or o == AI and is_host())
-
-
-## Another figure for a part. The host decides, as with everything in the room.
-func dress(who: String, figure: String) -> void:
-	if not may_dress(who):
-		return
-	if owner_of(who) == my_id():
-		Settings.figure = figure if figure in Cast.FREE else ""
-		Settings.save()
-	if is_host():
-		_dress(who, figure)
-	else:
-		_ask_dress.rpc_id(1, who, figure)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_dress(who: String, figure: String) -> void:
-	if is_host() and lobby.claims.get(who, 0) == multiplayer.get_remote_sender_id():
-		_dress(who, figure)
-
-
-func _dress(who: String, figure: String) -> void:
-	if in_game or not may_look(who, figure):
-		return
-	lobby.get_or_add("looks", {})[who] = figure
-	_push_lobby()
-
-
-## Both have chosen, and now each takes the other one. The host does it for both at once.
-func swap() -> void:
-	if is_host():
-		_swap_both()
-	else:
-		_ask_swap.rpc_id(1)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_swap() -> void:
-	if is_host():
-		_swap_both()
-
-
-func _swap_both() -> void:
-	if in_game or has_ai() or not both_claimed():
-		return
-	lobby.claims = {"orange": lobby.claims.coral, "coral": lobby.claims.orange}
-	_trade_looks()
-	lobby.ready = {}
-	_push_lobby()
 
 
 func choose_world(world: String) -> void:

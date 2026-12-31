@@ -46,18 +46,21 @@ go wrong: if you fall into the water, you come back, and a wrong try shows what 
 1. Both phones must be on the **same Wi-Fi**, or one uses the other's hotspot.
 2. One player taps the tent, **Create room**, and reads out the six-digit code.
 3. The other taps the walkie-talkie, **Join by code**, and types it in. There is no account and no internet needed.
-4. Each of you taps an explorer. Mostly they can do the same things and only the colours differ. In the
-   climbing challenges each one carries a different tool. When both have chosen, **Change** swaps you with one tap.
+4. Now both of you stand in the camp, each on a place of your own: whoever made the room on the left, the friend on the right.
+   Below your place are four heads. Tap one to be somebody else.
 5. The player who made the room opens **Challenges**: tap a small picture and it grows. With 1, 2, 3 and the crown you see
    all three stages from inside and the boss at the end. The clock says how long it takes, and the small tiles what it is
    about. Press **Play**. Both press **I'm ready**, then **Start**.
 
 ## Who do you want to be?
 
-Tap an explorer in the camp, then one of the heads beside it: play as the usual one, Rusty or Coral, or as **Cobalt** or **Violet**. They run, jump and
-climb just like the others. What matters in the puzzles is the colour: whoever stands on the golden place carries orange, whoever stands
-on the red one coral, on the sleeping bag, collar and cuffs. Two can't be the same one. With the AI you also pick who it plays. The game
-remembers who you were.
+There are four explorers: **Rusty, Coral, Cobalt** and **Violet**. They run, jump and climb alike, so take whom you like best. A grey head is
+taken: two can't be the same one. The game remembers who you were, and next time you stand there as that one.
+
+In the puzzles one of you is the **orange** one and the other the **coral** one. That only decides whose buttons are whose, and in the climbing
+challenges who carries which tool. The stones below you show your colour, and so do your clothes: Rusty is always orange and Coral always
+coral. Cobalt and Violet take the colour that is left and wear it on the sleeping bag, collar and cuffs. If you are Cobalt and Violet,
+the owner of the room is the orange one.
 
 ## Picking a challenge together
 
@@ -73,11 +76,11 @@ remembers who you were.
   both have. The number at the trophy says how many it is in all. Each phone remembers what was won on it, also with the AI.
 - **Back** on the page with "I'm ready" leads both to the book again.
 
-**No friend around?** Tap the robot, **Play with AI**, on the first screen. Tap an explorer, choose a challenge, press
-**Play**, and off you go. The AI plays the other explorer on your own device, without internet. A friend can still come
-in later: the code is in the pause menu, and they take over from the AI.
+**No friend around?** Tap the robot, **Play with AI**, on the first screen, or in the camp while the second place is empty. You
+pick who you are, and also who the AI is. Choose a challenge, press **Play**, and off you go. The AI plays on your own device, without
+internet. A friend can still come in later: the code is in the pause menu, and they take over from the AI.
 
-![The room, here with the AI as Coral](images/room.jpg)
+![The camp, here as Cobalt, with the AI as Violet](images/room.jpg)
 
 ## The first steps
 

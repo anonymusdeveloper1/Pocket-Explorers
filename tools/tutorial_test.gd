@@ -395,8 +395,7 @@ func again() -> void:
 	await wait(0.4)
 	# out of a game with the AI
 	main._play_ai()
-	main._quick = false
-	Net.toggle_claim("coral")
+	Net.pick("coral")
 	main._direct = true
 	Net.choose_world("creek")
 	Net.set_ready(true)
