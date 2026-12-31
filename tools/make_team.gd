@@ -1,5 +1,5 @@
 extends SceneTree
-## Looks for good layouts of the puzzles for four and prints them for TeamLogic.SEEDS, LagoonLogic.SEEDS and MeadowLogic.SEEDS.
+## Looks for good layouts of the puzzles for four and prints them for TeamLogic.SEEDS, LagoonLogic.SEEDS, MeadowLogic.SEEDS and TossLogic.SEEDS.
 ## godot --headless --path . -s tools/make_team.gd [-- names...]     e.g. frog1 leaf3. Several can run at the same time.
 
 func _init() -> void:
@@ -12,6 +12,9 @@ func _init() -> void:
 		"leaf1": [func(): return LagoonLogic.Leaf.shaped("line", 1, 3), 4, 4], "leaf2": [func(): return LagoonLogic.Leaf.shaped("cross", 2, 2), 4, 4], "leaf3": [func(): return LagoonLogic.Leaf.shaped("ring", 3, 2), 4, 4],
 		"garden1": [func(): return MeadowLogic.Garden.sized(6, 4, 4, 4, 3, 0, 8), 4, 4], "garden2": [func(): return MeadowLogic.Garden.sized(7, 4, 5, 5, 3, 1, 4), 4, 4], "garden3": [func(): return MeadowLogic.Garden.sized(7, 5, 6, 7, 4, 2, 2), 4, 4],
 		"shadow1": [func(): return MeadowLogic.Shadows.sized(4, 3, 3), 4, 4], "shadow2": [func(): return MeadowLogic.Shadows.sized(5, 3, 3, 1), 4, 4], "shadow3": [func(): return MeadowLogic.Shadows.sized(5, 3, 4, 2), 4, 4],
+		"toss1": [func(): return TossLogic.sized(6, 4, 1, 0, 2, 5, 3), 8, 40], "toss2": [func(): return TossLogic.sized(7, 5, 1, 0, 3, 8, 2), 25, 90],
+		"toss3": [func(): return TossLogic.sized(7, 5, 1, 1, 3, 8, 2), 30, 100], "toss4": [func(): return TossLogic.sized(7, 5, 1, 2, 3, 9, 2), 45, 140],
+		"toss5": [func(): return TossLogic.sized(7, 5, 1, 2, 3, 8, 2, true), 30, 140], "toss6": [func(): return TossLogic.sized(7, 5, 2, 2, 3, 8, 6, true), 200, 4000],
 		"beams1": [func(): return MeadowLogic.Beams.sized(1, 2, 5), 5, 12], "beams2": [func(): return MeadowLogic.Beams.sized(2, 2, 8), 10, 18],
 	}
 	var only := OS.get_cmdline_user_args()
