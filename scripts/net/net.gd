@@ -21,7 +21,7 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const KNOCK := 7.0 ## seconds for getting in again, once the room has been found
-const VERSION := 15 ## raise when the two phones could no longer play together
+const VERSION := 16 ## raise when the two phones could no longer play together
 const AWAY := -1 ## "peer" of a friend who is lost and may come back
 
 const AI := -7 ## "peer" of the companion
@@ -520,7 +520,7 @@ func part_at(place: int) -> String:
 
 func figure_of(peer: int) -> String:
 	var who := character_of(peer)
-	return Cast.figure(who) if who != "" else ""
+	return Cast.picked(who) if who != "" else ""
 
 
 ## The figure somebody would like, if nobody else is it, or else the first free one.

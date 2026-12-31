@@ -71,6 +71,7 @@ func host_tick(delta: float) -> void:
 func deal(r: int, fails: int) -> void:
 	busy = 0.0
 	_queued = []
+	_line.clear()
 	level.set_state(id, {"round": r, "s": (rounds[r] as Puffs).begin_at(fails), "m": -1, "n": 0})
 
 

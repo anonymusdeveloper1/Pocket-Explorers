@@ -538,7 +538,6 @@ func _draw() -> void:
 	_bubble_at = Rect2()
 	if not is_instance_valid(level) or level.done or level.cam == null:
 		return
-	var f := level.friend()
 	var danger := _show_hearts()
 	if danger and _note.seen() < 0.1:
 		_hearts(Vector2(size.x * 0.5, 44), level.hearts[level.active], 44.0)
@@ -547,26 +546,35 @@ func _draw() -> void:
 	var talks := _bubble_left > 0.0 and _menu == null and not _book_open and not _something_large()
 	if not talks:
 		_bubble_pos = Vector2.INF
-	var at := f.get_global_transform_interpolated().origin + Vector3(0, 2.15, 0)
-	var col := Props.who_color(f.who)
-	var e := _edge(at)
-	var p: Vector2 = e[1]
-	if e[0]:
-		var name_t := Cast.name_of(f.who)
-		var w := UI.title_font().get_string_size(name_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var r := Rect2(p - Vector2(w * 0.5 + 12, 28), Vector2(w + 24, 28))
-		if _bubble_left <= 0.0 or _book_open or _something_large(): # the bubble shows who it is
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -3), p + Vector2(7, -3), p + Vector2(0, 7)]), RoundKey.LINE)
-			KitBox.stamp(get_canvas_item(), "chip_navy", r)
-			UI.write(self, name_t, Rect2(r.position, r.size - Vector2(0, 2)), 16, col.lightened(0.45), Color(0, 0, 0, 0.4))
-		if danger:
-			_hearts(r.position + Vector2(r.size.x * 0.5, -12 if _bubble_left <= 0.0 else 14), level.hearts[f.who], 21.0)
-		if talks:
-			_talk(p + Vector2(0, -16 if not danger else -30), col, f.who)
-	else:
-		_pointer(p, e[2], col, f.who + "_face")
-		if talks:
-			_talk(p + Vector2(0, -44), col, f.who)
+	var p := Vector2.INF ## of the last one
+	var edge: Array[Vector2] = [] ## where heads are already
+	for them: String in level.others(level.active):
+		var f: Player = level.players[them]
+		var speaks: bool = level.crew().size() == 2 or them == _voice
+		var at := f.get_global_transform_interpolated().origin + Vector3(0, 2.15, 0)
+		var col := Props.who_color(f.who)
+		var e := _edge(at)
+		p = e[1]
+		if e[0]:
+			var name_t := Cast.name_of(f.who)
+			var w := UI.title_font().get_string_size(name_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var r := Rect2(p - Vector2(w * 0.5 + 12, 28), Vector2(w + 24, 28))
+			if _bubble_left <= 0.0 or not speaks or _book_open or _something_large(): # the bubble shows who it is
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -3), p + Vector2(7, -3), p + Vector2(0, 7)]), RoundKey.LINE)
+				KitBox.stamp(get_canvas_item(), "chip_navy", r)
+				UI.write(self, name_t, Rect2(r.position, r.size - Vector2(0, 2)), 16, col.lightened(0.45), Color(0, 0, 0, 0.4))
+			if danger:
+				_hearts(r.position + Vector2(r.size.x * 0.5, -12 if _bubble_left <= 0.0 else 14), level.hearts[f.who], 21.0)
+			if talks and speaks:
+				_talk(p + Vector2(0, -16 if not danger else -30), col, f.who)
+		else:
+			for q in edge:
+				if p.distance_to(q) < 78.0:
+					p.y = q.y + (78.0 if q.y < size.y * 0.5 else -78.0)
+			edge.append(p)
+			_pointer(p, e[2], col, f.who + "_face")
+			if talks and speaks:
+				_talk(p + Vector2(0, -44), col, f.who)
 	if guide.left > 0.3 and guide.first() != Vector3.INF:
 		var g := _edge(guide.first() + Vector3(0, 0.8, 0), 60.0)
 		var q: Vector2 = g[1]

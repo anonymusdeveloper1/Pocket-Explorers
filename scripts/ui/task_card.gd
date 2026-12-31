@@ -142,7 +142,7 @@ func _stages(a: float) -> void:
 		return
 	var fight: bool = level.stage == 2 and (level.fighting() or level.puzzle_done(2) or level is Cliff and (level as Cliff).section() == null)
 	var now := 3 if fight else level.stage
-	for i in 4:
+	for i in 4 if level.has_boss() else 3:
 		var r := Rect2(LEFT + i * 37.0, HIGH - 11.0, 33, 29)
 		var done: bool = i < now or level.done or i == 3 and fight and level.solved(2)
 		KitBox.stamp(get_canvas_item(), "chip_green" if done else ("chip_gold" if i == now else "chip_grey"), r, Color(1, 1, 1, a))

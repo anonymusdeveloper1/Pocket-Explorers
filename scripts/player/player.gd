@@ -537,18 +537,19 @@ func _animate_climb(delta: float) -> void:
 func _make_room(delta: float) -> void:
 	if level == null or platform_id != "" or holding != "":
 		return
-	var f: Player = level.players.get(level.other(who))
-	if f == null or f.mount or f.platform_id != "":
-		return
-	var d := global_position - f.global_position
-	if absf(d.y) > 1.3:
-		return
-	var gap := Vector2(d.x, d.z)
-	if gap.length() < ROOM:
-		var away := gap.normalized() if gap.length() > 0.02 else Vector2(1.0 if who == "orange" else -1.0, 0)
-		var push := away * (ROOM - gap.length()) * 22.0 * delta * 6.0
-		velocity.x += push.x
-		velocity.z += push.y
+	for w: String in level.others(who):
+		var f: Player = level.players.get(w)
+		if f == null or f.mount or f.platform_id != "":
+			continue
+		var d := global_position - f.global_position
+		if absf(d.y) > 1.3:
+			continue
+		var gap := Vector2(d.x, d.z)
+		if gap.length() < ROOM:
+			var away := gap.normalized() if gap.length() > 0.02 else Vector2(1.0 if level.crew().find(who) < level.crew().find(w) else -1.0, 0)
+			var push := away * (ROOM - gap.length()) * 22.0 * delta * 6.0
+			velocity.x += push.x
+			velocity.z += push.y
 
 
 func _simulate(delta: float) -> void:

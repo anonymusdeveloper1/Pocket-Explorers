@@ -72,12 +72,12 @@ func _files(t: String, where: String) -> void:
 		return
 	_known[t] = true
 	for n: String in t.split("/", false):
-		if not n.begins_with("#") and n != "both_face" and not Icons.has(n):
+		if not n.begins_with("#") and not n in ["both_face", "four_face"] and not Icons.has(n):
 			fail("no picture '%s' for: %s" % [n, where])
 
 
 static func make(world: String) -> Level:
-	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}[world].new()
+	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins}[world].new()
 
 
 static func _worlds() -> Dictionary:
@@ -130,6 +130,22 @@ func _strings() -> void:
 
 static func _world_by(script: String) -> String:
 	return {"elder_tree": "tree", "storm_eagle": "cliff"}.get(script, script)
+
+
+## The challenge for four: as each of them.
+func _four(seen: Dictionary) -> void:
+	var lv := Ruins.new()
+	lv.world_seed = 7
+	lv.offline = true
+	add_child(lv)
+	await get_tree().create_timer(0.3).timeout
+	for stage in 3:
+		lv.stage = stage
+		for who: String in lv.crew():
+			for t: String in [lv.objective(who), lv.tip(who), lv.hint(who)]:
+				_shown(t, "ruins", seen, "stage %d, %s" % [stage + 1, who])
+	remove_child(lv)
+	lv.queue_free()
 
 
 ## The texts between quotation marks in a line of code, without comments.
@@ -198,6 +214,7 @@ func _levels() -> void:
 		remove_child(lv)
 		lv.queue_free()
 		await get_tree().process_frame
+	await _four(seen)
 	await _lessons(seen)
 	print("  %d different sentences in the 13 worlds and the tutorial" % seen.size())
 

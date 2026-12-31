@@ -9,11 +9,11 @@ extends Node
 ## more (boxes that are added).
 
 const SIZE := 640
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins"]
 const GROUPS := ["tools", "faces", "bosses", "golden"]
 const WATER := [Color(0.10, 0.52, 0.86), Color(0.22, 0.66, 0.94), Color(0.62, 0.90, 1.0)]
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins}
 var _studio: SubViewport
 var _table: Node3D ## what is photographed lies here and is turned, so the light always falls the same way
 var _cam: Camera3D
@@ -708,6 +708,25 @@ func _rings(r: Machines2.FlowerRings) -> Array:
 				if (g.position + q[0]).z > -4.5 and not g.get_parent() in r._beads:
 					b.append([at + g.position + q[0], q[1], q[2]] + q.slice(3))
 	return all + [Vox.node(b, 0.03)]
+
+
+func _ruins(lv: Ruins) -> Dictionary:
+	var m: TeamMachines.StoneFloor = lv.parts.roll
+	var cell: float = lv.parts.lamps.cell
+	m.begin([m.rounds[2]]) # with gems
+	m._load_round(true)
+	var lit := TeamMachines.LampFloor.lamp()
+	lit.material_override = Vox.glow(TeamMachines.LampFloor.LIT, 2.1)
+	var out := {
+		"roll_stone": [[m._balls[0]], {"yaw": 28, "pitch": 24}],
+		"roll_gem": [[m._gems[0]], {"yaw": 28, "pitch": 14}],
+		"roll_goal": [[Vox.node(TeamMachines.StoneFloor.goal(Vector3.ZERO), 0.02)], {"yaw": 24, "pitch": 40}],
+		"roll_rock": [[Vox.node(TeamMachines.StoneFloor.rock(Vector3.ZERO), 0.03)], {"yaw": 24, "pitch": 26}],
+		"lamp_tile": [[Vox.node(TeamMachines.LampFloor.tile("cobalt", Vector3.ZERO, cell), 0.02), lit], {"yaw": 24, "pitch": 40}],
+	}
+	for who: String in TeamLogic.FOUR:
+		out["mark_" + who] = [[Vox.node(TeamMachines.LampFloor.tile(who, Vector3.ZERO, cell), 0.02)], {"yaw": 0, "pitch": 56}]
+	return out
 
 
 func _mine(lv: Mine) -> Dictionary:

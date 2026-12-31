@@ -484,7 +484,7 @@ func _idea(who: String) -> Array[Mark]:
 	var by := m.logic().who(mv)
 	if i < 0 and m.logic().who(way[0]) == "": # a start button is always yours
 		by = ""
-	if _made([m.id, m.state.round] + s, mv, by != level.other(who)):
+	if _made([m.id, m.state.round] + s, mv, by == "" or by == who):
 		return marks
 	var out: Array[Mark] = []
 	if m is Machines.Canal:
@@ -504,7 +504,7 @@ func _idea(who: String) -> Array[Mark]:
 		var k := _knob(m, mv)
 		if k:
 			out.append(_part(k, Props.who_color(by if by != "" else who)))
-	if by == level.other(who): # it is the friend's turn: the friend, and what they need
+	if by != "" and by != who: # it is the friend's turn: the friend, and what they need
 		out.append(_explorer(by))
 	return out
 

@@ -395,6 +395,22 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
   stones with its sign rise. Coral hops up on them and pulls the sun disc on his chest with her hook, as long as the light
   stays. After each round he stands higher. In the last one he covers the disc and only shows it when he strikes.
 
+## The challenge for four: Rainbow Ruins (10 to 15 minutes)
+![Rainbow Ruins: everybody pushes the stone in one direction](images/ruins.jpg)
+
+Only in the test version. Here Rusty, Coral, Cobalt and Violet are all on the way together, and **you are the one you picked in the
+camp**. Whoever has no player is played by the AI, so you can play it alone, or with one friend and two AIs. Each of the four can do
+one thing that the others can't, and no puzzle can be solved without one of them.
+
+- **The floor of lamps.** Light them all. Step only on tiles in your own colour. The sign on a tile shows which lamps it switches:
+  Rusty three in a row, Coral three in a column, Cobalt a whole cross, and little Violet only one. Three floors, the last with 16 lamps.
+- **The rolling stone.** It rolls until something stops it, and it has to stop on the green field. Rusty can push it only to the right,
+  Coral to the left, Cobalt away from you, Violet toward you. Later it has to pick up golden gems on its way.
+- **Two stones.** Both roll at every push, and they stop each other.
+- **The last gate** has four handles, one for each. With every stage a band of the rainbow behind it comes back.
+
+There is no boss yet.
+
 ## Playing with the AI
 
 - **It knows what to do and does its own part by itself**: the buttons, tiles and tool moves in its colour. You

@@ -196,6 +196,7 @@ the player waiting for each other because each had a different solution in mind.
 
 | What | Note |
 |---|---|
+| **Rainbow Ruins, for four** (only on its branch) | Three stages, no boss. Only bots and AIs have finished it. At most two people can play it so far, the AI plays the rest. If it is fun, and if three AIs leave you enough to think about, only playing can show |
 | **Never run on an iPhone** | Needs a Mac with Xcode and an Apple Team ID |
 | **Never measured on a phone** | How smooth it runs there since 0.7. If a phone is too slow, the game draws the world coarser by itself. That worked on the slow virtual phone |
 | **Nobody new has tried it** | Whether somebody who has never seen the game, or a child who can't read, understands the tutorial, the menus and the hints, only they can show |

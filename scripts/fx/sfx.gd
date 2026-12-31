@@ -7,7 +7,7 @@ const WORLDS := { # ambience, music, room size, echo
 	"camp": ["amb_camp", "camp", 0.30, 0.05], "tutorial": ["amb_creek", "camp", 0.32, 0.05], "creek": ["amb_creek", "calm", 0.35, 0.06],
 	"switchworks": ["amb_workshop", "camp", 0.55, 0.14], "lighthouse": ["amb_coast", "calm", 0.35, 0.05],
 	"floodworks": ["amb_flood", "calm", 0.60, 0.14], "skyrail": ["amb_sky", "calm", 0.40, 0.06],
-	"grove": ["amb_grove", "deep", 0.55, 0.12], "mine": ["amb_mine", "deep", 0.85, 0.24],
+	"grove": ["amb_grove", "deep", 0.55, 0.12], "ruins": ["amb_creek", "calm", 0.40, 0.08], "mine": ["amb_mine", "deep", 0.85, 0.24],
 	"observatory": ["amb_night", "deep", 0.60, 0.12],
 	"cliff": ["amb_sky", "climb", 0.45, 0.08], "falls": ["amb_ice", "climb", 0.60, 0.13],
 	"clockwork": ["amb_clock", "climb", 0.70, 0.18], "tree": ["amb_camp", "climb", 0.40, 0.07],

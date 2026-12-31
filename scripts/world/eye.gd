@@ -108,8 +108,9 @@ func snap() -> void:
 ## [what, where it looks, from there to the camera, field of view, seconds it follows behind]
 func _wish(p: Player, x: Vector3) -> Array:
 	var here := Vector3(x.x, _ground + HEAD, x.z)
-	if level.done: # both explorers, with room for the results
-		var mid := (level.friend().global_position - x) * 0.5 + Vector3(-1.2, 0, 0.9)
+	if level.done: # all explorers, with room for the results
+		var all: Array = level.players.values()
+		var mid: Vector3 = all.reduce(func(sum, q): return sum + (x if q == p else q.global_position), Vector3.ZERO) / all.size() - x + (Vector3(-1.2, 0, 0.9) if all.size() == 2 else Vector3(-3.1, 0, 1.6))
 		return ["end", here + mid + Vector3(0, level._lift(p.global_position), 0), _turn(level.camera_back(p.global_position), _finger.x - SIDE, 0.0), 45.0, 0.55]
 	if p.aim_on:
 		return _aim(p, x)

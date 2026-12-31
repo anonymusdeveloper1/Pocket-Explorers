@@ -46,6 +46,7 @@ what is untested.
 | make the game bigger: online, more than two players | `docs/4-EXPANSION-PLAN.md` |
 | add a challenge | `scripts/world/trail.gd`, then `scripts/world/grove.gd` as an example |
 | change free climbing, aiming or fights | `scripts/world/cliff.gd`, `scripts/puzzle/free_wall.gd`, `scripts/logic/cling.gd`, `scripts/world/creature.gd` |
+| add a puzzle or a challenge for four | `scripts/world/team.gd`, `scripts/world/ruins.gd`, `scripts/logic/team.gd`, `scripts/puzzle/team_machines.gd`, `scripts/world/team_mate.gd` |
 | add a climbing challenge or a tool | `scripts/world/ascent.gd`, `scripts/world/cliff.gd`, `scripts/puzzle/crag.gd`, `scripts/player/gear.gd` |
 | add a puzzle type | `scripts/logic/logic.gd`, `scripts/puzzle/machine.gd`, `scripts/puzzle/machines2.gd` |
 | change the AI companion | `scripts/world/companion.gd` |
@@ -79,6 +80,8 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 
 ## Traps
 
+- **Not everything has two explorers.** In a challenge for four (`Team`) there are four parts, named like the figures, and `level.ai` is empty.
+  Use `crew()`, `others(who)`, `part_of(peer)` and `robots()` and never the pair "orange" and "coral" in code that all worlds share.
 - **Seeds go stale.** After changing how a `Logic` class makes its layout, build its part of the bank again.
 - **Climbing rules exist twice**, in `tools/make_walls.js` and in `scripts/logic`. Change both, then run
   `tools/solve_test.gd`.

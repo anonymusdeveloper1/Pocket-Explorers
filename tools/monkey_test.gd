@@ -21,7 +21,7 @@ func _ready() -> void:
 	var sd := int(a[1]) if a.size() > 1 and a[1].is_valid_int() else 3
 	var secs := float(a[a.find("--seconds") + 1]) if a.has("--seconds") else 90.0
 	dice.seed = sd * 77 + 5
-	lv = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant}[w].new()
+	lv = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins}[w].new()
 	lv.world_seed = sd
 	lv.offline = true
 	add_child(lv)

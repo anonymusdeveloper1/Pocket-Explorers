@@ -17,6 +17,29 @@ class_name Phrases
 const GOLD := {"creek": "gold_weight", "switchworks": "gold_switch", "lighthouse": "gold_lamp", "floodworks": "gold_wheel", "skyrail": "bell", "grove": "gold_cap", "mine": "helmet_lamp", "observatory": "moon", "cliff": "gold_crown", "falls": "bell_falls", "clockwork": "gold_key", "tree": "king_crown", "giant": "sun_disc"}
 
 const RULES := [
+	# --- For four ------------------------------------------------------------------------------------
+	["Go through the gate, all four", "four > gate_open", "gate"],
+	["Everybody holds the handle in their colour", "four handle/hold > gate_open", "h1 h2 h3 h4"],
+	["Everybody takes the handle in their colour!", "four handle/hold > gate_open", "h1 h2 h3 h4"],
+	["We three do our part. You do yours!", "robot/#3 + me", ""],
+	["I do my part. You do yours!", "robot + me", ""],
+	["The stone can't roll that way", "roll_stone/no", ""],
+	["ruins|light every lamp*", "four/step_on > lamp_tile/yes", "idea"],
+	["ruins|the sign on a tile shows which*", "mark_orange/look > lamp_tile", ""],
+	["ruins|orange three in a row*", "orange mark_orange + coral mark_coral", ""],
+	["ruins|cobalt a whole cross*", "cobalt mark_cobalt + violet mark_violet", ""],
+	["ruins|violet switches only one lamp*", "cobalt mark_cobalt > violet mark_violet", "idea", "Do the big ones first. Violet puts right what is left."],
+	["ruins|roll the stone onto the green field*", "roll_stone/run > roll_goal", "idea"],
+	["ruins|it rolls on until*", "roll_stone/run > roll_rock", ""],
+	["ruins|each of you can push it*", "four/push > roll_stone", ""],
+	["ruins|pick up the golden gems*", "roll_stone > roll_gem/grab", ""],
+	["ruins|think backwards*", "roll_goal > roll_stone/question", "idea"],
+	["ruins|bring both stones onto*", "roll_stone roll_stone > roll_goal", "idea"],
+	["ruins|now both stones roll*", "me/push > roll_stone/run roll_stone/run", ""],
+	["ruins|each has to stop on*", "roll_goal/yes roll_goal/yes", ""],
+	["ruins|they stop each other*", "roll_stone > roll_stone/no", ""],
+	["ruins|one stone can stop the other*", "roll_stone > roll_stone/no", "idea"],
+
 	# --- Gates, helping, beginning and end -------------------------------------------------------
 	["Go through the gate together", "both > gate_open", "gate"],
 	["Go through the door together", "both > gate_open", "gate"],
@@ -1115,20 +1138,24 @@ static func numbers(text: String) -> PackedStringArray:
 
 ## Puts names, numbers and tools into one picture name.
 static func fill(t: String, text: String, level: Level, who: String) -> String:
-	var mate := "coral" if who == "orange" else "orange"
+	var mate: String = level.other(who) if level is Team else "coral" if who == "orange" else "orange"
 	if not "{" in t:
 		return _head(t, who, mate)
 	var n := numbers(text)
 	var world := How.world_of(level)
 	var tools: Dictionary = (level as Ascent).tools if level is Ascent else {"orange": "hammer", "coral": "bow"}
 	var named := "coral" if "coral" in text.to_lower() else ("orange" if "orange" in text.to_lower() else mate)
+	if level is Team:
+		for w: String in level.crew():
+			if w in text.to_lower():
+				named = w
 	var by := {
 		"{who}": named, "{n}": n[0] if n.size() > 0 else "", "{n2}": n[1] if n.size() > 1 else "", "{?}": "?",
-		"{tool}": tools[who], "{tool2}": tools[mate], "{mine}": who, "{yours}": mate,
+		"{tool}": tools.get(who, "hammer"), "{tool2}": tools.get(mate, "hammer"), "{mine}": who, "{yours}": mate,
 		"{boss}": "boss_" + world, "{whole}": "whole_" + world, "{gold}": GOLD.get(world, "star"),
 		"{sign}": "sign_" + who, "{sign2}": "sign_" + mate, "{way}": _way(text), "{way2}": _way(text, 1), "{colour}": _colour(text), "{next}": "lever_" + _colour(text) if _colour(text) != "golden" else "gold_switch",
 		"{weight}": "weight_" + ((level as Creek).shape_latch if level is Creek else "cube"), "{plate}": "plate_" + ((level as Creek).shape_latch if level is Creek else "cube"),
-		"{crate}": _crate(text), "{lamp}": text.get_slice("lamp ", 1).left(1).to_upper(), "{mark}": "target" if tools[who] == "bow" else "bolt", "{push}": "pull" if who == "orange" else "push",
+		"{crate}": _crate(text), "{lamp}": text.get_slice("lamp ", 1).left(1).to_upper(), "{mark}": "target" if tools.get(who, "") == "bow" else "bolt", "{push}": "pull" if who == "orange" else "push",
 		"{ride}": "raft" if level is Creek else "cart_" + who, "{a}": text.replace("to ", "").left(1).to_upper(), "{b}": text.right(1).to_upper(),
 		"{ax1}": "swap" if text.find("east") >= 0 and (text.find("north") < 0 or text.find("east") < text.find("north")) else "up",
 		"{ax2}": "up" if text.find("east") < text.find("north") else "swap",
@@ -1140,7 +1167,7 @@ static func fill(t: String, text: String, level: Level, who: String) -> String:
 
 static func _head(t: String, who: String, mate: String) -> String:
 	var a := t.split("/")
-	a[0] = {"me": who + "_face", "mate": mate + "_face", "orange": "orange_face", "coral": "coral_face", "both": "both_face"}.get(a[0], a[0])
+	a[0] = {"me": who + "_face", "mate": mate + "_face", "orange": "orange_face", "coral": "coral_face", "cobalt": "cobalt_face", "violet": "violet_face", "both": "both_face", "four": "four_face"}.get(a[0], a[0])
 	return "/".join(a)
 
 
@@ -1175,7 +1202,7 @@ static func thing(pics: Array) -> String:
 	var other := ""
 	for t: String in pics:
 		var n := t.get_slice("/", 0)
-		if n in [">", "+"] or n.begins_with("#") or n == "both_face":
+		if n in [">", "+"] or n.begins_with("#") or n in ["both_face", "four_face"]:
 			continue
 		if ResourceLoader.exists("res://assets/ui/things/%s.webp" % n) and not n.ends_with("_face"):
 			return n

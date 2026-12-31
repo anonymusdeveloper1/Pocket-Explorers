@@ -3,7 +3,7 @@ extends Node
 ## the right thing: whoever does only what lights up solves the puzzle.
 ## godot --headless --path . res://tools/guide_test.tscn [-- world ...]
 
-const MACHINES := {"switchworks": [1, 2], "lighthouse": [0, 1, 2], "floodworks": [0], "skyrail": [0, 1, 2], "grove": [0, 2], "mine": [0, 1, 2], "observatory": [0, 1, 2], "cliff": [1], "falls": [1], "clockwork": [1], "tree": [1], "giant": [1]}
+const MACHINES := {"switchworks": [1, 2], "lighthouse": [0, 1, 2], "floodworks": [0], "skyrail": [0, 1, 2], "grove": [0, 2], "mine": [0, 1, 2], "observatory": [0, 1, 2], "cliff": [1], "falls": [1], "clockwork": [1], "tree": [1], "giant": [1], "ruins": [0, 1, 2]}
 var lv: Level
 var hud: Hud
 var layer: CanvasLayer
@@ -15,7 +15,7 @@ func _ready() -> void:
 	Settings.keep = false
 	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
 	var only := OS.get_cmdline_user_args()
-	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant"]:
+	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins"]:
 		if not only.is_empty() and not w in only:
 			continue
 		await _begin(w)
@@ -71,7 +71,7 @@ func _at(s: int) -> void:
 	if lv is Ascent:
 		for who: String in ["orange", "coral"]:
 			lv.set_state("tool_" + who, {"taken": true})
-	for who: String in ["orange", "coral"]:
+	for who: String in lv.crew():
 		lv.players[who].teleport(lv.spawn(s, who))
 	await wait(0.15)
 
@@ -88,7 +88,7 @@ func _ask(who: String) -> Array[Guide.Mark]:
 
 
 func _all_stages(w: String) -> void:
-	for s in 4:
+	for s in 4 if lv.has_boss() else 3:
 		if s < 3:
 			await _at(s)
 		else:
@@ -99,7 +99,7 @@ func _all_stages(w: String) -> void:
 				lv.players.orange.teleport(den.start_at[0])
 				lv.players.coral.teleport(den.start_at[1])
 			await wait(4.0) # until the fight has begun
-		for who: String in ["orange", "coral"]:
+		for who: String in lv.crew():
 			var m := await _ask(who)
 			var at := hud.guide.first()
 			seen += m.size()
@@ -126,7 +126,7 @@ func _follow(w: String, s: int) -> void:
 	var quiet := 0
 	while not m.solved() and n < 260 and quiet < 40:
 		var done := false
-		for who: String in ["orange", "coral"]:
+		for who: String in lv.crew():
 			if m.busy > 0.0 or m.state.get("won", 0) > m.state.round:
 				break
 			for q in await _ask(who):

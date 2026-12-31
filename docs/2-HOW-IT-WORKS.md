@@ -224,6 +224,25 @@ The bank file is put together from the printed `BANK` lines of the tool. If you 
 order of random numbers in `_make`, the old seeds are no longer valid: build that part of the bank again.
 The slabs are stored as whole layouts, because `tools/make_slabs.js` searches them with Node.
 
+## Challenges for four (branch `exp/four-explorers`)
+
+`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it.
+
+- **A part is a figure.** In the challenges for two there are the parts "orange" and "coral", and `Cast` says which figure plays them.
+  In a `Team` the four parts are the four figures themselves (`Cast.team`), each with its own colour (`Props.who_color`). `crew()` lists
+  who is there, `people()` who of them is played by a person, `robots()` the others. `part_of(peer)` says whom a phone plays.
+- **The AIs** are up to three `TeamMate`, a `Companion` that follows the people and not the other AIs. `ai` and `companion` of the level
+  stay empty. Together they make at most `MOST` (3) moves while a person has something to do, then they wait. Only the first one talks.
+- **A friend who comes or goes**: `set_ai("")` gives the friend their explorer, `set_ai(figure)` puts an AI in the place of one who is lost.
+  A game for four is not kept yet when the app is closed (`_keep_game`).
+- **The puzzles** are in `scripts/logic/team.gd` with their layouts in `SEEDS`, made by `tools/make_team.gd`, 303 in all. For each one it is
+  proven that all four are needed (`needs_all`), and for the stones that no wrong push leads to where there is no way on (`grade`).
+  How they look is in `scripts/puzzle/team_machines.gd`.
+- **More than two phones** don't work yet: the room has two places. That is the next step.
+
+`tools/team_test.tscn` checks all layouts, and that the AIs wait. `tools/team_lost_test.sh` lets a friend come, get lost and come back.
+`tools/ai_test.sh ruins:orange:7` with `ARGS="--figures violet,coral"` plays it through as Violet, `tools/playtest.sh ruins:9` with two people.
+
 ## The climbing challenges
 
 Eagle Cliff, Frozen Falls, Clockwork Tower, Elder Tree and Sleeping Giant extend `Ascent`
@@ -576,6 +595,7 @@ player and only its own colour.
 - `Level.set_ai` swaps the companion and a real friend during a game.
 
 It never makes a move that belongs to the player, so no puzzle solves itself. There is no one-player mode.
+In a challenge for four there are up to three of them, see above.
 
 ## Characters
 
