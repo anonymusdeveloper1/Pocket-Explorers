@@ -1736,8 +1736,12 @@ func _sync_part(id: String, patch: Dictionary) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _loaded() -> void:
-	if not is_host():
-		return
+	if is_host():
+		_came_in(multiplayer.get_remote_sender_id())
+
+
+## Host: this phone has built the level too.
+func _came_in(peer: int) -> void:
 	_rides_back() # the friend begins on the bank
 	var spots := {}
 	for who: String in players:
@@ -1751,7 +1755,7 @@ func _loaded() -> void:
 			_keep.rpc(who, true)
 			_keep_dir.rpc(who, players[who].tool_dir)
 	if done: # all is won already, so the friend sees the result as well
-		_finish.rpc_id(multiplayer.get_remote_sender_id(), clock)
+		_finish.rpc_id(peer, clock)
 
 
 func _all_states() -> Dictionary:
@@ -2059,7 +2063,7 @@ var _early := 0 ## how often in a row the host's time was before mine
 ## counts at once, and an earlier one only when it comes again and again.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _time_is(t: float) -> void:
-	Net.hear_friend()
+	Net.hear_friend(1)
 	_early = _early + 1 if t < clock - 0.15 else 0
 	if t > clock or _early > 2:
 		clock = t
@@ -2069,7 +2073,8 @@ func _time_is(t: float) -> void:
 ## The guest is in the level, also while it hangs on a wall and sends no steps.
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _still_here() -> void:
-	Net.hear_friend()
+	if is_inside_tree(): # else it still comes from the game before this one
+		Net.hear_friend(multiplayer.get_remote_sender_id())
 
 
 ## The climbing view looks straight at the wall and keeps both explorers in it.

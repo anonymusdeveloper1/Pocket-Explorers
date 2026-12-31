@@ -11,6 +11,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Settings.keep = false
 	Settings.finished = []
+	Settings.figure = ""
 	Net.game_port = 47951
 	Net.probe_port = 47952
 	get_window().size = Vector2i(1280, 720) # without a window it would be a square

@@ -5,9 +5,9 @@ extends Control
 ## the big one, or tap its arrows or the row of 1, 2, 3 and crown, to look around inside.
 ## Small pictures say how long it takes and what it is about; finished ones have a green tick.
 ##
-## With a friend both see the same book. The owner of the room picks, and the friend sees every picture that is opened
-## and the owner's finger as a hand. The friend can look around too, and wish for one: then it hangs in a bubble at
-## the side on both phones. Behind the heads stands who has won what.
+## With friends all see the same book. The owner of the room picks, and the friends see every picture that is opened
+## and the owner's finger as a hand. A friend can look around too, and wish for one: then it hangs in a bubble at
+## the side on all phones. Behind the heads stands who has won what.
 
 signal chosen(id: String)
 signal turned(id: String, picture: int) ## the owner looks at this
@@ -41,10 +41,11 @@ var _from := Vector2.INF
 var _paths := {}
 var role := "" ## "": nobody else is here. "owner" picks, "friend" watches and wishes
 var me := "orange"
-var mate := "coral"
+var mates: Array = [] ## the friends: one, or up to three
+var lead := "coral" ## the one who picks, for a friend
 var own := false ## the friend looks around on its own
 var _mine: BookSide
-var _theirs: BookSide
+var _theirs: Array[BookSide] = []
 var _follow: KitButton
 var _hand: Control ## the owner's finger, on the friend's phone
 var _hand_at := ["big", Vector2.ZERO] ## where it is: on the big picture or in the row
@@ -59,12 +60,13 @@ var _back_in := 0.0 ## after a wish the friend follows the owner again by itself
 var _ahead := "" ## the picture that is being loaded for the next view
 
 
-func _init(list: Array, first := 0, role_ := "", me_ := "orange") -> void:
+func _init(list: Array, first := 0, role_ := "", me_ := "orange", mates_ := []) -> void:
 	worlds = list
 	pick = first
 	role = role_
 	me = me_ if me_ != "" else "orange"
-	mate = "coral" if me == "orange" else "orange"
+	mates = mates_
+	lead = mates[0] if mates.size() == 1 else Net.character_of(1)
 
 
 ## Three stages, and the boss where there is one.
@@ -277,8 +279,10 @@ func _layout() -> void:
 		var m := UI.safe_margins(get_viewport())
 		var gap := (r.position.x - EDGE.x - BookSide.WIDE) * 0.5
 		_mine.position = Vector2(maxf(gap, m.x + 2.0) if size.x > 1400.0 else gap, maxf(r.position.y + 78.0, 112.0))
-		_theirs.position = Vector2(minf(size.x - gap, size.x - m.z - 2.0) - BookSide.WIDE if size.x > 1400.0 else size.x - gap - BookSide.WIDE, _mine.position.y)
-		_follow.position = _theirs.position + Vector2((BookSide.WIDE - _follow.custom_minimum_size.x) * 0.5, 186)
+		var there := Vector2(minf(size.x - gap, size.x - m.z - 2.0) - BookSide.WIDE if size.x > 1400.0 else size.x - gap - BookSide.WIDE, _mine.position.y)
+		for i in _theirs.size():
+			_theirs[i].position = there + Vector2(0, i * (BookSide.LOW + 6.0))
+		_follow.position = (there + Vector2(0, 186) if _theirs.size() == 1 else _mine.position + Vector2(0, 322)) + Vector2((BookSide.WIDE - _follow.custom_minimum_size.x) * 0.5, 0)
 	if _tip:
 		_tip.position = Vector2((size.x - _tip.size.x) * 0.5, r.position.y + 86.0)
 	_strip.position = Vector2(0, r.end.y + EDGE.w + 8)
@@ -345,8 +349,20 @@ func _show(_slide: bool) -> void:
 		for c in h.get_children():
 			c.queue_free()
 	_facts.add_child(UI.chip(str(w.time).trim_suffix(" min"), "navy", "clock", 20))
-	if role != "":
-		for who: String in [me, mate]:
+	if mates.size() > 1: # the heads of those who have won it
+		var won := ([me] + mates).filter(func(who): return w.id in Net.done_by(who))
+		if won:
+			var c := Control.new()
+			c.custom_minimum_size = Vector2(42 + won.size() * 30, 41)
+			c.mouse_filter = MOUSE_FILTER_IGNORE
+			c.draw.connect(func():
+				KitBox.stamp(c.get_canvas_item(), "chip_green", Rect2(Vector2.ZERO, c.custom_minimum_size))
+				for k in won.size():
+					Icons.draw(c, won[k] + "_head", Vector2(23 + k * 30, 19), 34)
+				Icons.draw(c, "check", Vector2(c.custom_minimum_size.x - 21, 19), 28))
+			_facts.add_child(c)
+	elif role != "":
+		for who: String in [me] + mates:
 			_facts.add_child(_has_won(who, w.id in Net.done_by(who)))
 	elif w.id in Settings.finished:
 		_facts.add_child(UI.chip("", "green", "check", 20))
@@ -410,13 +426,14 @@ func _process(delta: float) -> void:
 		look(1)
 
 
-# --- Two at the same book ----------------------------------------------------------------------
+# --- Several at the same book ------------------------------------------------------------------
 
-## You at the left, your friend at the right.
+## You at the left, your friends at the right.
 func _two_sides() -> void:
 	_mine = BookSide.new(me, true, role == "owner")
-	_theirs = BookSide.new(mate, false, role == "friend")
-	for s: BookSide in [_mine, _theirs]:
+	for who: String in mates:
+		_theirs.append(BookSide.new(who, false, role == "friend" and who == lead, mates.size() > 1))
+	for s: BookSide in [_mine] + _theirs:
 		s.of = worlds.size()
 		s.go_there.connect(func(id: String):
 			if role == "friend":
@@ -443,7 +460,7 @@ func _say_tip() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	_tip.add_child(h)
-	for p: String in [mate + "_head", "point"]:
+	for p: String in [lead + "_head", "point"]:
 		h.add_child(Icons.rect(p, 44))
 	h.add_child(UI.label("Your friend picks. Wish for one!", 21, UI.CREAM))
 	h.add_child(Icons.rect("heart", 38))
@@ -482,7 +499,7 @@ func follow() -> void:
 
 func _wish() -> void:
 	var id: String = worlds[pick].id
-	var back: bool = Net.lobby.get("wish", "") == id
+	var back: bool = Net.wish_of(me) == id
 	wished.emit("" if back else id)
 	Sfx.play("grab" if back else "chime")
 	if own and not back and Net.lobby.get("book", false):
@@ -492,7 +509,7 @@ func _wish() -> void:
 func _wish_button() -> void:
 	if role != "friend":
 		return
-	var mine: bool = Net.lobby.get("wish", "") == worlds[pick].id
+	var mine: bool = Net.wish_of(me) == worlds[pick].id
 	_play.text = "MY WISH" if mine else "I WANT THIS"
 	_play.pic = "check" if mine else "heart"
 	if _play.kind != ("green" if mine else "lila"):
@@ -511,17 +528,16 @@ func sync() -> void:
 		choose(_index(page[0]))
 		if view != page[1]:
 			look(int(page[1]) - view)
-	var wish: String = Net.lobby.get("wish", "")
-	var wants := _mine if role == "friend" else _theirs
-	if wants.want(wish, worlds[_index(wish)].name if wish != "" else "") and role == "owner":
-		Sfx.play("chime", 1.15)
-		Settings.buzz(30)
-	for s: BookSide in [_mine, _theirs]:
+	for s: BookSide in [_mine] + _theirs:
+		var wish := Net.wish_of(s.who)
+		if s.want(wish, worlds[_index(wish)].name if wish != "" else "") and role == "owner":
+			Sfx.play("chime", 1.15)
+			Settings.buzz(30)
 		var list := Net.done_by(s.who)
 		s.won = worlds.filter(func(w): return w.id in list).size()
+		s.away = not s.you and not Net.friend_present()
 		s.queue_redraw()
-	_theirs.away = not Net.friend_present()
-	_play.disabled = not worlds[pick].open or role == "owner" and _theirs.away
+	_play.disabled = not worlds[pick].open or role == "owner" and not Net.friend_present()
 	_wish_button()
 	for k in _marks:
 		k.queue_redraw()
@@ -542,11 +558,11 @@ func _has_won(who: String, won: bool) -> Control:
 	return c
 
 
-## On a small picture: who has won it, whether the friend looks at it, and the wish.
+## On a small picture: who has won it, whether a friend looks at it, and a wish.
 func _draw_marks(on: Control, i: int) -> void:
 	var ci := on.get_canvas_item()
 	var id: String = worlds[i].id
-	var won := [me, mate].filter(func(who): return id in Net.done_by(who))
+	var won := ([me] + mates).filter(func(who): return id in Net.done_by(who))
 	if not won.is_empty():
 		var w := 34.0 + won.size() * 27.0
 		var r := Rect2(SMALL.x + 7 - w, -10, w, 36)
@@ -555,17 +571,21 @@ func _draw_marks(on: Control, i: int) -> void:
 			Icons.draw(on, won[k] + "_head", r.position + Vector2(19 + k * 27, 17), 28)
 		Icons.draw(on, "check", Vector2(r.end.x - 17, 7), 24)
 	var x := 12.0
-	if Net.lobby.get("wish", "") == id:
+	if ([me] + mates).any(func(who): return Net.wish_of(who) == id):
 		on.draw_circle(Vector2(x + 2, 10), 20, UI.WOOD_D, true, -1.0, true)
 		on.draw_circle(Vector2(x + 2, 9), 17.5, UI.PAPER, true, -1.0, true)
 		Icons.draw(on, "heart", Vector2(x + 2, 10), 28)
 		x += 40.0
 	var page: Array = Net.lobby.get("page", ["", 0])
-	var sees: String = page[0] if role == "friend" else (Net.lobby.get("eyes", "") if Net.lobby.get("eyes", "") != "" else page[0])
-	if sees == id and Net.friend_present() and Net.lobby.get("book", false):
-		on.draw_circle(Vector2(x + 2, 10), 20, UI.WOOD_D, true, -1.0, true)
-		on.draw_circle(Vector2(x + 2, 9), 17.5, UI.GOLD if role == "friend" else UI.TEAL, true, -1.0, true)
-		Icons.draw(on, mate + "_head", Vector2(x + 2, 8), 31)
+	if not Net.friend_present() or not Net.lobby.get("book", false):
+		return
+	for who: String in [lead] if role == "friend" else mates:
+		var eyes := Net.eyes_of(who) if role == "owner" else ""
+		if (eyes if eyes != "" else page[0]) == id:
+			on.draw_circle(Vector2(x + 2, 10), 20, UI.WOOD_D, true, -1.0, true)
+			on.draw_circle(Vector2(x + 2, 9), 17.5, UI.GOLD if role == "friend" else UI.TEAL, true, -1.0, true)
+			Icons.draw(on, who + "_head", Vector2(x + 2, 8), 31)
+			x += 37.0
 
 
 # --- The owner's finger --------------------------------------------------------------------------
@@ -623,13 +643,13 @@ func _watch(delta: float) -> void:
 
 
 func _draw_hand() -> void:
-	var c := Props.who_color(mate)
+	var c := Props.who_color(lead)
 	if _hand_down:
 		_hand.draw_circle(Vector2.ZERO, 26, Color(c, 0.35), true, -1.0, true)
 		_hand.draw_arc(Vector2.ZERO, 26, 0, TAU, 40, Color(1, 1, 1, 0.9), 3.0, true)
 	var push := Vector2(0, 0) if _hand_down else Vector2(5, 7)
 	Icons.draw(_hand, "point", Vector2(20, 26) + push, 66)
-	Icons.draw(_hand, mate + "_head", Vector2(50, 52) + push, 36)
+	Icons.draw(_hand, lead + "_head", Vector2(50, 52) + push, 36)
 
 
 ## The row above: stage 1, 2, 3 and the crown for the boss.

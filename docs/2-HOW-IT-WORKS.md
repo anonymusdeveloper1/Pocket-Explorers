@@ -43,7 +43,8 @@ Instead the six-digit code contains the last byte of the host's address (`script
 **A slow phone is not a lost phone** (`Net.be_patient`). A phone says nothing while it builds a challenge. So in the
 lobby and while loading, a phone may be silent for 20 seconds before the other one gives it up. Once both have played
 smoothly for 3 seconds, a lost friend is noticed after 3 to 5 seconds, at most 8. A friend whose game was closed and who
-joins again from the same address gets in at once, also while the host still waits for the old line (`Net._is_back`).
+joins again from the same address gets in at once, also while the host still waits for the old line (`Net._is_back`). In the camp, where a
+third one may come too, the host first asks the old line whether it still answers (`Net._drop_dead`), so nobody stands there twice.
 
 ## Playing together
 
@@ -55,14 +56,33 @@ joins again from the same address gets in at once, also while the host still wai
   both phones (`Level._sync_part`), and `apply` turns the state into visuals.
 - **Joining late:** `Level._begin` sends all states, the stage, the clock and safe positions.
 - **Same layout on both phones:** the host sends one seed; everything else follows from it.
-- **Places in the camp:** everybody has one, `Net.part_at(0)` for the host and `(1)` for the friend or the AI. Who comes stands there at once
+- **Places in the camp:** everybody has one, `Net.part_at(0)` for the host and `(1)` for the friend or the AI, for four also 2 and 3. Who comes stands there at once
   (`Net._seat`) and may pick another figure (`Net.pick`, the host decides). Nobody chooses a part: `claims` and `looks` follow from the figures.
 - **Leaving:** whoever leaves on purpose says goodbye first (`Net._farewell`, `Net._goodbye`; the line stays open 0.3 seconds longer
   for it), and the friend reads "Room closed", or the explorer is free again. Without that word the line is only broken, see below.
 
+## A room that grows
+
+A room has two places (`Net.size()`, `lobby.size`). When somebody third comes, a friend (`Net._hello`) or an AI (`Net.add_robot`), it gets
+four, and with two left it has two again: `Net._resize`. Everybody stays who they are. Only in the camp: during a challenge nobody comes in
+who has no explorer there (`Net._most`).
+
+| | Two places | Four places |
+|---|---|---|
+| `claims` | part ("orange", "coral") -> peer | figure -> peer |
+| `looks` | part -> figure | empty, everybody is who they are |
+| `places` | empty | who stands where: peer, or 0 |
+| AIs | one, `Net.AI` | up to three: `AI`, `AI - 1`, `AI - 2` for the places 1 to 3 (`Net.is_ai`) |
+| Somebody is lost in a challenge | `Net.AWAY`, all stands still | an AI steps in at once, nobody waits |
+| Challenges (`main._worlds`) | those without `"four"` | those with `"four": true` |
+
+`Camp.where(i)` says where a place is right now, also while the first two move together and the new ones come out of the ground;
+`Camp.settled` where something will be on the screen when the camera has arrived. The guests talk to each other through the host's phone
+(Godot's `server_relay`), so `.rpc()` from a guest reaches everybody.
+
 ## When one of them is gone
 
-Nobody is ever sent to the menu because a line broke. There is no time limit.
+Nobody is ever sent to the menu because a line broke. There is no time limit. This is for two; for four see "Challenges for four".
 
 | Who is gone | What happens |
 |---|---|
@@ -99,10 +119,12 @@ the AI, nobody asks: these are two games. A phone with 0.9.0 can play together w
 
 | In `Net.lobby` | |
 |---|---|
-| `done` | what each of the two phones has won (`Settings.finished`), sent when joining and whenever something is won. `Net.done_by(who)` |
+| `done` | peer -> what this phone has won (`Settings.finished`), sent when joining and whenever something is won. `Net.done_by(who)` |
 | `book`, `page` | the owner has the book open, and looks at this challenge and this picture of it |
-| `eyes` | what the friend looks at on its own, "" while it follows the owner |
-| `wish` | what the friend would like to play |
+| `eyes` | peer -> what this friend looks at on its own, "" while it follows the owner. `Net.eyes_of(who)` |
+| `wishes` | peer -> what this friend would like to play. `Net.wish_of(who)` |
+
+One friend has a large plate with a bubble at the side, two or three have small ones below each other (`BookSide.small`).
 
 The owner's finger is sent as a place on the big picture or in the row, not on the screen, because every phone is as wide as it is
 and has scrolled the row somewhere else (`Net.show_finger`). Only the host can set `world`; a friend's phone has no PLAY.
@@ -229,19 +251,30 @@ The slabs are stored as whole layouts, because `tools/make_slabs.js` searches th
 `scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it.
 
 - **A part is a figure.** In the challenges for two there are the parts "orange" and "coral", and `Cast` says which figure plays them.
-  In a `Team` the four parts are the four figures themselves (`Cast.team`), each with its own colour (`Props.who_color`). `crew()` lists
-  who is there, `people()` who of them is played by a person, `robots()` the others. `part_of(peer)` says whom a phone plays.
+  In a `Team` the four parts are the four figures themselves (the room for four has no `looks`), each with its own colour (`Props.who_color`). `crew()` lists
+  who is there, `people()` who of them is played by a person, `robots()` the others.
 - **The AIs** are up to three `TeamMate`, a `Companion` that follows the people and not the other AIs. `ai` and `companion` of the level
   stay empty. Together they make at most `MOST` (3) moves while a person has something to do, then they wait. Only the first one talks.
+- **Up to four phones.** It begins when every phone has built the level (`Team._came_in`, `_all_in`).
 - **A friend who comes or goes**: `set_ai("")` gives the friend their explorer, `set_ai(figure)` puts an AI in the place of one who is lost.
-  A game for four is not kept yet when the app is closed (`_keep_game`).
+  The others play on all the time. Who comes back says who they were (`Net._was`) and gets that explorer again.
+- **The phone with the room is lost**: the friends look for it, as for two. One of them can go on with the AI; then it is the host, and
+  the others find it by themselves, because it has the same code.
+- A game for four is not kept yet when the app is closed (`_keep_game`).
 - **The puzzles** are in `scripts/logic/team.gd` with their layouts in `SEEDS`, made by `tools/make_team.gd`, 303 in all. For each one it is
   proven that all four are needed (`needs_all`), and for the stones that no wrong push leads to where there is no way on (`grade`).
   How they look is in `scripts/puzzle/team_machines.gd`.
-- **More than two phones** don't work yet: the room has two places. That is the next step.
 
-`tools/team_test.tscn` checks all layouts, and that the AIs wait. `tools/team_lost_test.sh` lets a friend come, get lost and come back.
-`tools/ai_test.sh ruins:orange:7` with `ARGS="--figures violet,coral"` plays it through as Violet, `tools/playtest.sh ruins:9` with two people.
+| Test | What it proves |
+|---|---|
+| `tools/team_test.tscn` | all layouts can be solved and need all four, and the AIs wait |
+| `PEOPLE=4 tools/playtest.sh ruins:9` | four real game processes join, meet in the camp and finish it. With 2 or 3 the AI plays the rest |
+| `ARGS="--figures violet" tools/ai_test.sh ruins:orange:7` | one person as Violet with three AIs |
+| `tools/team_lost_test.sh` | three phones: one is lost and comes back while the others play on, then the phone with the room is lost |
+| `tools/four_test.tscn` | the camp that grows, with real taps: places, AIs, swapping, which challenges the book shows |
+| `tools/grow_test.tscn` | the same with real friends: one crashes in the camp and is back at once, a third and a fourth come, two are lost |
+
+`tools/four_film.tscn` films how the camp grows. `tools/screens.sh` has the screens for two; with `--world ruins` the game saves those for four.
 
 ## The climbing challenges
 

@@ -1,5 +1,6 @@
 extends Node
-## Host-authoritative two-player LAN room (autoload "Net").
+## Host-authoritative LAN room (autoload "Net"). It begins with two places, and grows to four as soon as somebody third
+## comes in, a friend or an AI. When only two are left it is small again.
 ##
 ## Finding the room: the guest works out the host's address from the code, sends
 ## it a small unicast UDP probe and waits for an answer. Playing: ENet, which is
@@ -10,8 +11,8 @@ signal join_progress(text: String)
 signal join_failed(reason: String)
 signal joined
 signal lobby_changed
-signal friend_connected
-signal friend_lost ## host: the friend's phone is gone. Their place stays free for as long as it takes
+signal friend_connected(who: String) ## host: somebody came in, and plays this explorer
+signal friend_lost(who: String) ## host: the phone of a friend is gone. For two: their place stays free for as long as it takes
 signal heir_found ## host: the friend goes on without this phone and has the game now. It comes again and again
 signal line_lost ## guest: the host's phone is gone. This phone looks for the room by itself until it is back
 signal page_turned ## the owner looks at something else in the book, or the friend does
@@ -21,10 +22,10 @@ signal launch(world: String, seed_value: int)
 
 const PROBE_TIMEOUT := 9.0
 const KNOCK := 7.0 ## seconds for getting in again, once the room has been found
-const VERSION := 16 ## raise when the two phones could no longer play together
+const VERSION := 17 ## raise when the phones could no longer play together
 const AWAY := -1 ## "peer" of a friend who is lost and may come back
 
-const AI := -7 ## "peer" of the companion
+const AI := -7 ## "peer" of the companion. In a room for four there may be three: AI on place 1, AI - 1 on place 2, AI - 2 on place 3
 const PATIENCE := 20000 ## milliseconds a phone may say nothing in the lobby and while it builds a challenge
 const QUICK := 3500 ## and while both play, so a lost friend is noticed soon
 const CALM := 3000 ## both must have played smoothly for so long before the quick limit counts
@@ -38,17 +39,21 @@ var mode := Mode.NONE
 var code := ""
 var in_game := false
 var online := true ## false when this device has no Wi-Fi or hotspot
-## Lobby state, owned by the host and mirrored to the guest.
-## claims: "orange"/"coral" -> peer id. ready: peer id -> bool. done: "host"/"guest" -> the challenges they have won.
-## book: the host has the challenges open, page: [challenge, picture] it looks at. eyes: what the guest looks at on
-## its own, "" while it follows the host. wish: what the guest would like to play. looks: "orange"/"coral" -> the figure
-## that plays this part (Cast). claims and looks follow from who plays as whom, see _seat.
+## Lobby state, owned by the host and mirrored to the guests.
+## size: how many places there are, 2 or 4. claims: explorer -> peer id. ready: peer id -> bool. done: peer id -> the challenges they
+## have won. peers: how many places are taken, also by an AI. ai: the owner plays with nobody but the AI.
+## book: the host has the challenges open, page: [challenge, picture] it looks at. eyes: guest -> what it looks at on
+## its own, "" while it follows the host. wishes: guest -> what it would like to play.
+## For two the explorers are the parts "orange" and "coral", and looks says which figure plays them (Cast). Both follow from who
+## plays as whom, see _seat. For four each figure is an explorer of its own, and places says who stands where: a peer id,
+## or 0 for nobody.
 var lobby := EMPTY.duplicate(true)
-const EMPTY := {"claims": {}, "ready": {}, "world": "", "peers": 1, "done": {}, "book": false, "page": ["", 0], "eyes": "", "wish": "", "looks": {}}
-var _friend := 0 ## host: the peer that has shown the right code
-var _linked_at := 0
+const EMPTY := {"size": 2, "claims": {}, "ready": {}, "world": "", "peers": 1, "ai": false, "done": {}, "book": false, "page": ["", 0], "eyes": {}, "wishes": {}, "looks": {}, "places": []}
+var _guests := {} ## host: the peers that have shown the right code -> {"ip": where they are, "since": when they came, "bye": they have said goodbye}
+var _friend: int: ## host: the first of them, 0 when there is none
+	get: return _guests.keys()[0] if not _guests.is_empty() else 0
 var _patient := true
-var _heard := 0 ## when the friend was last heard in the level
+var _heard := {} ## peer id -> when it was last heard in the level
 var _last_frame := 0
 var _patient_at := 0 ## since when it is patient
 var _calm_since := 0
@@ -64,8 +69,8 @@ var _knocks := 0.0
 var _full_at := -1.0 ## since when it is said to be full
 var _host_ip := ""
 var _inside := false ## guest: the host has let it in
-var _number := 0 ## guest: the one it had in this room
-var _bye := false ## host: the friend has said goodbye
+var _number := 0 ## guest: the one it had in this room...
+var _was := "" ## ...and the figure it was
 var heir := false ## this phone was the guest and has taken the game over, because the host didn't come back
 var heir_at := [] ## where the friend goes on with this phone's game: address and port
 var _heir_seen := 0 ## when it answered last
@@ -93,7 +98,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and mode != Mode.NONE:
 		if mode == Mode.HOST:
-			if _friend == 0 and multiplayer.get_peers().is_empty():
+			if _guests.is_empty() and multiplayer.get_peers().is_empty():
 				renew.call_deferred()
 			else:
 				_stale = true
@@ -122,8 +127,17 @@ func character_of(peer: int) -> String:
 	return ""
 
 
+## How many places this room has now.
+func size() -> int: return lobby.get("size", 2)
+func four() -> bool: return size() == 4
+static func is_ai(peer: int) -> bool: return peer <= AI
+## Host: the friends who are in.
+func guests() -> Array: return _guests.keys()
+
+
+## The room is full: nobody is missing. An AI counts too.
 func friend_present() -> bool:
-	return lobby.peers >= 2
+	return lobby.peers >= size()
 
 
 ## The friend was here and may come back: the place is kept.
@@ -142,17 +156,18 @@ func done_by(who: String) -> Array:
 	var o: int = lobby.claims.get(who, 0)
 	if o == my_id() and mode != Mode.NONE or mode == Mode.NONE:
 		return Settings.finished
-	return [] if o in [0, AI] else lobby.get("done", {}).get("host" if o == 1 else "guest", [])
+	return lobby.get("done", {}).get(o, [])
 
 
+## Everybody is here, and each of them is somebody.
 func both_claimed() -> bool:
-	return lobby.claims.size() == 2 and friend_present()
+	return lobby.claims.size() == size() and friend_present()
 
 
 # --- Room -------------------------------------------------------------------
 
-## again: the code of a room that this phone had before, to open the same one once more.
-func host_room(again := "") -> bool:
+## again: the code of a room that this phone had before, to open the same one once more. many: 2 or 4.
+func host_room(again := "", many := 2) -> bool:
 	leave()
 	var addresses := RoomCode.local_addresses()
 	if addresses.is_empty(): # no network: the companion can still play
@@ -165,8 +180,13 @@ func host_room(again := "") -> bool:
 	code = again if again != "" else RoomCode.encode(addresses[0].get_slice(".", 3).to_int(), randi() % RoomCode.NONCES)
 	_listen(addresses)
 	lobby = EMPTY.duplicate(true)
-	lobby.done.host = Settings.finished.duplicate()
-	_seat(_free(Settings.figure)) # the owner stands in the camp at once
+	lobby.size = many
+	lobby.done[1] = Settings.finished.duplicate()
+	if four(): # the owner stands in the camp at once
+		lobby.places = [0, 0, 0, 0]
+		_sit(0, 1, Settings.figure)
+	else:
+		_seat(_free(Settings.figure))
 	room_opened.emit(code)
 	lobby_changed.emit()
 	return true
@@ -176,7 +196,7 @@ func _open_line() -> bool:
 	for i in 6: # another room on this device may already use the first port
 		var enet := ENetMultiplayerPeer.new()
 		open_port = game_port + i * 2
-		if enet.create_server(open_port, 3) == OK:
+		if enet.create_server(open_port, 6) == OK:
 			multiplayer.multiplayer_peer = enet
 			return true
 	return false
@@ -208,14 +228,21 @@ func renew() -> void:
 
 
 ## Host: a game that was cut off, because the phone had closed it. The friend's place is free, and they find it with
-## the same code.
-func reopen(room: String, who: String, world: String, seed_value: int, looks := {}) -> bool:
-	if not host_room(room):
+## the same code. For four the AIs play for them until they do.
+func reopen(room: String, who: String, world: String, seed_value: int, looks := {}, many := 2) -> bool:
+	if not host_room(room, many):
 		return false
+	if four():
+		lobby.claims = {}
+		_sit(0, 1, who)
+		for p in range(1, 4):
+			_sit(p, _robot(p))
+		_count()
+	else:
+		lobby.claims = {who: 1, Cast.other(who): AWAY}
+		lobby.looks = looks.duplicate()
 	in_game = true
-	lobby.claims = {who: 1, ("coral" if who == "orange" else "orange"): AWAY}
 	lobby.world = world
-	lobby.looks = looks.duplicate()
 	_launch_data = {"world": world, "seed": seed_value}
 	return true
 
@@ -353,11 +380,12 @@ func leave() -> void:
 	seeking = false
 	_inside = false
 	_number = 0
+	_was = ""
 	heir = false
 	stop_scout()
-	_bye = false
 	_stale = false
-	_friend = 0
+	_guests = {}
+	_heard = {}
 	_patient = true
 	lobby = EMPTY.duplicate(true)
 
@@ -395,6 +423,10 @@ func _process(delta: float) -> void:
 	_watch_line()
 
 
+## So many friends can be in. In the camp the room grows, in a challenge nobody can come in who has no explorer there.
+func _most() -> int: return size() - 1 if in_game else 3
+
+
 func _answer_probes() -> void:
 	while _probe and _probe.get_available_packet_count() > 0:
 		var parts := _probe.get_packet().get_string_from_utf8().split("|")
@@ -405,7 +437,7 @@ func _answer_probes() -> void:
 		var status := "OK"
 		if parts[2].to_int() != VERSION:
 			status = "VERSION"
-		elif multiplayer.get_peers().size() >= 1 and not _is_back(ip):
+		elif multiplayer.get_peers().size() >= _most() and not _is_back(ip):
 			status = "FULL"
 		_probe.set_dest_address(ip, port)
 		_probe.put_packet(("PXR|%s|%s|%d" % [code, status, open_port]).to_utf8_buffer())
@@ -492,7 +524,7 @@ func has_ai() -> bool:
 
 ## Host: play with the companion until a friend joins.
 func set_ai(on: bool) -> void:
-	if not is_host() or on and not multiplayer.get_peers().is_empty():
+	if four() or not is_host() or on and not multiplayer.get_peers().is_empty():
 		return
 	lobby.ai = on
 	lobby.peers = 2 if on or not multiplayer.get_peers().is_empty() else 1
@@ -503,14 +535,44 @@ func set_ai(on: bool) -> void:
 	_push_lobby()
 
 
+## Host: one AI more. As the third one it makes the room grow.
+func add_robot(place := -1) -> void:
+	if not is_host() or in_game:
+		return
+	if not four():
+		if not friend_present():
+			set_ai(true)
+			return
+		_resize(4)
+	if place < 0:
+		place = lobby.places.find(0)
+	if place > 0 and lobby.places[place] == 0:
+		_sit(place, _robot(place))
+		_count()
+		_push_lobby()
+
+
+## Host, with four places: this AI goes. A friend who comes takes a free place, or else that of an AI.
+func drop_robot(place: int) -> void:
+	if is_host() and not in_game and four() and is_ai(lobby.places[place]):
+		_stand_up(place)
+		_count()
+		_push_lobby()
+
+
+static func _robot(place: int) -> int: return AI + 1 - place
+
+
 # --- Places and figures ---------------------------------------------------------
 
-## In the camp everybody has a place of their own: the owner of the room on the left (0), the friend or the AI on the right
-## (1). Who comes stands there at once, as the figure they had last time or the first one that is free, and may pick any
-## other. Nobody chooses a part: the part follows the figure.
+## In the camp everybody has a place of their own: the owner of the room on the left (0), the friends or the AIs beside them.
+## Who comes stands there at once, as the figure they had last time or the first one that is free, and may pick any
+## other. In a room for two nobody chooses a part: the part follows the figure.
 
-## The part that is played by whoever stands on a place, "" when nobody is there.
+## The explorer that is played by whoever stands on a place, "" when nobody is there.
 func part_at(place: int) -> String:
+	if four():
+		return character_of(lobby.places[place]) if lobby.places[place] != 0 else ""
 	for who: String in lobby.claims:
 		var o := owner_of(who)
 		if o != 0 and (o == 1) == (place == 0):
@@ -520,7 +582,7 @@ func part_at(place: int) -> String:
 
 func figure_of(peer: int) -> String:
 	var who := character_of(peer)
-	return Cast.picked(who) if who != "" else ""
+	return Cast.figure(who) if who != "" else ""
 
 
 ## The figure somebody would like, if nobody else is it, or else the first free one.
@@ -542,14 +604,79 @@ func _seat(mine: String, peer := 0, theirs := "") -> void:
 	lobby.ready = {AI: true} if peer == AI else {}
 
 
-## Is somebody else already this figure?
+## Host, for four: somebody stands on a place from now on. In the camp as the figure they like, also when an AI has it, or as
+## the first free one; in a challenge as the one who is there already. Whoever stood there before gives way.
+func _sit(place: int, peer: int, likes := "") -> void:
+	var there: String = part_at(place)
+	lobby.places[place] = peer
+	if in_game:
+		lobby.claims[there] = peer
+		return
+	lobby.claims.erase(there)
+	var spare: String = Cast.FIGURES.keys().filter(func(f): return not lobby.claims.has(f))[0]
+	var has: int = lobby.claims.get(likes, 0)
+	if Cast.FIGURES.has(likes) and (has == 0 or is_ai(has)):
+		lobby.claims[likes] = peer
+		if has != 0:
+			lobby.claims[spare] = has
+	else:
+		lobby.claims[spare] = peer
+
+
+func _stand_up(place: int) -> void:
+	lobby.claims.erase(part_at(place))
+	lobby.places[place] = 0
+
+
+## Host, for four: who is there now? Whoever was ready has to look again. In the camp two don't need four places.
+func _count() -> void:
+	lobby.peers = lobby.places.filter(func(o): return o != 0).size()
+	lobby.ai = lobby.places.slice(1).all(is_ai)
+	lobby.ready = _robots_ready()
+	if lobby.peers < 3 and not in_game:
+		_resize(2)
+
+
+func _robots_ready() -> Dictionary:
+	return lobby.claims.values().filter(is_ai).reduce(func(all, o): all[o] = true; return all, {})
+
+
+## Host: so many places from now on, 2 or 4. Whoever is here stays who they are.
+func _resize(many: int) -> void:
+	var mine := figure_of(1)
+	var here: Array = lobby.claims.values().filter(func(o): return o != 1 and o != AWAY)
+	var mate: int = 0 if here.is_empty() else (AI if is_ai(here[0]) else here[0])
+	var theirs := figure_of(here[0]) if mate != 0 else ""
+	lobby.size = many
+	lobby.claims = {}
+	lobby.looks = {}
+	lobby.places = []
+	lobby.world = "" # there are other challenges for so many
+	lobby.wishes = {}
+	lobby.eyes = {}
+	lobby.book = false
+	if four():
+		lobby.places = [0, 0, 0, 0]
+		_sit(0, 1, mine)
+		if mate != 0:
+			_sit(1, mate, theirs)
+	else:
+		_seat(mine, mate, theirs)
+		lobby.ai = mate == AI
+		lobby.peers = 1 if mate == 0 else 2
+
+
+## Is somebody else already this figure? For four an AI swaps with you.
 func is_taken(figure: String, peer: int) -> bool:
+	if four():
+		return not lobby.claims.get(figure, 0) in [0, peer] and not is_ai(lobby.claims[figure])
 	return lobby.claims.values().any(func(o: int): return o != peer and o != AWAY and figure_of(o) == figure)
 
 
-## May this phone say who somebody plays as? Everybody for themselves, and the owner also for the AI.
+## May this phone say who somebody plays as? Everybody for themselves, and in a room for two the owner also for the AI. For
+## four it takes whoever is left.
 func may_pick(peer: int) -> bool:
-	return not in_game and peer != 0 and character_of(peer) != "" and (peer == my_id() or peer == AI and is_host())
+	return not in_game and peer != 0 and character_of(peer) != "" and (peer == my_id() or peer == AI and is_host() and not four())
 
 
 ## Play as another figure. The host decides, so two who tap at the same moment can never both get it.
@@ -575,7 +702,15 @@ func _ask_pick(figure: String) -> void:
 func _pick(peer: int, figure: String) -> void:
 	if in_game or character_of(peer) == "" or not Cast.FIGURES.has(figure) or is_taken(figure, peer):
 		return
-	if peer != 1:
+	if four():
+		var has: int = lobby.claims.get(figure, 0)
+		var was := figure_of(peer)
+		if figure != was:
+			lobby.claims.erase(was)
+			if has != 0: # the AI
+				lobby.claims[was] = has
+			lobby.claims[figure] = peer
+	elif peer != 1:
 		_seat(figure_of(1), peer, figure)
 	else:
 		var others: Array = lobby.claims.values().filter(func(o): return o != 1)
@@ -602,7 +737,7 @@ func _on_connected() -> void:
 	if _probe:
 		_probe.close()
 		_probe = null
-	_hello.rpc_id(1, code, Settings.finished, Settings.figure)
+	_hello.rpc_id(1, code, Settings.finished, _was if _was != "" else Settings.figure)
 
 
 func _on_connection_failed() -> void:
@@ -639,46 +774,60 @@ func _farewell() -> void:
 			room_closed.emit("Your friend closed the room.")).call_deferred()
 
 
-## The friend leaves on purpose, so nobody has to wait for them.
+## A friend leaves on purpose, so nobody has to wait for them.
 @rpc("any_peer", "call_remote", "reliable")
 func _goodbye() -> void:
-	if is_host() and multiplayer.get_remote_sender_id() == _friend:
-		_bye = true
+	if is_host() and _guests.has(multiplayer.get_remote_sender_id()):
+		_guests[multiplayer.get_remote_sender_id()].bye = true
 
 
 func _on_peer_connected(id: int) -> void:
-	_linked_at = Time.get_ticks_msec()
 	be_patient(true)
-	# The room admits one friend; the hello below checks the code.
-	if is_host() and multiplayer.get_peers().size() > 1:
+	# The room admits one friend, or three; the hello below checks the code.
+	if is_host() and multiplayer.get_peers().size() > _most():
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 
 
 func _on_peer_disconnected(id: int) -> void:
-	if not is_host() or id != _friend: # a stranger, or the dead line of a friend who is back already
+	if not is_host() or not _guests.has(id): # a stranger, or the dead line of a friend who is back already
 		return
-	_friend = 0
-	lobby.peers = 1
-	lobby.ready = {}
+	var bye: bool = _guests[id].bye
+	_guests.erase(id)
+	_heard.erase(id)
 	var who := character_of(id)
-	if who != "": # their explorer waits for them, also in the camp
-		if _bye and not in_game:
-			_seat(figure_of(1))
+	lobby.eyes.erase(id)
+	if four(): # three others go on: in a challenge an AI steps in at once, in the camp the place is free again
+		lobby.done.erase(id)
+		lobby.wishes.erase(id)
+		var place: int = lobby.places.find(id)
+		if in_game:
+			_sit(place, _robot(place))
 		else:
-			lobby.claims[who] = AWAY
-	lobby.eyes = ""
-	if _bye:
-		lobby.wish = ""
-	_bye = false
+			_stand_up(place)
+		_count()
+	else:
+		lobby.peers = 1
+		lobby.ready = {}
+		for of: Dictionary in [lobby.done, lobby.wishes]: # it is still theirs when they come back
+			if of.has(id):
+				of[AWAY] = of[id]
+				of.erase(id)
+		if bye:
+			lobby.wishes = {}
+		if who != "": # their explorer waits for them, also in the camp
+			if bye and not in_game:
+				_seat(figure_of(1))
+			else:
+				lobby.claims[who] = AWAY
 	if not in_game:
-		lobby.world = "" # this is decided again when both are here
-	friend_lost.emit()
+		lobby.world = "" # this is decided again when all are here
 	_push_lobby()
+	friend_lost.emit(who)
 	if _stale:
 		renew.call_deferred()
 
 
-## likes: the figure the friend played as last time.
+## likes: the figure the friend was in this room a moment ago, or else the one they played as last time.
 @rpc("any_peer", "call_remote", "reliable")
 func _hello(their_code: String, finished: Array, likes: String) -> void:
 	if not is_host():
@@ -687,12 +836,30 @@ func _hello(their_code: String, finished: Array, likes: String) -> void:
 	if their_code != code:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 		return
-	_friend = id
-	_friend_ip = (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).get_remote_address()
+	var ip := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).get_remote_address()
+	await _drop_dead(ip)
+	if not is_host() or not id in multiplayer.get_peers(): # gone meanwhile
+		return
+	if _guests.size() >= _most(): # a game has just begun without them
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
+		return
+	_friend_ip = ip
+	_guests[id] = {"ip": _friend_ip, "since": Time.get_ticks_msec(), "bye": false}
 	_stale = false
 	heir = false # from now on it is a room like any other
+	lobby.done[1] = Settings.finished.duplicate()
+	lobby.done[id] = _names(finished)
+	if not in_game and not four() and _guests.size() > 1: # the third one
+		_resize(4)
+	if four():
+		_sit(_place_for(likes), id, likes)
+		_count()
+		_let_in(id)
+		return
 	lobby.peers = 2
-	lobby.done = {"host": Settings.finished.duplicate(), "guest": _names(finished)}
+	lobby.done.erase(AWAY)
+	if lobby.wishes.has(AWAY):
+		lobby.wishes = {id: lobby.wishes[AWAY]}
 	if in_game: # a friend comes back, or takes over from the companion: as the figure that is already in the level
 		for who: String in lobby.claims:
 			if lobby.claims[who] in [AI, AWAY]:
@@ -702,11 +869,53 @@ func _hello(their_code: String, finished: Array, likes: String) -> void:
 	else:
 		_seat(figure_of(1), id, _free(likes if likes != "" else figure_of(AWAY), figure_of(1)))
 	lobby.ai = false
+	_let_in(id)
+
+
+## Host: a friend whose game ended without a goodbye comes back from the same phone. Nobody has noticed yet that their old
+## line is dead, and they would stand here twice. So whoever is here from that phone is asked whether they still are.
+func _drop_dead(ip: String) -> void:
+	var same := _guests.keys().filter(func(o): return _guests[o].ip == ip)
+	if same.is_empty():
+		return
+	var from := Time.get_ticks_msec()
+	for o: int in same:
+		if o in multiplayer.get_peers():
+			_still_there.rpc_id(o)
+	var silent := func(o): return _guests.has(o) and _guests[o].get("there", 0) < from
+	while is_host() and Time.get_ticks_msec() - from < 1500 and same.any(silent):
+		await get_tree().process_frame
+	for o: int in same.filter(silent) if is_host() else []:
+		if o in multiplayer.get_peers():
+			(multiplayer as SceneMultiplayer).disconnect_peer(o)
+		_on_peer_disconnected(o)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _still_there() -> void:
+	_i_am.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _i_am() -> void:
+	if is_host() and _guests.has(multiplayer.get_remote_sender_id()):
+		_guests[multiplayer.get_remote_sender_id()].there = Time.get_ticks_msec()
+
+
+func _let_in(id: int) -> void:
 	_welcome.rpc_id(id, in_game)
 	_push_lobby()
 	if in_game:
 		_launch.rpc_id(id, _launch_data.world, _launch_data.seed)
-	friend_connected.emit()
+	friend_connected.emit(character_of(id))
+
+
+## For four: the first free place, or else that of an AI. In a challenge that of the explorer they were, when an AI plays it.
+func _place_for(likes: String) -> int:
+	if in_game and is_ai(lobby.claims.get(likes, 0)):
+		return lobby.places.find(lobby.claims[likes])
+	var free: int = lobby.places.find(0)
+	return free if free > 0 else range(1, 4).filter(func(p): return is_ai(lobby.places[p]))[0]
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -729,17 +938,17 @@ func _names(list: Array) -> Array:
 ## Something was won on this phone: the friend sees it too.
 func _tell_done() -> void:
 	if mode == Mode.HOST:
-		if lobby.get("done", {}).get("host", []) != Settings.finished:
-			lobby.get_or_add("done", {}).host = Settings.finished.duplicate()
+		if lobby.get_or_add("done", {}).get(1, []) != Settings.finished:
+			lobby.done[1] = Settings.finished.duplicate()
 			_push_lobby()
-	elif mode == Mode.GUEST and _inside and lobby.get("done", {}).get("guest", []) != Settings.finished:
+	elif mode == Mode.GUEST and _inside and lobby.get("done", {}).get(my_id(), []) != Settings.finished:
 		_i_have_done.rpc_id(1, Settings.finished)
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _i_have_done(finished: Array) -> void:
-	if is_host() and multiplayer.get_remote_sender_id() == _friend:
-		lobby.get_or_add("done", {}).guest = _names(finished)
+	if is_host() and _guests.has(multiplayer.get_remote_sender_id()):
+		lobby.done[multiplayer.get_remote_sender_id()] = _names(finished)
 		_push_lobby()
 
 
@@ -750,6 +959,11 @@ func open_book(on: bool) -> void:
 	if is_host() and lobby.get("book", false) != on:
 		lobby.book = on
 		_push_lobby()
+
+
+## What somebody would like to play, and what they look at on their own.
+func wish_of(who: String) -> String: return lobby.get("wishes", {}).get(lobby.claims.get(who, 0), "")
+func eyes_of(who: String) -> String: return lobby.get("eyes", {}).get(lobby.claims.get(who, 0), "")
 
 
 ## Host: this is what I look at.
@@ -778,22 +992,22 @@ func _finger(zone: String, at: Vector2, down: bool) -> void:
 
 ## Guest: I look at this one on my own, or "" for: I follow you.
 func look_at_page(world: String) -> void:
-	if mode == Mode.GUEST and _inside and lobby.get("eyes", "") != world:
-		lobby.eyes = world
+	if mode == Mode.GUEST and _inside and lobby.eyes.get(my_id(), "") != world:
+		lobby.eyes[my_id()] = world
 		_ask_eyes.rpc_id(1, world)
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_eyes(world: String) -> void:
 	if is_host() and world.length() < 24:
-		lobby.eyes = world
+		lobby.eyes[multiplayer.get_remote_sender_id()] = world
 		page_turned.emit()
 
 
 ## Guest: I would like to play this one. The host decides. "" takes it back.
 func make_wish(world: String) -> void:
 	if mode == Mode.GUEST and _inside:
-		lobby.wish = world # at once, the host confirms it
+		lobby.wishes[my_id()] = world # at once, the host confirms it
 		_ask_wish.rpc_id(1, world)
 		lobby_changed.emit()
 
@@ -801,7 +1015,7 @@ func make_wish(world: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_wish(world: String) -> void:
 	if is_host() and world.length() < 24 and not in_game:
-		lobby.wish = world
+		lobby.wishes[multiplayer.get_remote_sender_id()] = world
 		_push_lobby()
 
 
@@ -838,34 +1052,38 @@ func be_patient(on: bool) -> void:
 		enet.host.flush()
 
 
-## The friend is in the same level and plays.
-func hear_friend() -> void:
-	_heard = Time.get_ticks_msec()
+## This phone is in the same level and plays.
+func hear_friend(id: int) -> void:
+	_heard[id] = Time.get_ticks_msec()
+
+
+## When the one was heard who has been silent for longest. A guest only needs the host.
+func _all_heard() -> int:
+	return (_guests.keys() if is_host() else [1]).map(func(id): return _heard.get(id, 0)).reduce(func(a, b): return mini(a, b), Time.get_ticks_msec())
 
 
 ## Real time on purpose: the game's own clock can run faster or slower.
 func _watch_line() -> void:
 	var now := Time.get_ticks_msec()
-	if in_game and now - _last_frame > 2500 and _heard > _patient_at: # this phone was put away while both played: is the friend still there?
+	var heard := _all_heard() if not _guests.is_empty() or not is_host() else 0
+	if in_game and now - _last_frame > 2500 and heard > _patient_at: # this phone was put away while both played: is the friend still there?
 		be_patient(false)
-	if not in_game or now - _heard > 1200 or now - _last_frame > 500:
+	if not in_game or now - heard > 1200 or now - _last_frame > 500:
 		_calm_since = now
 	elif _patient and now - _calm_since > CALM:
 		be_patient(false)
 	_last_frame = now
 
 
-## Host: the friend's game ended without a goodbye and asks for the room again. The old line is dead, even if
+## Host: the game of a friend ended without a goodbye and asks for the room again. The old line is dead, even if
 ## this phone would still wait for it.
 func _is_back(ip: String) -> bool:
-	if not _friend in multiplayer.get_peers() or Time.get_ticks_msec() - _linked_at < 3000:
-		return false
-	if (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(_friend).get_remote_address() != ip:
-		return false
-	var old := _friend
-	(multiplayer as SceneMultiplayer).disconnect_peer(old)
-	_on_peer_disconnected(old)
-	return true
+	for old: int in _guests.keys():
+		if old in multiplayer.get_peers() and _guests[old].ip == ip and Time.get_ticks_msec() - _guests[old].since >= 3000:
+			(multiplayer as SceneMultiplayer).disconnect_peer(old)
+			_on_peer_disconnected(old)
+			return true
+	return false
 
 
 # --- Lobby ----------------------------------------------------------------------
@@ -878,13 +1096,14 @@ func _push_lobby() -> void:
 @rpc("authority", "call_remote", "reliable")
 func _set_lobby(state: Dictionary) -> void:
 	lobby = state
+	_was = figure_of(my_id())
 	lobby_changed.emit()
 
 
 func choose_world(world: String) -> void:
 	if is_host():
 		lobby.world = world
-		lobby.ready = {AI: true} if has_ai() else {}
+		lobby.ready = _robots_ready()
 		_push_lobby()
 
 
@@ -920,8 +1139,8 @@ func start_game(seed_value := -1) -> void:
 		return
 	in_game = true
 	lobby.book = false
-	lobby.wish = ""
-	lobby.eyes = ""
+	lobby.wishes = {}
+	lobby.eyes = {}
 	_launch_data = {"world": lobby.world, "seed": seed_value if seed_value >= 0 else randi() % 100000}
 	_push_lobby()
 	_launch.rpc(_launch_data.world, _launch_data.seed)
@@ -937,6 +1156,6 @@ func end_game() -> void:
 	in_game = false
 	be_patient(true)
 	if is_host():
-		lobby.ready = {AI: true} if has_ai() else {}
+		lobby.ready = _robots_ready()
 		lobby.world = ""
 		_push_lobby()

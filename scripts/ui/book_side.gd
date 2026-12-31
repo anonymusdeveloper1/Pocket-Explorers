@@ -1,17 +1,20 @@
 class_name BookSide
 extends Control
 ## One of the two at the side of the challenge book: the head, whose it is, how many challenges they have won, who
-## picks, and in a speech bubble the challenge they would like to play. A tap on the bubble opens that one.
+## picks, and in a speech bubble the challenge they would like to play. A tap on the bubble opens that one. With three
+## friends each of them has only a small plate, and the wish is in it.
 
 signal go_there(id: String)
 
 const WIDE := 148.0
 const PLATE := 150.0
+const LOW := 146.0 ## a small one
 const BUBBLE := Rect2(4, 196, 140, 124)
 
 var who := "orange"
 var you := true
 var picks := false ## this one decides
+var small := false ## one of several friends
 var won := 0 ## challenges
 var of := 13
 var away := false ## the line to them is broken
@@ -22,11 +25,12 @@ var _k := 0.0 ## the bubble jumps in
 var _t := 0.0
 
 
-func _init(who_: String, you_: bool, picks_: bool) -> void:
+func _init(who_: String, you_: bool, picks_: bool, small_ := false) -> void:
+	small = small_
 	who = who_
 	you = you_
 	picks = picks_
-	size = Vector2(WIDE, 330)
+	size = Vector2(WIDE, LOW if small else 330.0)
 	custom_minimum_size = size
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var tap := Button.new() # over the bubble
@@ -63,7 +67,28 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func _draw_small() -> void:
+	var mid := WIDE * 0.5
+	KitBox.stamp(get_canvas_item(), "navy", Rect2(8, 0, WIDE - 16, LOW))
+	Icons.draw(self, who + "_head", Vector2(mid, 37), 64)
+	_tag(Vector2(mid, 78), "PICKS" if picks else "FRIEND", "gold" if picks else "paper", "point" if picks else "", 14)
+	if wish == "":
+		Icons.draw(self, "trophy", Vector2(mid - 26, 115), 28)
+		UI.write(self, "%d/%d" % [won, of], Rect2(mid - 9, 101, 62, 28), 18, UI.CREAM, Color(0, 0, 0, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
+		return
+	var hop := 0.7 + 0.3 * sin(_k * PI * 0.5) + 0.16 * sin(_k * PI)
+	var r := Rect2(-38, -21, 76, 42)
+	draw_set_transform(Vector2(mid, 115), 0.0, Vector2.ONE * hop)
+	KitBox.stamp(get_canvas_item(), "paper_s", r.grow(4.0))
+	draw_texture_rect(_pic, r, false)
+	Icons.draw(self, "heart", Vector2(40, -14), 30)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
+	if small:
+		_draw_small()
+		return
 	var ci := get_canvas_item()
 	var mid := WIDE * 0.5
 	KitBox.stamp(ci, "navy", Rect2(8, 0, WIDE - 16, PLATE))
@@ -93,6 +118,10 @@ func _draw() -> void:
 
 
 func place_bubble() -> void:
+	if small:
+		(get_node("Bubble") as Control).position = Vector2(24, 88)
+		(get_node("Bubble") as Control).size = Vector2(100, 56)
+		return
 	get_node("Bubble").position = BUBBLE.position if picks else BUBBLE.position - Vector2(0, 26)
 
 

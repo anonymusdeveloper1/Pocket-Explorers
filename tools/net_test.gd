@@ -25,8 +25,8 @@ func _ready() -> void:
 		f.store_string(Net.code)
 		f.close()
 		print("HOST code=", Net.code)
-		Net.friend_connected.connect(func(): print("HOST friend joined at ", snappedf(t, 0.01)))
-		Net.friend_lost.connect(func(): print("HOST friend lost"))
+		Net.friend_connected.connect(func(_who): print("HOST friend joined at ", snappedf(t, 0.01)))
+		Net.friend_lost.connect(func(_who): print("HOST friend lost"))
 		Net.launch.connect(func(w, s): print("HOST launch ", w, " ", s))
 	else:
 		Net.join_failed.connect(func(r): print("GUEST failed: ", r); step += 1)

@@ -21,6 +21,8 @@ const RULES := [
 	["Go through the gate, all four", "four > gate_open", "gate"],
 	["Everybody holds the handle in their colour", "four handle/hold > gate_open", "h1 h2 h3 h4"],
 	["Everybody takes the handle in their colour!", "four handle/hold > gate_open", "h1 h2 h3 h4"],
+	["The AI plays * now", "robot > {who}", ""],
+	["A friend plays * now", "friend > {who}", ""],
 	["We three do our part. You do yours!", "robot/#3 + me", ""],
 	["I do my part. You do yours!", "robot + me", ""],
 	["The stone can't roll that way", "roll_stone/no", ""],
