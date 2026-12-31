@@ -492,6 +492,12 @@ func _idea(who: String) -> Array[Mark]:
 		return [_rider(m, mv)]
 	if m is TossField:
 		return _tossed(m, mv, by, who)
+	if m is YearField:
+		var q := m.part_for(mv)
+		var there: Array[Mark] = [_spot(func(): return q.global_position if is_instance_valid(q) else Vector3.INF, 2.6 if mv < 8 else 2.0, 0.9 if mv < 8 else 1.2, Props.who_color(by))]
+		if by != who:
+			there.append(_explorer(by))
+		return there
 	if m is SpotField:
 		var to: Array[Mark] = [_place(m, mv, Props.who_color(by))]
 		if by != who:

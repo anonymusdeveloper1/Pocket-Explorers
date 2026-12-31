@@ -529,6 +529,7 @@ func _play() -> void:
 	elif level is Lagoon: await _lagoon()
 	elif level is Meadow: await _meadow()
 	elif level is PenguinPass: await _penguins()
+	elif level is SeasonShore: await _seasons()
 
 
 # --- Eagle Cliff: free climbing and the balloon -------------------------------------------
@@ -1046,6 +1047,93 @@ func _penguins() -> void:
 	await go(g.x + 3.0, g.z + side(), 0.4)
 	await until(func(): return level.done, "finish")
 	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+func _seasons() -> void:
+	var me_ := TeamLogic.FOUR.find(who)
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		var m := (level as SeasonShore).field(k)
+		if not m.solved():
+			await go(m.global_position.x - 4.6 + 0.8 * (me_ % 2), side(), 0.8)
+		await _lake(m)
+		for i in 8: # over the islands and round the lake
+			if level.me().global_position.x > m.global_position.x + YearField.WIDE + 1.0:
+				break
+			for p: Vector3 in m.way_out(level.me().global_position, me_):
+				await go(p.x, p.z, 0.5)
+		if k < 2:
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+## Rings and walks with the others, like people who talk to each other: a bell only when nobody is over the water.
+func _lake(m: YearField) -> void:
+	var from := -1
+	var k := TeamLogic.FOUR.find(who)
+	while not m.solved():
+		if m.state.round != from:
+			from = m.state.round
+			_shot_in(1.2, "%s_%d" % [m.id, from + 1])
+		if m.finished() or m.busy > 0.0:
+			await tick()
+			continue
+		var s: Array = m.state.s.duplicate()
+		var changed := func(): return m.state.s != s or m.finished()
+		var plan := m.y().solve(s)
+		var i := m.y().early(s, plan, who) if plan != [-1] else -1
+		if plan == [-1]:
+			say("STUCK no way in %s from %s" % [m.id, s])
+			get_tree().quit(3)
+			return
+		if i < 0:
+			await until(changed, "the others to move in %s, next is %s" % [m.id, m.y().who(plan[0]) if not plan.is_empty() else "-"], 60.0)
+			continue
+		var mv: int = plan[i]
+		await nap(0.35)
+		if changed.call():
+			continue
+		if mv < 8:
+			var q := m.part_for(mv) as Knob
+			if m.place_of(level.me().global_position) == 0:
+				for p: Vector3 in m.way(level.me().global_position, 0, k):
+					await go(p.x, p.z, 0.4)
+			if Vector2(q.global_position.x - level.me().global_position.x, q.global_position.z - level.me().global_position.z).length() > q.reach - 0.15:
+				await go(q.global_position.x, q.global_position.z, q.reach - 0.25)
+			var t := 0.0
+			while mv < 4 and m.on_the_way() and t < 8.0 and not changed.call():
+				await tick()
+				t += get_physics_process_delta_time()
+			if not changed.call() and q.prompt(who) != "":
+				if i == 0 or mv >= 4:
+					_shot_in(0.5, "%s_ring%d" % [m.id, plan.size()])
+				await use(q.id)
+			await nap(0.3)
+			continue
+		var to := (mv - 8) % YearLogic.NODES
+		var path := m.y().path_between(s[k], to)
+		var t := 0.0
+		while path >= 0 and not m.there(m.y().cfg.path[path][0]) and t < 4.0 and m.state.s[4] == s[4]:
+			await tick()
+			t += get_physics_process_delta_time()
+		if path < 0 or not m.there(m.y().cfg.path[path][0]):
+			continue
+		for p: Vector3 in m.way(level.me().global_position, to, k):
+			if m.place_of(level.me().global_position) == to and to > 0 and m.state.s[k] == to and p != m.global_position + YearField.corner(to, k):
+				continue
+			await go(p.x, p.z, 0.45)
+		await nap(0.25)
+	say("solved " + m.id)
 
 
 ## Throws and catches with the others, like a person who knows the way: with the stick and the buttons.

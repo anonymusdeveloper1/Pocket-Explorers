@@ -23,6 +23,7 @@ const WORLDS := [
 	{"id": "lagoon", "name": "Lily Lagoon", "time": "10-15 min", "about": "For four: ride the giant frog together", "four": true, "pics": ["four_face", "frog", "pike"], "open": true},
 	{"id": "meadow", "name": "Midnight Meadow", "time": "10-15 min", "about": "For four: lanterns, shadows and bridges of light", "four": true, "pics": ["four_face", "moonflower", "piggyback"], "open": true},
 	{"id": "penguins", "name": "Penguin Pass", "time": "10-15 min", "about": "For four: throw the baby penguin home", "four": true, "pics": ["four_face", "chick", "nest"], "open": true},
+	{"id": "seasons", "name": "Season Shore", "time": "10-15 min", "about": "For four: everybody brings one season", "four": true, "pics": ["four_face", "season_bell", "year_tree"], "open": true},
 ]
 const TUTORIAL := {"id": "tutorial", "name": "Tutorial"} ## it is no challenge, so it is not in the book
 ## The switches in the settings: name, what it is called in Settings.
@@ -1024,6 +1025,7 @@ func _make_level(world: String) -> Level:
 		"lagoon": return Lagoon.new()
 		"meadow": return Meadow.new()
 		"penguins": return PenguinPass.new()
+		"seasons": return SeasonShore.new()
 	return Creek.new()
 
 

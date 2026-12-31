@@ -1,5 +1,8 @@
 #include "res://shaders/see_through.gdshaderinc"
 #include "res://shaders/blocks.gdshaderinc"
+#ifdef YEAR
+#include "res://shaders/year.gdshaderinc"
+#endif
 // Voxel ground. A face is one flat quad. This lays a painted tile over the colour of its world, bends the light at real
 // corners, and lets grass, moss and snow grow over the stones beside and below them.
 // scripts/world/terrain.gd says for every face: CUSTOM0 its material, the one that grows in, from which sides, and which
@@ -12,7 +15,7 @@ varying flat int bits; // 1 to 8: the block ends left, right, below, above. 16 t
 varying flat vec4 second; // second colour, shine
 varying flat vec3 second2; // and that of what grows in
 varying flat vec4 cover; // colour of what grows in, how far in metres
-#ifdef SEE_THROUGH
+#if defined(SEE_THROUGH) || defined(YEAR)
 varying vec3 wpos;
 #endif
 
@@ -22,7 +25,7 @@ vec4 four(int b) {
 
 void vertex() {
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-#ifdef SEE_THROUGH
+#if defined(SEE_THROUGH) || defined(YEAR)
 	wpos = at;
 #endif
 	wnrm = NORMAL;
@@ -90,6 +93,9 @@ void fragment() {
 			turn = 2.0;
 		}
 	}
+#ifdef YEAR
+	year_ground(col, two, layer, wnrm.y, wpos.xz - wnrm.xz * 0.02);
+#endif
 	// which tile lies here, and how it is turned
 	vec2 t = p;
 	vec3 flip;

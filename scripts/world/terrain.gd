@@ -50,6 +50,8 @@ static func _static_init() -> void:
 
 
 var cols := {} # Vector2i -> [height, kind]
+var decks := {} ## Vector2i -> height, where something else than the ground carries, like a path over water
+var shader: Shader = preload("res://shaders/terrain.gdshader") ## what paints the ground, to be changed before `build`
 var water_y := -0.35
 var min_safe := -99.0 ## lowest ground that counts as a respawn spot
 var floating := false ## islands in the sky: undersides taper off
@@ -82,7 +84,7 @@ func paint(x0: int, z0: int, x1: int, z1: int, kind: String) -> void:
 
 func height(x: float, z: float) -> float:
 	var c: Array = cols.get(Vector2i(floori(x), floori(z)), [])
-	return float(c[0]) if c else float(FLOOR_Y)
+	return float(c[0]) if c else float(decks.get(Vector2i(floori(x), floori(z)), FLOOR_Y))
 
 
 func is_land(x: float, z: float) -> bool:
@@ -258,7 +260,7 @@ func _mesh() -> void:
 		pieces[at].append(i)
 	var near := _near_the_way()
 	_plain = ShaderMaterial.new()
-	_plain.shader = preload("res://shaders/terrain.gdshader")
+	_plain.shader = shader
 	_plain.set_shader_parameter("blocks", Vox.BLOCKS)
 	_plain.render_priority = 1 # first the things, then the ground, then the water: nothing is painted that you don't see
 	_holed = Vox.twin(_plain)

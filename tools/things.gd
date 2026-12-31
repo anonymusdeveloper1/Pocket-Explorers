@@ -9,11 +9,11 @@ extends Node
 ## more (boxes that are added).
 
 const SIZE := 640
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins", "seasons"]
 const GROUPS := ["tools", "faces", "bosses", "golden"]
 const WATER := [Color(0.10, 0.52, 0.86), Color(0.22, 0.66, 0.94), Color(0.62, 0.90, 1.0)]
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass, "seasons": SeasonShore}
 var _studio: SubViewport
 var _table: Node3D ## what is photographed lies here and is turned, so the light always falls the same way
 var _cam: Camera3D
@@ -830,6 +830,28 @@ func _meadow(lv: Meadow) -> Dictionary:
 			for i in 4:
 				b.append([Vector3(0, 0.12, -0.75 + i * 0.5), Vector3(0.22, 0.10, 0.22), Color(0.36, 0.46, 0.62)])
 		out["light_bridge" if lit else "dark_bridge"] = [[Vox.node(b, 0.03)], {"yaw": 62, "pitch": 26}]
+	return out
+
+
+func _seasons(_lv: SeasonShore) -> Dictionary:
+	var out := {}
+	for k in 4: # the symbols of the seasons, each on its tile
+		var c := SeasonThings.color(k)
+		var b := [[Vector3(0, 0, -0.10), Vector3(1.30, 1.30, 0.16), c, true], [Vector3(0, 0, -0.06), Vector3(1.10, 1.10, 0.16), Color(0.13, 0.17, 0.30), false, "plain"]]
+		b.append_array(SeasonThings.symbol(k, Vector3(0, 0, 0.06), 0.94, false, 0.10))
+		out["season_" + TeamLogic.FOUR[k]] = [[Vox.node(b, 0.02)], {"yaw": 0, "pitch": 0}]
+	var bell := _moved(Vox.node(SeasonBell.bell_boxes(), 0.03), Vector3(0, 0.72, 0))
+	bell.rotation.z = 0.22
+	var bar := Vox.node([[Vector3(0, 0.80, 0), Vector3(0.95, 0.13, 0.20), Props.WOOD, false, "wood"], [Vector3(-0.42, 0.36, 0), Vector3(0.12, 0.80, 0.14), Props.WOOD_D, false, "wood"], [Vector3(0.42, 0.36, 0), Vector3(0.12, 0.80, 0.14), Props.WOOD_D, false, "wood"], [Vector3(0, 0.92, 0), Vector3(1.16, 0.12, 0.46), Props.WOOD_D, false, "wood"]], 0.03)
+	out["season_bell"] = [[bar, bell], {"yaw": 24, "pitch": 6}]
+	var sea := func() -> Node3D: return Vox.node([[Vector3(0, -0.55, 0), Vector3(2.7, 0.24, 2.0), Color(0.10, 0.55, 0.80), false, "plain"], [Vector3(0, -0.28, -1.5), Vector3(2.7, 0.80, 1.0), Terrain.GRASS, false, "grass"], [Vector3(0, -0.28, 1.5), Vector3(2.7, 0.80, 1.0), Terrain.GRASS, false, "grass"]], 0.03)
+	out["season_path"] = [[sea.call(), Vox.node(SeasonThings.path(2, 3), 0.03), Vox.node(SeasonThings.tile(2), 0.02)], {"yaw": 30, "pitch": 32}]
+	out["season_vine"] = [[sea.call(), Vox.node(SeasonThings.path(4, 3), 0.03), Vox.node(SeasonThings.tile(4), 0.02)], {"yaw": 30, "pitch": 32}]
+	out["crack_path"] = [[sea.call(), Vox.node(SeasonThings.path(3, 3), 0.03), Vox.node(SeasonThings.cracks(3), 0.0)], {"yaw": 30, "pitch": 40}]
+	out["bean_seed"] = [[Vox.node(SeasonThings.stalk(0, 3), 0.03)], {"yaw": 24, "pitch": 14}]
+	out["bean"] = [[Vox.node(SeasonThings.stalk(3, 3), 0.03)], {"yaw": 24, "pitch": 8}]
+	out["year_flag"] = [[Vox.node([[Vector3(0, 0.62, 0), Vector3(0.10, 1.24, 0.10), Props.WOOD_D, false, "wood"], [Vector3(0, 0.05, 0), Vector3(0.34, 0.10, 0.34), Props.GREY, false, "stone"], [Vector3(0.28, 1.0, 0), Vector3(0.46, 0.38, 0.06), Props.TEAL], [Vector3(0.58, 0.98, 0.01), Vector3(0.16, 0.28, 0.06), Props.TEAL.darkened(0.12)]], 0.02)], {"yaw": 12, "pitch": 8}]
+	out["year_tree"] = [[SeasonShore.year_tree()], {"yaw": 0, "pitch": 6}]
 	return out
 
 

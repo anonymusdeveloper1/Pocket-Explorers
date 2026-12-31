@@ -132,4 +132,4 @@ static var _there := {}
 
 ## The name of a level in DATA.
 static func world_of(l: Level) -> String:
-	return (l.get_script() as GDScript).get_global_name().to_lower().replace("eldertree", "tree").replace("penguinpass", "penguins") if l else ""
+	return (l.get_script() as GDScript).get_global_name().to_lower().replace("eldertree", "tree").replace("penguinpass", "penguins").replace("seasonshore", "seasons") if l else ""
