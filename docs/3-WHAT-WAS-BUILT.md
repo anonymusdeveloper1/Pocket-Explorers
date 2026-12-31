@@ -21,7 +21,7 @@ is, how well it is tested, and what is still open. It is written for the owner o
 ## How it grew
 
 1. **0.1: first playable.** From your two concept PDFs: home screen, room code, 3D camp lobby, settings,
-   pause, results, and Creek Crossing. Orange and Coral made in Meshy from your art. You finished it on
+   pause, results, and Creek Crossing. Rusty (who was called Orange until 31 December 2026) and Coral made in Meshy from your art. You finished it on
    the Galaxy S24 and the PC in 4 minutes 29.
 2. **0.2: harder, and five worlds.** You asked for real logic and 10 to 15 minutes per challenge. Creek
    Crossing was reworked, and Switchworks, Lighthouse Cove, Floodworks and Skyrail were added, with signs
@@ -67,7 +67,7 @@ is, how well it is tested, and what is still open. It is written for the owner o
    buttons come in one after the other. On the way an old fault came to light that every challenge had: whoever slid along the
    pillar of a gate could stick to its corner for more than a second. That is over.
 
-11. **0.8.1: things to do with each other.** You wanted Orange and Coral to interact with each other and with the world, as a small
+11. **0.8.1: things to do with each other.** You wanted Rusty and Coral to interact with each other and with the world, as a small
    addition. Now they can clap hands, but only if both want to, and nearly every stage has a small animal to pet, which turns a
    somersault when both pet it. Grass and flowers bend away from the feet. The AI joins in. A phone with 0.8.1 and one with an older
    version can't play together, because the older one does not know the animals.
@@ -113,7 +113,7 @@ is, how well it is tested, and what is still open. It is written for the owner o
 | Climbing is free, but the rock decides | You didn't like the steps from block to block. Rough and smooth rock keep the puzzle solvable and checkable |
 | A lost friend is waited for without a limit | You wanted it. Whoever doesn't want to wait can go on with the AI |
 | Only the owner picks, the friend wishes | You wanted it that way. The friend's phone has no button to start anything |
-| No climbing alone | Each layout was tried without Orange's tool and without Coral's, and must then be impossible |
+| No climbing alone | Each layout was tried without Rusty's tool and without Coral's, and must then be impossible |
 | The AI plays its own part and waits | You asked for it. Until 0.5.0 it only followed orders. It still never makes your moves, so a puzzle is never solved without you |
 
 ## How well it is tested
@@ -122,7 +122,7 @@ is, how well it is tested, and what is still open. It is written for the owner o
 - Two separate game processes joined by code and finished all thirteen worlds: the first eight on several layouts,
   the five climbing worlds on one or two. For 0.7.0 and again for 0.8.0 this was repeated in all thirteen. A phone with 0.7.0
   and one with 0.8.0 can play together, tried both ways round.
-- A bot that does only its own part finished all thirteen worlds with the AI, as Orange and as Coral, without giving
+- A bot that does only its own part finished all thirteen worlds with the AI, as Rusty and as Coral, without giving
   one order, last repeated for 0.8.0. So did a clumsy bot that often makes wrong moves, in at least one role per world.
 - The tutorial was played by a program with nothing but fingers on the screen: well, badly (into the water, letting go too early,
   the wrong sign, the wrong weight, hit by every apple), by one who only copies the hand, skipped in each of its ten lessons,
