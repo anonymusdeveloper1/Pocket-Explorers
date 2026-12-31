@@ -847,7 +847,7 @@ func _seasons(_lv: SeasonShore) -> Dictionary:
 	var sea := func() -> Node3D: return Vox.node([[Vector3(0, -0.55, 0), Vector3(2.7, 0.24, 2.0), Color(0.10, 0.55, 0.80), false, "plain"], [Vector3(0, -0.28, -1.5), Vector3(2.7, 0.80, 1.0), Terrain.GRASS, false, "grass"], [Vector3(0, -0.28, 1.5), Vector3(2.7, 0.80, 1.0), Terrain.GRASS, false, "grass"]], 0.03)
 	out["season_path"] = [[sea.call(), Vox.node(SeasonThings.path(2, 3), 0.03), Vox.node(SeasonThings.tile(2), 0.02)], {"yaw": 30, "pitch": 32}]
 	out["season_vine"] = [[sea.call(), Vox.node(SeasonThings.path(4, 3), 0.03), Vox.node(SeasonThings.tile(4), 0.02)], {"yaw": 30, "pitch": 32}]
-	out["crack_path"] = [[sea.call(), Vox.node(SeasonThings.path(3, 3), 0.03), Vox.node(SeasonThings.cracks(3), 0.0)], {"yaw": 30, "pitch": 40}]
+	out["crack_path"] = [[sea.call(), Vox.node(SeasonThings.path(3, 3), 0.03), Vox.node(SeasonThings.cracks(3), 0.0), Vox.node(SeasonThings.tile(3, true), 0.02)], {"yaw": 30, "pitch": 40}]
 	out["bean_seed"] = [[Vox.node(SeasonThings.stalk(0, 3), 0.03)], {"yaw": 24, "pitch": 14}]
 	out["bean"] = [[Vox.node(SeasonThings.stalk(3, 3), 0.03)], {"yaw": 24, "pitch": 8}]
 	out["year_flag"] = [[Vox.node([[Vector3(0, 0.62, 0), Vector3(0.10, 1.24, 0.10), Props.WOOD_D, false, "wood"], [Vector3(0, 0.05, 0), Vector3(0.34, 0.10, 0.34), Props.GREY, false, "stone"], [Vector3(0.28, 1.0, 0), Vector3(0.46, 0.38, 0.06), Props.TEAL], [Vector3(0.58, 0.98, 0.01), Vector3(0.16, 0.28, 0.06), Props.TEAL.darkened(0.12)]], 0.02)], {"yaw": 12, "pitch": 8}]

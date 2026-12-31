@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass, "seasons": SeasonShore}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -140,6 +140,40 @@ func _pose(lv: Level, w: String, k: int) -> void:
 			for q in 3:
 				lv.set_state(m.id, {"s": m.logic().step(m.state.s, way[q])})
 		await wait(1.2)
+		return
+	if lv is SeasonShore: # a new season is just running over the lake
+		var f := m as YearField
+		var was: int = [YearLogic.SPRING, YearLogic.SUMMER, YearLogic.WINTER][k]
+		var now: int = [YearLogic.WINTER, YearLogic.SPRING, YearLogic.AUTUMN][k]
+		var r: int = [0, 1, 0][k]
+		lv.set_process(true)
+		f.state = {"round": r, "s": f.rounds[r].start(), "won": 0}
+		f.state.s[4] = was
+		if k == 1:
+			f.state.s[5] = f.y().cfg.order.size()
+		for i in 4: # on their islands, but for the one who rings
+			if i != now:
+				f.state.s[i] = f.y().cfg.goal[i]
+		f.apply({}, true)
+		for p: Player in lv.players.values():
+			p.set_process(true)
+			p.teleport(f.home(p.who))
+			p.facing = 0.5
+		lv.players[lv.crew()[now]].teleport(f.bells[0].global_position + Vector3(0.9, 0.05, 0.9))
+		(lv as SeasonShore).year.set_process(true)
+		(lv as SeasonShore).year.turn(was, Vector3.ZERO, true)
+		await wait(3.0)
+		var s: Array = f.state.s.duplicate()
+		s[4] = now
+		lv.set_state(f.id, {"s": s, "rung": [1, now, 0]})
+		(lv as SeasonShore).year.turn(now, f.bells[0].global_position)
+		await wait([0.80, 0.95, 0.80][k])
+		lv.set_process(false)
+		f.set_process(false)
+		(lv as SeasonShore).year.set_process(false)
+		lv.cam.fov = 44.0
+		lv.cam.global_position = f.global_position + Vector3(7.4, 10.4, 15.6)
+		lv.cam.look_at(f.global_position + Vector3(8.2, -0.4, -0.6))
 		return
 	if lv is PenguinPass: # it flies, from one to the next
 		(lv as PenguinPass).night.want = PenguinPass.DARK[k]

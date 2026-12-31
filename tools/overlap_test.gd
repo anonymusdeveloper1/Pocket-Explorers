@@ -4,7 +4,7 @@ extends Node
 ## godot --headless --path . res://tools/overlap_test.tscn -- <world> [seed] [--shots <folder>]   (pictures need a window)
 
 const DEEP := 0.10 ## so many metres two things may stick in each other
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "tutorial", "ruins", "lagoon", "meadow", "penguins"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "tutorial", "ruins", "lagoon", "meadow", "penguins", "seasons"]
 var lv: Level
 var all: Array = [] ## one entry for every box: {o: whose, n: node, t: place, s: size, a: aabb, c: colour}
 var found: Array = [] ## [kind, what, where, how much]
@@ -14,7 +14,7 @@ func _ready() -> void:
 	Settings.keep = false
 	var a := OS.get_cmdline_user_args()
 	var w: String = a[0]
-	lv = [Creek, Switchworks, Lighthouse, Floodworks, Skyrail, Grove, Mine, Observatory, Cliff, Falls, Clockwork, ElderTree, Giant, Tutorial, Ruins, Lagoon, Meadow, PenguinPass][WORLDS.find(w)].new()
+	lv = [Creek, Switchworks, Lighthouse, Floodworks, Skyrail, Grove, Mine, Observatory, Cliff, Falls, Clockwork, ElderTree, Giant, Tutorial, Ruins, Lagoon, Meadow, PenguinPass, SeasonShore][WORLDS.find(w)].new()
 	lv.world_seed = int(a[1]) if a.size() > 1 and a[1].is_valid_int() else 7
 	lv.offline = true
 	add_child(lv)
@@ -166,6 +166,8 @@ func _hover() -> void:
 				var h := lv.terrain.height(lerpf(a.position.x + 0.03, a.end.x - 0.03, x / 4.0), lerpf(a.position.z + 0.03, a.end.z - 0.03, z / 4.0))
 				ground = maxf(ground, h)
 		var gap := a.position.y - ground
+		if ground < lv.terrain.water_y and a.position.y < lv.terrain.water_y + 0.06: # it swims, or stands in the water
+			continue
 		if gap > 0.06 and not o.ends_with("(Weight)") and not o.ends_with("(Mover)") and not o.ends_with("(Pal)"): # these float and ride
 			var held := false
 			for b: Dictionary in all:

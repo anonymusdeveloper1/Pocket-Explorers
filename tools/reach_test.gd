@@ -8,7 +8,7 @@ func _ready() -> void:
 	var bad := {}
 	var checked := 0
 	for sd in int(a[1]):
-		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass, "tutorial": Tutorial}[a[0]].new()
+		var lv: Level = {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass, "seasons": SeasonShore, "tutorial": Tutorial}[a[0]].new()
 		lv.world_seed = sd * 37 + 1
 		lv.offline = true
 		add_child(lv)
@@ -55,6 +55,11 @@ func _ready() -> void:
 				from = (p as Pier).field().global_position + (p as Pier).field().middle((p as Pier).node())
 			elif a[0] == "meadow" and k == 2 and at.x > 90.0: # the last handles, from where the last bridges end
 				from = (lv.parts.beam2 as BeamField).global_position + (lv.parts.beam2 as BeamField).middle((lv.parts.beam2 as BeamField).b().goal())
+			var field: Node = p.machine if p is Knob else null
+			if field is YearField: # from the middle of the same island: the paths of the seasons lead from one to the other
+				var on: int = p.place if p is SeasonBell or p is Lifebuoy else (field as YearField).place_of(at)
+				if on > 0:
+					from = field.global_position + YearField.isle(on)
 			for q: Part in lv.parts.values(): # behind a pond, from where the frog puts them ashore
 				if q is FrogPond and q.get_meta("stage", -1) == k and at.x > (q as FrogPond).dock().x:
 					from = (q as FrogPond).ashore(0)
@@ -74,7 +79,7 @@ func _ready() -> void:
 				var through := false
 				for q in path:
 					through = through or q.x > wall - 0.3
-				if not through and path.size() > 0 and path[-1].distance_to(Vector2(at.x, at.z)) < 1.45:
+				if not through and path.size() > 0 and path[-1].distance_to(Vector2(at.x, at.z)) < (p.reach - 0.2 if p is SeasonBell or p is Lifebuoy else 1.45):
 					ok = true
 					break
 			checked += 1

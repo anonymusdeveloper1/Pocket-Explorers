@@ -445,7 +445,7 @@ func _load_round(instant: bool) -> void:
 			n.rotation.y = PI * 0.5
 		_base.add_child(n)
 		var own: int = c.path[i][1]
-		var tile := Vox.node(SeasonThings.tile(own), 0.02)
+		var tile := Vox.node(SeasonThings.tile(own, i in c.thin), 0.02)
 		tile.rotation.y = -n.rotation.y # its symbol always looks to the front
 		n.add_child(tile)
 		var cover := Node3D.new()
@@ -453,6 +453,10 @@ func _load_round(instant: bool) -> void:
 		cover.add_child(Vox.node(SeasonThings.path(own, g + 1), 0.03))
 		if i in c.thin:
 			cover.add_child(Vox.node(SeasonThings.cracks(g + 1), 0.0))
+			var one := Node3D.new() # it carries one, and everybody sees that before
+			one.position = n.position + Vector3(0, 0.55, 0)
+			_base.add_child(one)
+			Glyphs.row(one, [["1"], "friend"], 0.44)
 		_paths.append([tile, cover, 1.0 if there(g) else 0.0, g])
 	for i in YearLogic.NODES:
 		bells[i].visible = i in c.bell
@@ -462,7 +466,7 @@ func _load_round(instant: bool) -> void:
 		var f := Node3D.new()
 		f.position = isle(c.goal[k]) + CORNERS[k] * 1.78
 		_base.add_child(f)
-		f.add_child(Vox.node(SeasonThings.flag(TeamLogic.FOUR[k]), 0.02))
+		f.add_child(Vox.node(SeasonThings.flag(TeamLogic.FOUR[k], CORNERS[k].x), 0.02))
 		var pole := StaticBody3D.new()
 		pole.collision_layer = Level.THIN
 		var s := CollisionShape3D.new()
@@ -480,7 +484,7 @@ func _load_round(instant: bool) -> void:
 		var e := ends(c.path[c.vine][0])
 		var side: Vector3 = (e[1] - e[0]).normalized().cross(Vector3.UP).abs()
 		_bean = Node3D.new()
-		_bean.position = (e[0] + e[1]) * 0.5 + (Vector3(0, 0, -1.75) if side.z > 0.5 else Vector3(1.75, 0, 0))
+		_bean.position = (e[0] + e[1]) * 0.5 + (Vector3(-0.5, 0, -1.62) if side.z > 0.5 else Vector3(1.56, 0, 0.26)) # beside the path, and clear of bells and lifebuoys
 		_base.add_child(_bean)
 		_bean_sign = Node3D.new()
 		_base.add_child(_bean_sign)

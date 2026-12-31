@@ -32,12 +32,21 @@ static func symbol(k: int, at: Vector3, size: float, flat := true, deep := 0.05)
 	return out
 
 
-## A tile that floats where a path will be: whose colour, and which season.
-static func tile(k: int) -> Array:
+## A tile that floats where a path will be: whose colour, and which season. broken: its path carries only one.
+static func tile(k: int, broken := false) -> Array:
 	var c := color(k)
 	var b := [[Vector3(0, -0.05, 0), Vector3(1.10, 0.09, 1.10), c, true], [Vector3(0, -0.03, 0), Vector3(0.92, 0.09, 0.92), Color(0.13, 0.17, 0.30), false, "plain"]]
 	b.append_array(symbol(k, Vector3(0, 0.03, 0), 0.74))
-	return b
+	if not broken:
+		return b
+	var out := []
+	for q: Array in b: # in two halves that have slid apart
+		for s: float in [-1.0, 1.0]:
+			var from := maxf(q[0].x - q[1].x * 0.5, -9.0 if s < 0.0 else 0.0)
+			var to := minf(q[0].x + q[1].x * 0.5, 0.0 if s < 0.0 else 9.0)
+			if to - from > 0.01:
+				out.append([Vector3((from + to) * 0.5 + 0.10 * s, q[0].y, q[0].z + 0.11 * s), Vector3(to - from, q[1].y, q[1].z)] + q.slice(2))
+	return out
 
 
 static func _rng(seed_: int) -> RandomNumberGenerator:
@@ -72,13 +81,15 @@ static func leaves(seed_: int) -> Array:
 ## Spring: pads of water lilies, and pink blossoms beside them.
 static func pads(seed_: int) -> Array:
 	var b := []
-	var g := Color(0.34, 0.70, 0.30)
+	var g := Color(0.08, 0.50, 0.46) # not like the grass
 	for i in 2:
 		var z := -0.52 + 1.04 * i
 		b.append([Vector3(0, -0.10, z), Vector3(1.52, 0.18, 0.94), g.lightened(0.06 * i), false, "leaf_"])
 		b.append([Vector3(0, -0.105, z), Vector3(1.84, 0.17, 0.62), g.lightened(0.06 * i), false, "leaf_"])
 		b.append([Vector3(0, -0.02, z), Vector3(0.09, 0.05, 0.86), g.lightened(0.28), false, "plain"])
 		b.append([Vector3(0, -0.02, z), Vector3(1.50, 0.05, 0.08), g.lightened(0.28), false, "plain"])
+		for s: float in [-1.0, 1.0]: # their pink edge
+			b.append([Vector3(0.90 * s, -0.05, z), Vector3(0.10, 0.12, 0.60), Color(1.0, 0.56, 0.70), false, "plain"])
 	for i in 3: # blossoms
 		var s := -1.0 if (i + seed_) % 2 == 0 else 1.0
 		b.append_array(blossom(Vector3(1.10 * s, -0.16, -0.72 + 0.70 * i), 0.62 + 0.14 * (i % 2)))
@@ -140,14 +151,15 @@ static func vine(_seed: int) -> Array:
 static func cracks(seed_: int) -> Array:
 	var r := _rng(seed_ + 11)
 	var b := []
-	var dark := Color(0.16, 0.18, 0.28)
+	var dark := Color(0.10, 0.24, 0.38)
 	for side: float in [-1.0, 1.0]:
-		var p := Vector2(0.60 * side, -0.05)
-		for i in 5:
-			var q := Vector2(side * (0.62 + r.randf_range(-0.22, 0.24)), -0.95 + 0.42 * (i + 0.5) + r.randf_range(-0.06, 0.06))
-			b.append([Vector3((p.x + q.x) * 0.5 if i else q.x, 0.008, q.y), Vector3(0.09, 0.03, 0.44), dark, false, "plain"])
-			b.append([Vector3(q.x + 0.12 * side * (1 if i % 2 else -1), 0.008, q.y + 0.18), Vector3(0.34, 0.03, 0.08), dark, false, "plain"])
-			p = q
+		var x := 0.70 * side
+		for i in 4: # a zigzag from end to end
+			var z := -0.72 + 0.48 * i
+			var to := side * (0.80 if i % 2 else 0.64) + r.randf_range(-0.04, 0.04)
+			b.append([Vector3(x, 0.008, z), Vector3(0.07, 0.03, 0.48), dark, false, "plain"])
+			b.append([Vector3((x + to) * 0.5, 0.008, z + 0.24), Vector3(absf(to - x) + 0.07, 0.03, 0.07), dark, false, "plain"])
+			x = to
 	return b
 
 
@@ -172,7 +184,7 @@ static func stalk(step: int, of: int) -> Array:
 	return b
 
 
-## A flag for the island one has to get to.
-static func flag(who: String) -> Array:
+## A flag for the island one has to get to. side: it flies out over the water, or somebody would walk through it.
+static func flag(who: String, side: float) -> Array:
 	var c := Props.who_color(who)
-	return [[Vector3(0, 0.75, 0), Vector3(0.10, 1.50, 0.10), Props.WOOD_D, false, "wood"], [Vector3(0, 0.05, 0), Vector3(0.30, 0.10, 0.30), Props.GREY, false, "stone"], [Vector3(0.30, 1.24, 0), Vector3(0.52, 0.40, 0.05), c], [Vector3(0.62, 1.22, 0.01), Vector3(0.16, 0.30, 0.05), c.darkened(0.10)]]
+	return [[Vector3(0, 0.75, 0), Vector3(0.10, 1.50, 0.10), Props.WOOD_D, false, "wood"], [Vector3(0, 0.05, 0), Vector3(0.30, 0.10, 0.30), Props.GREY, false, "stone"], [Vector3(0.30 * side, 1.24, 0), Vector3(0.52, 0.40, 0.05), c], [Vector3(0.62 * side, 1.22, 0.01), Vector3(0.16, 0.30, 0.05), c.darkened(0.10)]]

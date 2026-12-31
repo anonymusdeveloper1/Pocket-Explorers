@@ -149,7 +149,7 @@ func _land() -> void:
 	trees([[3.0, -10.4, 1.1], [11.0, -10.2], [19.0, -10.5, 1.15], [27.0, -10.2], [36.0, -10.4, 1.1], [45.0, -10.2], [53.0, -10.5, 1.2], [62.0, -10.2], [71.0, -10.4, 1.1], [80.0, -10.2, 1.15], [89.0, -10.4], [98.0, -10.2, 1.1]])
 	_plant_tree()
 	Camp.decorate(self, t, Rect2(0, -8, 115, 16), 0.28, 73, func(x: float, z: float):
-		if busy(x, z) or x > 103.0 and absf(z) < 3.6 or Vector2(x - TREE.x, z - TREE.z).length() < 2.0:
+		if busy(x, z) or z > 7.0 or x > 103.0 and absf(z) < 3.6 or Vector2(x - TREE.x, z - TREE.z).length() < 2.0:
 			return true
 		for q: Array in rooms:
 			var d: float = x - q[0]
