@@ -55,8 +55,10 @@ func _ready() -> void:
 	await wait(4.4)
 	await tap(button("PLAY WITH AI"))
 	await wait(0.8)
-	await tap(main.screen.get_meta("areas").coral)
-	await wait(2.6)
+	await tap(main.screen.get_meta("racks")[0]._heads.cobalt)
+	await wait(1.4)
+	await tap(main.screen.get_meta("racks")[1]._heads.violet)
+	await wait(1.6)
 	var book: ChallengeBook = main.screen.find_children("*", "ChallengeBook", true, false)[0] if main.where == "challenges" else null
 	if book == null:
 		await tap(button("CHALLENGES"))

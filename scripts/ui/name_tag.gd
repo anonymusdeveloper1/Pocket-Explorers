@@ -3,7 +3,10 @@ extends Control
 ## The plate over an explorer in the room: its name, whose it is, how many challenges they have won, and a green tick
 ## when it is taken.
 
-var who := ""
+var who := "": ## the part, see Cast. Another one, or another figure: it is painted anew
+	set(v):
+		who = v
+		queue_redraw()
 var role := "" ## "", "you", "friend" or "ai"
 var won := -1 ## challenges won by whoever has it, -1: not shown
 var _chip: KitChip
@@ -11,7 +14,7 @@ var _cups: KitChip
 var _tick: KitTick
 
 
-func _init(name_: String) -> void:
+func _init(name_ := "") -> void:
 	who = name_
 	mouse_filter = MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(196, 90)
@@ -61,4 +64,4 @@ func _place() -> void:
 func _draw() -> void:
 	KitBox.stamp(get_canvas_item(), "glass", Rect2(4, 34, 188, 42))
 	KitBox.stamp(get_canvas_item(), "tip", Rect2(87, 73.5, 22, 14))
-	UI.write(self, who.capitalize(), Rect2(12, 34, 172, 41), 23, UI.CREAM, Color(0, 0, 0, 0.4))
+	UI.write(self, Cast.name_of(who) if who != "" else "", Rect2(12, 34, 172, 41), 23, UI.CREAM, Color(0, 0, 0, 0.4))

@@ -80,7 +80,7 @@ From Glow Grove on, challenges go from easy to hard: stage by stage, and round b
 In the last five, each explorer carries a different tool. Every boss is a trick for two in three rounds: nobody can
 beat it alone, and it is never hurt. They live in `scripts/bosses`.
 
-Boards with an O or C can only be read by that explorer. Layouts come from `Bank`: every seed in it was
+Boards with a letter on top can only be read by the explorer whose name begins with it. Layouts come from `Bank`: every seed in it was
 solved and graded by `tools/make_bank.gd` (run it again after changing puzzle rules). The sliding slabs
 come from `tools/make_slabs.js`, the climbing walls and tool puzzles from `tools/make_walls.js`, the cliffs of
 Eagle Cliff from `tools/make_cliffs.gd`.

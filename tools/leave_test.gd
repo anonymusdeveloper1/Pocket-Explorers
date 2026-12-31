@@ -21,7 +21,6 @@ func _ready() -> void:
 	check("back closes the settings", main.overlay == null and main.where == "home")
 	main._create_room()
 	Net.set_ai(true)
-	Net.toggle_claim("orange")
 	Net.choose_world("creek")
 	main._challenges()
 	back()

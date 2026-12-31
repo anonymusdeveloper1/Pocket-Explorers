@@ -4,7 +4,8 @@ extends Node3D
 
 var terrain: Terrain
 var avatars := {}
-var rings := {}
+var _stones := [{}, {}] ## for each place the stones to stand on, in both colours
+var _stood := ["", ""] ## the figure that stood on each place just now
 var cam: Camera3D
 var _view := "home"
 var _t := 0.0
@@ -17,7 +18,7 @@ const VIEWS := {
 	"home": [Vector3(-0.35, 2.05, 6.9), Vector3(-0.35, 1.72, 0.0), 40.0],
 	"lobby": [Vector3(0, 2.75, 8.3), Vector3(0, 1.95, 0), 40.0],
 }
-const SPOTS := {"orange": Vector3(-1.95, 1.44, 1.6), "coral": Vector3(1.95, 1.44, 1.6)}
+const SPOTS := [Vector3(-1.95, 1.44, 1.6), Vector3(1.95, 1.44, 1.6)] ## the places in the camp: the owner of the room, and the friend or the AI
 const HOME_SPOTS := {"orange": Vector3(1.95, 1.0, 2.0), "coral": Vector3(0.72, 1.0, 2.5)}
 
 
@@ -26,14 +27,16 @@ func _ready() -> void:
 	Atmosphere.clouds(self, Vector3(0, 6, 0))
 	_ground()
 	_props()
-	for who: String in SPOTS:
-		var ped := Props.pedestal(Props.GOLD if who == "orange" else Props.CORAL)
-		ped.position = Vector3(SPOTS[who].x, 1.0, SPOTS[who].z)
-		ped.scale = Vector3(0.74, 1, 0.74)
-		ped.set_meta("pedestal", true)
-		add_child(ped)
+	for who: String in ["orange", "coral"]:
+		for i in 2:
+			var ped := Props.pedestal(Props.GOLD if who == "orange" else Props.CORAL)
+			ped.position = Vector3(SPOTS[i].x, 1.0, SPOTS[i].z)
+			ped.scale = Vector3(0.74, 1, 0.74)
+			ped.visible = false
+			add_child(ped)
+			_stones[i][who] = ped
 		var a := Avatar.create(who)
-		a.position = SPOTS[who]
+		a.position = HOME_SPOTS[who]
 		add_child(a)
 		avatars[who] = a
 	cam = Camera3D.new()
@@ -217,35 +220,40 @@ static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_v
 	Props.scatter(to, Props.rock_mesh(1), sets.rock1, true, "optional")
 
 
-## The figures that have been picked step onto their places.
-func dress() -> void:
+## Everybody steps onto their place, as who they are now. The stones there show the colour they will have in the puzzles.
+## True when somebody new stands there.
+func dress() -> bool:
+	var home := _view == "home"
+	var news := false
 	for who: String in avatars:
-		var old: Avatar = avatars[who]
-		if old.figure == Cast.figure(who):
-			continue
-		var a := Avatar.create(who)
-		a.position = old.position
-		a.rotation = old.rotation
-		old.queue_free()
-		add_child(a)
-		a.reset_physics_interpolation()
-		avatars[who] = a
-		if _view == "lobby":
-			celebrate(who)
+		if avatars[who].figure != Cast.figure(who):
+			var a := Avatar.create(who)
+			a.rotation = avatars[who].rotation
+			avatars[who].queue_free()
+			add_child(a)
+			avatars[who] = a
+		var place := 0 if Net.part_at(0) == who else (1 if Net.part_at(1) == who else -1)
+		avatars[who].visible = home or place >= 0
+		var at: Vector3 = HOME_SPOTS[who] if home or place < 0 else SPOTS[place]
+		if avatars[who].position.distance_to(at) > 0.1:
+			avatars[who].position = at
+			avatars[who].reset_physics_interpolation()
+	var left := Net.part_at(0) if Net.part_at(0) != "" else ("orange" if Net.part_at(1) == "" else Cast.other(Net.part_at(1)))
+	for i in 2:
+		for who: String in _stones[i]:
+			_stones[i][who].visible = not home and (who == left) == (i == 0)
+		var part := Net.part_at(i)
+		var now := Cast.figure(part) if part != "" and not home else ""
+		if now != _stood[i] and now != "":
+			celebrate(part)
+			news = true
+		_stood[i] = now
+	return news
 
 
 func show_view(v: String) -> void:
 	_view = v
 	dress()
-	var spots: Dictionary = HOME_SPOTS if v == "home" else SPOTS
-	for who: String in avatars:
-		var a: Avatar = avatars[who]
-		if a.position.distance_to(spots[who]) > 0.1:
-			a.position = spots[who]
-			a.reset_physics_interpolation()
-	for c in get_children():
-		if c is Node3D and c.has_meta("pedestal"):
-			c.visible = v != "home"
 
 
 func celebrate(who: String) -> void:
@@ -274,7 +282,7 @@ func _process(delta: float) -> void:
 	for who: String in avatars:
 		var a: Avatar = avatars[who]
 		var to := cam.position - a.position
-		a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z) + (0.25 if who == "orange" else -0.25) * (1.0 if _view == "lobby" else -0.6), k)
+		a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z) + (-0.15 * (1.0 if who == "orange" else -1.0) if _view == "home" else (0.25 if a.position.x < 0.0 else -0.25)), k)
 	_emote_wait -= delta
 	if _emote_wait <= 0.0:
 		_emote_wait = randf_range(3.5, 6.0)
