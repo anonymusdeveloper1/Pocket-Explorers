@@ -1896,10 +1896,15 @@ func _ask_restart() -> void:
 		_restart.rpc()
 
 
-@rpc("authority", "call_local", "reliable")
-func _restart() -> void:
+## The AI forgets what it had in mind.
+func _think_anew() -> void:
 	if companion:
 		companion.reset()
+
+
+@rpc("authority", "call_local", "reliable")
+func _restart() -> void:
+	_think_anew()
 	var k := pack()
 	if k and (k.foes()[0] is Boss or k.foes()[0] is StormEagle): # in the middle of a boss only the fight starts again, not the puzzle before it
 		for p: Player in players.values():
