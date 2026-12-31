@@ -550,6 +550,8 @@ func _draw() -> void:
 	var edge: Array[Vector2] = [] ## where heads are already
 	for them: String in level.others(level.active):
 		var f: Player = level.players[them]
+		if f.seat is Saddle and level.me().seat is Saddle: # the four sit too close together for names
+			continue
 		var speaks: bool = level.crew().size() == 2 or them == _voice
 		var at := f.get_global_transform_interpolated().origin + Vector3(0, 2.15, 0)
 		var col := Props.who_color(f.who)

@@ -5,7 +5,7 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"; O="$
 W=(creek switchworks lighthouse floodworks skyrail grove mine observatory cliff falls clockwork tree giant ruins lagoon)
 L=(); add() { L+=("$*"); } # name, then what Godot gets
 add compile --path . res://tools/compile_test.tscn
-for t in touch close leave menu post pace cast four grow team; do [ -f tools/${t}_test.tscn ] && add $t --path . res://tools/${t}_test.tscn; done
+for t in touch close leave menu post pace cast four grow team lagoon; do [ -f tools/${t}_test.tscn ] && add $t --path . res://tools/${t}_test.tscn; done
 for t in back room ride fight balloon mate plants poke cling corner; do [ -f tools/${t}_test.tscn ] && add $t --fixed-fps 60 --path . res://tools/${t}_test.tscn; done
 for g in "creek switchworks floodworks" "skyrail mine cliff falls" "clockwork tree giant"; do add "hum-${g%% *}" --path . res://tools/hum_test.tscn -- $g; done
 add victory --path . res://tools/victory_view.tscn

@@ -318,14 +318,15 @@ func _frog(delta: float) -> void:
 		if _idle < 0.0:
 			_idle = randf_range(3.0, 7.0)
 			rig.knock("squash", -0.8)
-			Sfx.play("mushroom", 0.55, -8.0, _at)
+			rig.knock("head", -1.6)
+			Sfx.play("frog_croak", randf_range(0.94, 1.06), -5.0, _at)
 		_pose = "sit"
 	else:
 		var a: Array = _acts[0]
 		if _t == 0.0 and a[0] in ["hop", "leap"]:
 			rig.knock("squash", -3.0)
-			Sfx.play("leap", 0.62 if a[0] == "leap" else 0.74, 2.0, _at)
-			Sfx.play("mushroom", 0.6, -2.0, _at)
+			Sfx.play("leap", 0.62 if a[0] == "leap" else 0.74, 0.0, _at)
+			Sfx.play("frog_hup", 0.94 if a[0] == "leap" else 1.08, 2.0, _at)
 		_t = minf(_t + delta / a[5], 1.0)
 		var flies: bool = a[0] in ["hop", "leap"]
 		var k := smoothstep(0.0, 1.0, clampf((_t - 0.14) / 0.78, 0.0, 1.0)) if flies else smoothstep(0.0, 1.0, _t)
@@ -376,7 +377,7 @@ func _tongue_out(delta: float) -> void:
 	if _lick >= 1.0:
 		return
 	if _lick == 0.0:
-		Sfx.play("whoosh", 1.6, -2.0, _at)
+		Sfx.play("frog_tongue", 1.0, 2.0, _at)
 	var before := _lick
 	_lick = minf(_lick + delta / TIME[3], 1.0)
 	var from := rig.mouth()
@@ -393,7 +394,7 @@ func _tongue_out(delta: float) -> void:
 	if d.length() > 0.05:
 		_tongue.global_transform = Transform3D(Basis.looking_at(-d.normalized(), Vector3.UP), from).scaled_local(Vector3(1, 1, d.length()))
 	if before < 0.34 and _lick >= 0.34:
-		Sfx.play("chime" if not is_log else "slab", 1.3, -2.0, _tip)
+		Sfx.play("chime" if not is_log else "crate", 1.2, -4.0, _tip)
 		if not is_log and _caught:
 			Fx.sparkle(level, _tip, Color(1.0, 0.88, 0.4))
 	if not is_log and _caught and _lick > 0.34:
@@ -406,7 +407,7 @@ func _tongue_out(delta: float) -> void:
 			_caught.visible = false
 			_caught.scale = Vector3.ONE
 			rig.thump(0.4)
-			Sfx.play("mushroom", 0.5, 0.0, _at)
+			Sfx.play("frog_gulp", 1.0, 2.0, _at)
 		_caught = null
 
 
@@ -430,6 +431,7 @@ func _swim(delta: float) -> void:
 			if _fish_path[5]:
 				_snap = 0.0
 				Sfx.play("splash", 0.9, 3.0, p)
+				Sfx.play("croc_snap", 1.1, 3.0, p)
 				Fx.splash(level, Vector3(p.x, level.terrain.water_y, p.z))
 			_fish_path = []
 			if _acts.is_empty():

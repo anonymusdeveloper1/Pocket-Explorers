@@ -1,13 +1,13 @@
 #!/bin/bash
 # A challenge for four with three phones: two friends take over from AIs one after the other, one is lost, the AI steps in, the
 # friend comes back. Then the phone with the room is gone: one friend goes on with the game, and the other finds it by itself.
-# usage: tools/team_lost_test.sh [port]
+# usage: tools/team_lost_test.sh [port] [world]
 G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64.exe"; T="$(cygpath -m "${TEMP:-/tmp}")"; P=${1:-54200}; OK=1; ALL=()
 want() { # file, text that has to be in its last line, what it means
   for i in $(seq ${3:+250}); do tail -1 "$T/$1" | grep -qE "$2" && { echo "  ok   $3"; return; }; sleep 0.1; done; OK=0; echo "  BAD  $3: $(tail -1 "$T/$1" | cut -c1-300)"; }
 start() { # log, then what the game gets
   local L=$1; shift; "$G" --headless --path . -- --port $P "$@" > "$T/$L" 2>&1 & LAST=$!; ALL+=($LAST); }
-start tl_h.log --world ruins --seed 9 --ai-game orange --figures cobalt --watch HOST; H=$LAST
+start tl_h.log --world ${2:-ruins} --seed 9 --ai-game orange --figures cobalt --watch HOST; H=$LAST
 want tl_h.log 'paused=false .*me=cobalt .*bots=\["orange", "coral", "violet"\] mine=\["orange", "coral", "cobalt", "violet"\]' "alone: three AIs, all moved by this phone"
 C=$(grep -oE "^ROOM [0-9]{6}" "$T/tl_h.log" | cut -c6-)
 start tl_a.log --rejoin "$C" --figures coral --watch A; A=$LAST
