@@ -458,7 +458,7 @@ func stays_open(_c: Vector2i) -> bool: return false
 ## Every step: whoever got somewhere else after all is brought back, and so is who is stuck between two things.
 func _stray(delta: float) -> void:
 	for p: Player in players.values():
-		if not p.local or p.mount or p.cling or p.platform_id != "" or p.frozen:
+		if not p.local or p.mount or p.cling or p.seated() or p.platform_id != "" or p.frozen:
 			_lost[p.who] = 0.0
 			continue
 		if fmod(clock, 0.25) >= delta:
@@ -498,6 +498,9 @@ func _on_part(p: Player) -> bool:
 func bring_back() -> void:
 	var p := me()
 	if done or p.down:
+		return
+	if p.seat: # it only gets them down, and only where they may get off
+		stand_up()
 		return
 	var at := p.safe_point
 	if clock - _brought < 25.0 or at.distance_to(p.global_position) < 2.0:
@@ -688,7 +691,7 @@ func _toys() -> void:
 ## What the hand button does when there is nothing else to do: an animal to pet, or the friend's hand.
 func toy(who: String) -> Part:
 	var p: Player = players[who]
-	if five == null or p.down or p.holding != "" or p.carrying != "" or p.mount or p.cling:
+	if five == null or p.down or p.seated() or p.holding != "" or p.carrying != "" or p.mount or p.cling:
 		return null
 	if five.prompt(who) == "CLAP":
 		return five
@@ -1626,6 +1629,8 @@ func usable(who: String) -> Part:
 	var p: Player = players[who]
 	if p.down: # who sits on the floor can't use anything
 		return null
+	if p.seated():
+		return p.seat if p.seat and p.seat.prompt(who) != "" else null
 	if p.holding != "":
 		return parts[p.holding]
 	if p.carrying != "":
@@ -1709,14 +1714,55 @@ func _use(who: String, id: String, down: bool, at: Vector3) -> void:
 		return
 	var part: Part = parts[id]
 	use_at = at
-	var near: bool = use_at.distance_to(part.global_position) < part.reach + 1.0
+	var near: bool = use_at.distance_to(part.global_position) < part.reach + 1.0 or players[who].seat == part
 	if near or not down or players[who].carrying == id:
 		var before := part.state.duplicate()
 		part.host_use(who, down)
-		if OS.is_debug_build() and down and part.state == before and not part is GoldGrip: # that one changes the boss instead
+		if OS.is_debug_build() and down and part.state == before and not part is GoldGrip and not part is Seat: # those change the boss or the puzzle instead
 			print("USE ignored: ", who, " ", id, " carrying=", players[who].carrying, " state=", before)
 	elif OS.is_debug_build():
 		print("USE too far: ", who, " ", id, " at=", at, " part=", part.global_position)
+
+
+# --- Seats ----------------------------------------------------------------------------
+
+## The jump button of somebody who sits: off again, if the seat allows it.
+func stand_up() -> void:
+	if is_host():
+		_stand(active)
+	else:
+		_ask_stand.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_stand() -> void:
+	if is_host():
+		_stand(part_of(multiplayer.get_remote_sender_id()))
+
+
+func _stand(who: String) -> void:
+	if players.has(who) and players[who].seat and not done:
+		players[who].seat.host_leave(who)
+
+
+## Over to another seat of the same machine: its move m.
+func change_seat(id: String, m: int) -> void:
+	if is_host():
+		_change(active, id, m)
+	else:
+		_ask_change.rpc_id(1, id, m)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_change(id: String, m: int) -> void:
+	if is_host():
+		_change(part_of(multiplayer.get_remote_sender_id()), id, m)
+
+
+func _change(who: String, id: String, m: int) -> void:
+	var on := parts.get(id) as Machine
+	if on and not done and on.can(who, m):
+		on.tap(who, m)
 
 
 # --- State sync -------------------------------------------------------------------
@@ -1842,6 +1888,8 @@ func next_stage() -> void:
 @rpc("authority", "call_local", "reliable")
 func _stage(n: int) -> void:
 	stage = n
+	for p: Player in players.values():
+		p.crown = 0.0
 	notes.clear()
 	stage_changed.emit(n)
 	objective_changed.emit()
@@ -1980,9 +2028,9 @@ func ping_at(screen: Vector2) -> void:
 			continue
 		if part is Rescue or part is HighFive or part is Pal and not part.visible or part is Pack or part is Fence or part is Creature or part is Swooper or part is Balloon or part.has_meta("gone") or part.get_parent().has_meta("gone"): # nothing to see there
 			continue
-		if part is Machines.TilePad and part.global_position.y < me().global_position.y - 4.0:
+		if part.global_position.y < me().global_position.y - 40.0 or part is Machines.TilePad and part.global_position.y < me().global_position.y - 4.0: # it only waits for a later round
 			continue
-		var at := part.global_position + Vector3(0, 0.1 if part is Machines.TilePad else 0.6, 0)
+		var at := part.global_position + Vector3(0, 0.1 if part is Machines.TilePad or part is Spot else 0.6, 0)
 		if cam.is_position_behind(at):
 			continue
 		var d := cam.unproject_position(at).distance_to(screen)

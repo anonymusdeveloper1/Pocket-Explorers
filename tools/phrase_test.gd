@@ -77,7 +77,7 @@ func _files(t: String, where: String) -> void:
 
 
 static func make(world: String) -> Level:
-	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins}[world].new()
+	return {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}[world].new()
 
 
 static func _worlds() -> Dictionary:
@@ -129,12 +129,16 @@ func _strings() -> void:
 
 
 static func _world_by(script: String) -> String:
-	return {"elder_tree": "tree", "storm_eagle": "cliff"}.get(script, script)
+	return {"elder_tree": "tree", "storm_eagle": "cliff", "penguin_pass": "penguins"}.get(script, script)
 
 
-## The challenge for four: as each of them.
+## The challenges for four: as each of them.
 func _four(seen: Dictionary) -> void:
-	var lv := Ruins.new()
+	for w: String in ["ruins", "lagoon", "meadow", "penguins"]:
+		await _four_in(w, {"ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}[w].new(), seen)
+
+
+func _four_in(world: String, lv: Team, seen: Dictionary) -> void:
 	lv.world_seed = 7
 	lv.offline = true
 	add_child(lv)
@@ -143,7 +147,7 @@ func _four(seen: Dictionary) -> void:
 		lv.stage = stage
 		for who: String in lv.crew():
 			for t: String in [lv.objective(who), lv.tip(who), lv.hint(who)]:
-				_shown(t, "ruins", seen, "stage %d, %s" % [stage + 1, who])
+				_shown(t, world, seen, "stage %d, %s" % [stage + 1, who])
 	remove_child(lv)
 	lv.queue_free()
 

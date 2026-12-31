@@ -4,7 +4,7 @@ extends Node
 ## Run it with tools/photos.sh, which also makes them small.
 ## godot --path . --resolution 1280x720 res://tools/photos.tscn -- <out folder> <world> ...
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}
 ## Where a stage has no machine, or a better view: [x, z] the two stand around.
 const SPOTS := {"creek0": [18.5, -0.4], "creek1": [35.0, 1.6], "creek2": [61.5, 1.0], "switchworks0": [13.0, 0.6], "floodworks1": [34.4, 1.0], "grove1": [44.4, 1.4]}
 
@@ -101,6 +101,120 @@ func _pose(lv: Level, w: String, k: int) -> void:
 		lv.cam.fov = 44.0
 		lv.cam.global_position = m.global_position + Vector3(13.5, 13.0, 24.5)
 		lv.cam.look_at(m.global_position + Vector3(13.5, -0.6, 6.0))
+		return
+	if lv is Lagoon: # all four on the frog, or on the leaf, one of them still at the edge
+		lv.set_process(true)
+		for p: Player in lv.players.values():
+			p.set_process(true)
+		if m is FrogPond:
+			for s: Saddle in m.saddles:
+				lv.set_state(s.id, {"by": s.only})
+			var l: LagoonLogic.Frog = m.l()
+			var way := l.solve(l.start())
+			var to := l.start()
+			for q in way.size() - 1: # as far as it takes until one sees its face
+				to = l.step(to, way[q])
+				if q > 1 and to[1] < 2:
+					break
+			await wait(0.8)
+			m.state.s = to
+			m._at = Vector3.ZERO
+			m.apply({}, true)
+			await wait(0.9)
+			var pond := m as FrogPond
+			if k == 0: # in the middle of a leap
+				var b := pond._at + Vector3(3.4, 0, 1.2)
+				pond._acts = [["leap", pond._at, b, 1.2, 1.2, 1.0]]
+				await wait(0.47)
+			lv.set_process(false)
+			pond.set_process(false)
+			for p: Player in lv.players.values():
+				p.set_process(false)
+			var at := pond._at if k == 0 else pond._at.lerp(pond._next.global_position, 0.4)
+			lv.cam.fov = 42.0
+			lv.cam.global_position = at + (Vector3(4.6, 3.0, 6.6) if k == 0 else Vector3(3.4, 6.2, 8.6))
+			lv.cam.look_at(at + Vector3(0.2, 1.7 if k == 0 else 0.6, 0))
+			return
+		else:
+			var way: Array = m.logic().solve(m.state.s)
+			for q in 3:
+				lv.set_state(m.id, {"s": m.logic().step(m.state.s, way[q])})
+		await wait(1.2)
+		return
+	if lv is PenguinPass: # it flies, from one to the next
+		(lv as PenguinPass).night.want = PenguinPass.DARK[k]
+		(lv as PenguinPass).night.jump()
+		var f := m as TossField
+		f.state = {"round": 1 if k == 1 else 0, "s": f.rounds[1 if k == 1 else 0].start(), "won": 0, "dir": 0}
+		f.apply({}, true)
+		lv.set_process(true)
+		for p: Player in lv.players.values():
+			p.set_process(true)
+			p.teleport(f.asides[lv.crew().find(p.who)].global_position)
+		await wait(0.8)
+		var way: Array = f.t().solve(f.state.s)
+		for q in 3 if k != 1 else 2: # so many moves, and in the middle of the last one the picture is taken
+			var mv: int = way[q]
+			var who: String = f.t().who(mv)
+			if mv >= 8:
+				f.press(who, TossField.TURN + (mv - 8) / 4 % 4)
+				lv.players[lv.crew()[(mv - 8) % 4]].teleport(f.stand_at(f.ring()))
+				await wait(0.6)
+			f.press(who, mv if mv < 8 else TossField.THROW)
+			if q < (2 if k != 1 else 1):
+				await wait(1.6)
+		while f._flights.is_empty() or f._flights.since / f._flights.time < 0.45:
+			await get_tree().process_frame
+		var mid: Vector3 = f._chick.global_position
+		f.set_process(false)
+		f._chick.set_process(false)
+		lv.set_process(false)
+		lv.cam.fov = 44.0
+		lv.cam.global_position = f.global_position + Vector3(1.6 + (mid.x - f.global_position.x) * 0.3, 7.8, 13.6)
+		lv.cam.look_at(f.global_position.lerp(mid, 0.25) + Vector3(0, 0.2, 0.6))
+		return
+	if lv is Meadow: # almost solved: one of them is still on the way
+		lv.set_process(true)
+		(lv as Meadow).night.want = Meadow.DARK[k]
+		(lv as Meadow).night.jump()
+		for p: Player in lv.players.values():
+			p.set_process(true)
+		if m is SpotField:
+			var f := m as SpotField
+			f.state = {"round": 1 if k == 0 else 2, "s": f.rounds[0].start(), "won": 0}
+			f.apply({}, true)
+			await wait(0.5)
+			for who: String in lv.crew():
+				lv.players[who].teleport(f.asides[lv.crew().find(who)].global_position)
+			var way: Array = f.logic().solve(f.state.s)
+			for q in way.size() - (1 if k == 0 else 0):
+				var to: int = way[q] % f.l().span()
+				var who: String = f.logic().who(way[q])
+				if to < f.l().many():
+					lv.players[who].teleport(f.global_position + f.at(to) + Vector3(0, 0.05, 0))
+					lv.players[who].facing = 0.4
+					await wait(0.6)
+				else:
+					f.press(who, way[q])
+					await wait(0.8)
+		else:
+			var f := m as BeamField
+			var way: Array = m.logic().solve(m.logic().start())
+			f.state = {"round": 0, "won": 0, "s": m.logic().walk(m.logic().start(), way.slice(0, 4))}
+			f.apply({}, true)
+			for who: String in lv.crew():
+				lv.players[who].teleport(f.home(who))
+			await wait(1.2)
+			var who: String = m.logic().who(way[4])
+			lv.players[who].teleport(f.part_for(way[4]).global_position)
+			lv.set_process(false)
+			lv.cam.fov = 44.0
+			lv.cam.global_position = f.global_position + Vector3(8.6, 8.6, 14.0)
+			lv.cam.look_at(f.global_position + Vector3(6.3, 0.6, 0.6))
+			lv._use(who, f.part_for(way[4]).id, true, f.part_for(way[4]).global_position)
+			while f.gliders[lv.crew().find(who)]._t < 0.5:
+				await get_tree().process_frame
+			f.gliders[lv.crew().find(who)].set_process(false)
 		return
 	if lv is Ruins: # all four: on their tiles, or each behind their button
 		for i in 4:

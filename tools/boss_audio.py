@@ -173,5 +173,14 @@ make("croc_swish", 3, -28, lambda i: ends(mix(band(noise([1.0, .85, 1.15][i]), 2
 make("falls_dry", 1, -24, lambda i: ends(mix(band(noise(2.4), 300, 5200) * curve(2.4, (0, 1), (.35, .6), (.7, .12), (1, 0)), band(noise(2.4), 80, 320) * curve(2.4, (0, 1), (.3, .4), (.6, 0), (1, 0)) * 1.2, *[late(env(sweep(f, f * 1.7, .06), .003, .025) * .5, t) for f, t in ((420, 1.25), (560, 1.5), (380, 1.72), (610, 1.95), (450, 2.2))]), .05, .5))
 make("door_ram", 2, -17, lambda i: room(mix(modal([84, 76][i], IRON, 1.3) * 1.4, modal([211, 190][i], IRON, .8) * .5, thud(90, 32, .5, .14) * 1.7, tick(300, 3200, .014) * 1.0, late(ends(band(noise(.7), 400, 4600) * curve(.7, (0, .8), (1, 0)), .02, .3) * .5, .04)), .8, .25))
 
+# --- the giant frog of Lily Lagoon ------------------------------------------------------------------
+def croak(d, f0, f1, p0, p1, forms=OH): # a deep voice that is chopped into pulses, slower toward the end
+    p = np.cumsum(curve(d, (0, p0), (1, p1))) / R; chop = np.clip(np.sin(2 * np.pi * p), 0, 1) ** .7
+    return ends(throat(d, [(0, f0), (.35, f1), (1, f0 * .9)], forms, .1) * (.12 + chop) + band(noise(d), 300, 1500) * chop * .10, .015, .09)
+make("frog_croak", 3, -22, lambda i: room(mix(croak([.34, .30, .40][i], [96, 108, 88][i], [150, 172, 138][i], 34, 27), late(croak([.42, .36, .50][i], [118, 130, 104][i], [186, 205, 160][i], 31, 20, AH) * .9, [.36, .32, .43][i])), .4, .14))
+make("frog_hup", 3, -22, lambda i: mix(ends(horn(.24, [(0, [120, 132, 110][i]), (.5, [215, 240, 196][i]), (1, [250, 270, 230][i])], .5, .5, OH), .008, .07), env(band(noise(.20), 200, 1400), .004, .05) * .5, thud(120, 60, .2, .05) * .8))
+make("frog_tongue", 2, -23, lambda i: mix(ends(band(noise(.16), 900, 6500) * curve(.16, (0, .2), (.7, 1), (1, .1)), .01, .03) * .8, late(mix(tick(400, 5200, .008) * 1.2, env(sweep([900, 760][i], 240, .10, .7), .002, .03) * .9), .13), late(glug(260, 520, .10) * .5, .17)))
+make("frog_gulp", 2, -23, lambda i: mix(glug([190, 170][i], [90, 82][i], .20) * 1.2, late(glug([120, 110][i], [230, 210][i], .16) * .8, .16)))
+
 # --- all of them ----------------------------------------------------------------------------------
 make("snore", 2, -30, lambda i: ends(rec("snore", [.66, .58][i], 50, 2400)[:int(R * 1.7)], .15, .4))

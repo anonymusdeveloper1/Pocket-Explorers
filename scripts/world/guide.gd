@@ -455,6 +455,8 @@ func _idea(who: String) -> Array[Mark]:
 		return _stone(who)
 	if m is SlideFerry and not (m as SlideFerry).aboard(who):
 		return [_part(m, mine)]
+	if m is FrogPond and p.seat == null: # first onto the frog
+		return [_part((m as FrogPond).saddles[TeamLogic.FOUR.find(who)], mine)]
 	if m is Machines.TwinCarts and p.platform_id != "%s#%d" % [m.id, 0 if who == "orange" else 1]:
 		return find("carts", who)
 	var s: Array = m.state.s.duplicate()
@@ -486,6 +488,15 @@ func _idea(who: String) -> Array[Mark]:
 		by = ""
 	if _made([m.id, m.state.round] + s, mv, by == "" or by == who):
 		return marks
+	if m is FrogPond:
+		return [_rider(m, mv)]
+	if m is TossField:
+		return _tossed(m, mv, by, who)
+	if m is SpotField:
+		var to: Array[Mark] = [_place(m, mv, Props.who_color(by))]
+		if by != who:
+			to.append(_explorer(by))
+		return to
 	var out: Array[Mark] = []
 	if m is Machines.Canal:
 		var at: int = s[0 if by == "orange" else 1]
@@ -534,7 +545,36 @@ func _solved(l: Logic, s: Array, key: Array) -> Variant:
 	return null
 
 
+## Whoever has to do something on the frog: over their seat, not over the stone on the shore.
+func _rider(m: FrogPond, i: int) -> Mark:
+	return _spot(func(): return m.saddles[i].place().origin if is_instance_valid(m) else Vector3.INF, 2.0, 0.6, Props.who_color(TeamLogic.FOUR[i]))
+
+
+## The baby on its heap of snow; and later the place where it has to land, with whoever throws and whoever catches it.
+func _tossed(m: TossField, mv: int, by: String, who: String) -> Array[Mark]:
+	var out: Array[Mark] = []
+	if mv < 4:
+		out.append(_spot(func(): return m.mound.global_position if is_instance_valid(m) else Vector3.INF, 1.5, 0.8, Props.who_color(by)))
+	elif mv >= 8:
+		var c := m.t().aim(m.state.s[0], (mv - 8) / 16, (mv - 8) / 4 % 4)
+		var them: String = TeamLogic.FOUR[(mv - 8) % 4]
+		out.append(_spot(func(): return m.stand_at(c) if is_instance_valid(m) else Vector3.INF, 2.0, 1.0, Props.who_color(them)))
+		if them != by and them != who:
+			out.append(_explorer(them))
+	if by != who or mv >= 4 and mv < 8:
+		out.append(_explorer(by))
+	return out
+
+
+## Where somebody has to stand, or on whose shoulders they have to climb.
+func _place(m: SpotField, mv: int, col: Color) -> Mark:
+	var q := m.part_for(mv)
+	return _spot(func(): return q.global_position if is_instance_valid(q) else Vector3.INF, 2.6 if q is Shoulders else 2.0, 0.75 if q is Shoulders else 1.0, col)
+
+
 static func _find_knob(parts: Dictionary, m: Machine, index: int) -> Knob:
+	if m.part_for(index):
+		return m.part_for(index) as Knob
 	for q: Part in parts.values():
 		if q is Knob and q.machine == m and q.index == index:
 			return q

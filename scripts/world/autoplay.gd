@@ -526,6 +526,9 @@ func _play() -> void:
 	elif level is Cliff: await _free_cliff()
 	elif level is Ascent: await _ascent()
 	elif level is Ruins: await _ruins()
+	elif level is Lagoon: await _lagoon()
+	elif level is Meadow: await _meadow()
+	elif level is PenguinPass: await _penguins()
 
 
 # --- Eagle Cliff: free climbing and the balloon -------------------------------------------
@@ -963,6 +966,194 @@ func _ruins() -> void:
 	say("FINISHED in %.1fs of game time" % level.clock)
 
 
+func _lagoon() -> void:
+	var at := [Vector3(4.6, 1, 0.0), Vector3(38.2, 1, 0.0), Vector3(65.6, 1, 0.0)]
+	var ids := ["frog", "leaf", "pike"]
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		if level.me().seat == null and not level.puzzle_done(k):
+			await go(at[k].x, at[k].z + side(), 0.8)
+		await _together(ids[k])
+		await until(func(): return not level.me().seated(), "getting off", 12.0)
+		if k == 1: # round the leaf
+			var z := 6.7 if who in ["orange", "violet"] else -6.7
+			await go(level.me().global_position.x, z, 0.4)
+			await go(54.0, z, 0.5)
+		if k < 2:
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+func _meadow() -> void:
+	var at := [Vector3(6.6, 1, 0.0), Vector3(37.4, 1, 0.0), Vector3(64.0, 1, 0.0)]
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		if not level.puzzle_done(k) and k < 2:
+			await go(at[k].x, at[k].z + side(), 0.8)
+		for id: String in [["garden"], ["shadows"], ["beam1", "beam2"]][k]:
+			await _together(id)
+			await until(func(): return not level.me().seated(), "getting off", 12.0)
+		if k < 2: # round the field
+			var z := 4.7 if k == 1 else 6.6 if who in ["orange", "violet"] else 5.9 # there between the field and the lamps
+			await _over(level.parts[["garden", "shadows"][k]], Vector3(level.me().global_position.x, 0, z))
+			await go(level.rooms[k][1] - 5.5, z, 0.5)
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await go(h.global_position.x - 1.5, level.me().global_position.z, 0.5)
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+func _penguins() -> void:
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		var m: TossField = level.parts[PenguinPass.IDS[k]]
+		if not m.solved():
+			await go(m.global_position.x - 9.0, side(), 0.8)
+		await _toss(m)
+		var z := 6.6 if who in ["orange", "violet"] else 5.9
+		await until(func(): return not level.me().seated(), "empty hands", 12.0)
+		await _over(m, Vector3(level.me().global_position.x, 0, z))
+		await go(m.global_position.x + 9.6, z, 0.5)
+		if k < 2:
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+## Throws and catches with the others, like a person who knows the way: with the stick and the buttons.
+func _toss(m: TossField) -> void:
+	var from := -1
+	while not m.solved():
+		if m.state.round != from:
+			from = m.state.round
+			_shot_in(1.2, "%s_%d" % [m.id, from + 1])
+		if m.busy > 0.0 or m.state.get("won", 0) > m.state.round or level.me().seated() and level.me().seat == null:
+			await tick()
+			continue
+		var job := m.job(who, m.t().solve(m.state.s))
+		match job[0]:
+			"grab":
+				if level.usable(who) != m.mound:
+					await _over(m, m.mound.global_position, 1.4)
+				await nap(0.4)
+				if level.usable(who) == m.mound:
+					await use(m.mound.id)
+			"down":
+				level.me().press_jump()
+				await nap(0.6)
+			"turn":
+				level.me().move = Vector2(TossLogic.WAYS[job[1]])
+				await nap(0.15)
+				level.me().move = Vector2.ZERO
+				await nap(0.3)
+			"throw":
+				await nap(0.3)
+				if level.me().seat and m.ready_throw() >= 0:
+					level.press_use(true)
+					level.press_use(false)
+					_shot_in(0.25, "%s_fly" % m.id)
+				await nap(0.4)
+			"stand":
+				await _over(m, m.stand_at(job[1]))
+				await nap(0.2)
+			"aside":
+				await _over(m, m.asides[TeamLogic.FOUR.find(who)].global_position)
+		await tick()
+	say("solved " + m.id)
+
+
+## Over the field from cell to cell, round whatever stands on it. near: so close is enough.
+func _over(m: GridField, to: Vector3, near := 0.35) -> void:
+	var t := 0
+	while t < 40 and Vector2(level.me().global_position.x - to.x, level.me().global_position.z - to.z).length() > near:
+		t += 1
+		var way := m.way(level.me().global_position, to)
+		if way.size() < 2: # the last one is where they want to be
+			break
+		await go(way[0].x, way[0].z, 0.45)
+	await go(to.x, to.z, near)
+
+
+## A place to stand, somebody's shoulders, or a bridge.
+func _take_place(m: Machine, move: int) -> void:
+	var q := m.part_for(move)
+	if q is Spot and level.me().seated():
+		level.stand_up()
+	elif q is Spot:
+		await _over(m, q.global_position)
+	elif q is Shoulders:
+		var t := 0.0
+		while level.usable(who) != q and not changed_(m, move) and t < 6.0: # whoever carries may still be walking
+			var way: Array = m.way(level.me().global_position, q.global_position)
+			var to: Vector3 = way[0] if way.size() > 1 else q.global_position
+			await go(to.x, to.z, 0.45 if way.size() > 1 else 1.3)
+			await tick()
+			t += 0.1
+		if level.usable(who) == q:
+			await use(q.id)
+	else:
+		await go(q.global_position.x, q.global_position.z, 0.4)
+		await use(q.id)
+
+
+## Sits down where a seat is, like a person: walks there, presses the button, and on the leaf hops on from cushion to cushion.
+func _take_seat(m: Machine, move: int) -> void:
+	var p := level.me()
+	if m is FrogPond:
+		var s: Saddle = m.saddles[TeamLogic.FOUR.find(who)]
+		if p.seat == null:
+			await go(s.global_position.x, s.global_position.z, 0.5)
+			level.press_use(true)
+			level.press_use(false)
+			await until(func(): return p.seat == s and not p._hop < 1.0, "sitting on the frog", 8.0)
+		return
+	var leaf: LeafFloor = m
+	var to := move % leaf.l().many()
+	if p.seat == null:
+		await until(func(): return level.usable(who) is Stool or changed_(m, move), "a free cushion", 20.0)
+		if not level.usable(who) is Stool:
+			return
+		level.press_use(true)
+		level.press_use(false)
+		var t := 0.0
+		while (p.seat == null or p._hop < 1.0) and t < 1.5: # somebody else may have been quicker
+			await tick()
+			t += get_physics_process_delta_time()
+	if p.seat and p.seat.slot != to:
+		level.change_seat(m.id, move)
+
+
+func changed_(m: Machine, move: int) -> bool: return m.solved() or not m.can(who, move)
+
+
 ## Solves a machine with three others: makes a move of its own as soon as one is possible, else waits for theirs.
 func _together(id: String) -> void:
 	var m: Machine = level.parts[id]
@@ -974,6 +1165,10 @@ func _together(id: String) -> void:
 		if m.state.round != from: # a picture of every round
 			from = m.state.round
 			_shot_in(1.2, "%s_%d" % [id, from + 1])
+		if m is FrogPond and not m.aboard():
+			await _take_seat(m, 0)
+			await tick()
+			continue
 		var s: Array = m.state.s.duplicate()
 		var r: int = m.state.round
 		var plan := m.logic().solve(s)
@@ -989,7 +1184,15 @@ func _together(id: String) -> void:
 		await nap(0.5)
 		if changed.call():
 			continue
-		await push(("%s_t%d" if m is Machines2.PadField else "%s_%d") % [id, plan[i]])
+		if m is LeafFloor:
+			await _take_seat(m, plan[i])
+		elif m is FrogPond:
+			level.press_use(true)
+			level.press_use(false)
+		elif m is SpotField or m is BeamField:
+			await _take_place(m, plan[i])
+		else:
+			await push(("%s_t%d" if m is Machines2.PadField else "%s_%d") % [id, plan[i]])
 		var t := 0.0
 		while not changed.call() and t < 1.5:
 			await tick()

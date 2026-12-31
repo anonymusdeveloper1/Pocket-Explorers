@@ -425,6 +425,62 @@ one thing that the others can't, and no puzzle can be solved without one of them
 
 There is no boss yet.
 
+## The second challenge for four: Lily Lagoon (10 to 15 minutes)
+![All four on the back of the giant frog](images/lagoon.jpg)
+
+Also only in the test version. Here you **sit down**. The jump button gets you off again.
+
+- **The giant frog.** Everybody stands on the stone in their colour and presses **Ride**. It only moves when all four sit on it, and each
+  of you can do one thing: Rusty lets it **hop** one ahead, Coral **leap** two ahead, Cobalt **turn** to the right, and Violet shoots its
+  **tongue** straight ahead. It lands only on lily pads. Catch every firefly, then hop onto the flower. You can get off at the shore only.
+- **The wobbling leaf.** It lies on a ball and has to be level, with all four on it. Violet weighs 1, Coral 2, Rusty 3 and Cobalt 4, and the
+  stones have their weight written over them. The further out somebody sits, the more they count. **Sit** gets you onto the nearest
+  cushion, the stick leads to the next one. The leaf always leans to the side that is too heavy.
+- **Logs and a pike.** The frog again, but its tongue can now pull a log closer, to land on. And a pike swims in a ring, one step after
+  every move you make. The red ring shows where it comes up next. If the frog is there, it leaps all the way back to the start; the
+  fireflies you have caught stay caught. Turning takes a move as well: with that you can let the pike swim by.
+- **The last gate** has four handles, as in Rainbow Ruins.
+
+![The pike comes up where the red ring is](images/lagoon_pike.jpg)
+
+## The third challenge for four: Midnight Meadow (10 to 15 minutes)
+![Everybody's lantern lights the garden in its own way](images/meadow.jpg)
+
+Only in the test version. It is **night**, everybody carries a lantern, and every puzzle is about light. You never press a button to solve
+something here: what counts is **where you stand**.
+
+- **The sleepy garden.** Light every moonflower, but wake no animal that sleeps. Rusty's lantern shines to the left and right, Coral's ahead
+  and back, both until a bush stops the light. Cobalt's shines two cells far to all four sides, and little Violet's all around her. The big
+  flowers with two dots over them want the light of two lanterns. Three gardens.
+- **The shadow wall.** A cloth with towers on it, and lamps in front. Fill every tower exactly to its top with a shadow, then it turns to
+  gold. Violet's shadow is 1 high, Coral's 2, Rusty's 3, Cobalt's 4, and every row closer to the lamps makes it 1 higher. From the
+  second round on that is not enough: a lighter one has to climb onto the shoulders of a heavier one (**Carry me**), and then both count.
+  Whoever carries can walk about. The jump button gets you down again.
+- **Bridges of light.** Every bridge has the colour of one of you. It shines while that one stands at either end, and it carries everybody
+  **but them**. Stand on the stone and press **Glide**. So you have to light the way for each other until all four are across, twice.
+- **The last gate** has four handles. Behind it the sun rises.
+
+![The shadows of four fill two towers](images/meadow_shadows.jpg)
+![Cobalt glides over Rusty's light](images/meadow_bridges.jpg)
+
+## The fourth challenge for four: Penguin Pass (10 to 15 minutes)
+![Rusty has thrown the baby penguin, Violet waits for it](images/penguins.jpg)
+
+Only in the test version. A baby penguin has to get home to its mother, and you **throw it from friend to friend**. **Grab** it, turn with the
+stick, and press **Throw**. Whoever holds it can't walk.
+
+- **Everybody throws exactly as far as they always count:** Violet 1 place, Coral 2, Rusty 3, Cobalt 4. The number floats over your head.
+- **A ring on the ice shows where it would land.** Yellow: somebody has to stand there to catch it. Green: throw! Red with a cross: it can't
+  land there. It flies over holes and over your heads, but not over the pillars of ice.
+- **Everybody has to throw it once**, and the last throw has to end in the nest. When your number is gone, you have thrown.
+- Lost your way? The jump button puts it down. It waddles back, and you start again.
+
+**Home, little one** is about the way. In **Hungry** it also wants the fish: it snaps them when it flies over their holes. In **Wind** every throw
+goes one place further, the way the flags and the arrows show, and on the last ice everybody throws twice. It begins on a bright
+afternoon and ends at night. Behind the last gate the whole family waits.
+
+![At night the wind helps, or it doesn't](images/penguins_wind.jpg)
+
 ## Playing with the AI
 
 - **It knows what to do and does its own part by itself**: the buttons, tiles and tool moves in its colour. You

@@ -9,11 +9,11 @@ extends Node
 ## more (boxes that are added).
 
 const SIZE := 640
-const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins"]
+const WORLDS := ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins"]
 const GROUPS := ["tools", "faces", "bosses", "golden"]
 const WATER := [Color(0.10, 0.52, 0.86), Color(0.22, 0.66, 0.94), Color(0.62, 0.90, 1.0)]
 
-var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins}
+var make := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass}
 var _studio: SubViewport
 var _table: Node3D ## what is photographed lies here and is turned, so the light always falls the same way
 var _cam: Camera3D
@@ -726,6 +726,152 @@ func _ruins(lv: Ruins) -> Dictionary:
 	}
 	for who: String in TeamLogic.FOUR:
 		out["mark_" + who] = [[Vox.node(TeamMachines.LampFloor.tile(who, Vector3.ZERO, cell), 0.02)], {"yaw": 0, "pitch": 56}]
+	return out
+
+
+func _lagoon(lv: Lagoon) -> Dictionary:
+	var out := {
+		"pad": [[Vox.node(FrogPond.pad_boxes(Color(0.36, 0.70, 0.31)), 0.03)], {"yaw": 24, "pitch": 34}],
+		"lotus": [[Vox.node(FrogPond.flower_boxes(), 0.03)], {"yaw": 24, "pitch": 34}],
+		"log_raft": [[Vox.node(FrogPond.log_boxes(), 0.03)], {"yaw": 28, "pitch": 30}],
+		"fly": [[FrogPond.fly_node()], {"yaw": 34, "pitch": 18}],
+		"cushion": [[Vox.node([[Vector3(0, 0.15, 0), Vector3(0.78, 0.16, 0.78), Color(0.96, 0.88, 0.66)], [Vector3(0, 0.23, 0), Vector3(0.58, 0.08, 0.58), Color(1.0, 0.95, 0.80)]], 0.04)], {"yaw": 28, "pitch": 30}],
+	}
+	var m: LeafFloor = lv.parts.leaf
+	m.begin([m.rounds[1]])
+	m._load_round(true)
+	m._leaf.basis = Basis(Vector3.BACK, -0.16)
+	out["wobble_leaf"] = [[m._leaf], {"yaw": 18, "pitch": 26, "labels": true}]
+	for q: Array in [["frog", FrogRig.new(), "sit", 34, 14], ["frog_lick", FrogRig.new(), "lick", 52, 12], ["pike", PikeRig.new(), "lurk", 62, 14]]:
+		if not _wants(q[0], "lagoon"):
+			q[1].free()
+			continue
+		var rig: BossRig = q[1]
+		add_child(rig)
+		rig.place(Vector3.ZERO, 0.0, q[2])
+		for i in 90:
+			rig.step(1.0 / 60.0, Vector3.ZERO, 0.0, q[2])
+		rig.bones.force_update_all_bone_transforms()
+		var mesh: MeshInstance3D = rig.find_children("*", "MeshInstance3D", true, false).filter(func(n): return n.skin != null)[0]
+		var all: Array = [_still(mesh, rig.bones)]
+		if q[0] == "frog_lick":
+			var at: Vector3 = rig.mouth()
+			all.append(Vox.node([[at + Vector3(0, 0, 0.75), Vector3(0.24, 0.14, 1.5), Color(0.98, 0.45, 0.55)], [at + Vector3(0, 0, 1.55), Vector3(0.40, 0.24, 0.30), Color(1.0, 0.55, 0.64)]], 0.03))
+		out[q[0]] = [all, {"yaw": q[3], "pitch": q[4]}]
+		rig.visible = false
+	return out
+
+
+func _meadow(lv: Meadow) -> Dictionary:
+	var small := GardenField.flower(false)
+	var large := GardenField.flower(true)
+	var bud := GardenField.flower(false)
+	for f: Array in [small, large]:
+		f[1].visible = false
+	bud[2].visible = false
+	for p: MeshInstance3D in large[3]:
+		p.material_override = Vox.glow(Props.GOLD, 2.2)
+	var out := {
+		"moonflower": [[_moved(small[0], Vector3(300, 0, 0))], {"yaw": 20, "pitch": 40}],
+		"moonflower_big": [[_moved(large[0], Vector3(310, 0, 0))], {"yaw": 20, "pitch": 34}],
+		"moonbud": [[_moved(bud[0], Vector3(320, 0, 0))], {"yaw": 20, "pitch": 18}],
+		"night_bush": [[Vox.node(GardenField.bush_boxes(4), 0.05)], {"yaw": 24, "pitch": 20}],
+		"wall_lamp": [[Vox.node([[Vector3(0, 0.18, 0), Vector3(0.70, 0.36, 0.56), Color(0.42, 0.38, 0.56)], [Vector3(0, 0.52, -0.04), Vector3(0.62, 0.46, 0.42), Color(0.52, 0.47, 0.68)], [Vector3(0, 0.52, 0.20), Vector3(0.46, 0.32, 0.08), Color(1.0, 0.88, 0.45), true]], 0.04)], {"yaw": 30, "pitch": 18}],
+	}
+	for k in 4: # what the lantern of each lights
+		var b := []
+		var g := MeadowLogic.Garden.sized(5, 5, 0, 0, 0)
+		g.cfg = {"bush": [], "flower": [], "asleep": [], "shut": []}
+		var on := g.shine(k, 12)
+		for c in 25:
+			b.append([Vector3((c % 5 - 2) * 0.5, 0, (c / 5 - 2) * 0.5), Vector3(0.46, 0.14, 0.46), GardenField.tint(k) if c in on else (Color(1.0, 0.95, 0.75) if c == 12 else Color(0.22, 0.30, 0.42)), c in on or c == 12])
+		out["shine_" + TeamLogic.FOUR[k]] = [[Vox.node(b, 0.02)], {"yaw": 0, "pitch": 56}]
+	for up: bool in [false, true]:
+		var s := Sleeper.new()
+		s.level = lv
+		s.kind = "bunny"
+		s.coat = 0
+		add_child(s)
+		s.global_position = Vector3(330 + 5 * int(up), 0, 0)
+		s.lit = up
+		s._up = 1.0 if up else 0.0
+		s._t = 2.4 # a large z
+		s._process(0.0)
+		s.set_process(false)
+		out["awake" if up else "sleepy"] = [[s], {"yaw": 24, "pitch": 14, "labels": true}]
+	var pair := [] # one on the shoulders of the other
+	for who: String in ["cobalt", "violet"]:
+		var v := Avatar.create(who, who)
+		add_child(v)
+		v.position = Vector3(350, 1.79 - Shoulders.SINK - Shoulders.SEAT.violet if who == "violet" else 0.0, 0)
+		v.play("idle", 0.0)
+		v.anim.seek(0.1, true)
+		v.skeleton.force_update_all_bone_transforms()
+		if who == "violet":
+			v.sit.k = 1.0
+			v.sit._process_modification()
+		pair.append(_still(v.find_children("*", "MeshInstance3D", true, false)[0], v.skeleton))
+		v.visible = false
+	out["piggyback"] = [pair, {"yaw": -20, "pitch": 6}]
+	var t := [] # a tower with a shadow in it
+	for y in 4:
+		t.append([Vector3(0, y * 0.5 + 0.25, 0), Vector3(1.5, 0.46, 0.10), Color(1.0, 0.74, 0.20), true])
+	for x: float in [-0.55, 0.0, 0.55]:
+		t.append([Vector3(x, 2.10, 0), Vector3(0.36, 0.22, 0.10), Color(0.82, 0.60, 0.40)])
+	var ink := Color(0.10, 0.09, 0.18)
+	for q: Array in [[0, 1.52, 0.86, 0.72], [0, 1.86, 0.62, 0.20], [0, 0.82, 0.62, 0.80], [-0.40, 0.90, 0.18, 0.56], [0.40, 0.90, 0.18, 0.56], [-0.17, 0.22, 0.22, 0.44], [0.17, 0.22, 0.22, 0.44]]:
+		t.append([Vector3(q[0], q[1], 0.06), Vector3(q[2], q[3], 0.06), ink])
+	out["shadow_tower"] = [[Vox.node(t, 0.0)], {"yaw": 14, "pitch": 8}]
+	for lit: bool in [true, false]:
+		var b := [[Vector3(0, 0, 1.5), Vector3(1.4, 0.4, 0.9), Color(0.42, 0.72, 0.20)], [Vector3(0, 0, -1.5), Vector3(1.4, 0.4, 0.9), Color(0.42, 0.72, 0.20)]]
+		if lit:
+			b.append_array([[Vector3(0, 0.16, 0), Vector3(1.0, 0.06, 2.6), Color(0.45, 0.70, 1.0), true], [Vector3(0, 0.19, 0), Vector3(0.36, 0.08, 2.6), Color(0.85, 0.94, 1.0), true]])
+		else:
+			for i in 4:
+				b.append([Vector3(0, 0.12, -0.75 + i * 0.5), Vector3(0.22, 0.10, 0.22), Color(0.36, 0.46, 0.62)])
+		out["light_bridge" if lit else "dark_bridge"] = [[Vox.node(b, 0.03)], {"yaw": 62, "pitch": 26}]
+	return out
+
+
+func _penguins(lv: PenguinPass) -> Dictionary:
+	var out := {
+		"ice_pillar": [[Vox.node(TossField.pillar_boxes(4), 0.06)], {"yaw": 24, "pitch": 14}],
+		"ice_hole": [[Vox.node(TossField.hole_boxes(Vector3.ZERO, 5), 0.03)], {"yaw": 24, "pitch": 40}],
+		"fish": [[Vox.node(TossField.fish_boxes(), 0.02)], {"yaw": 60, "pitch": 12}],
+	}
+	var i := 0
+	for q: Array in [["chick", "wait", 24], ["chick_fly", "held", 24], ["nest", "nest", 20]]:
+		var c := Chick.mother() if q[0] == "nest" else Chick.baby()
+		c.level = lv
+		c.mood = q[1]
+		add_child(c)
+		c.global_position = Vector3(400 + 6 * i, 0, 0)
+		c._hop = -1.0
+		c._next_hop = 9.0
+		c._process(0.0)
+		c.set_process(false)
+		i += 1
+		var all: Array = [c]
+		if q[0] == "chick_fly": # wings out, and lines behind it
+			for k in 2:
+				c._limbs[k].rotation.z = (-1.0 if k == 0 else 1.0) * 1.35
+			c._turn.rotation.z = -0.35
+			for k in 3:
+				all.append(_moved(Vox.node([[Vector3.ZERO, Vector3(0.55 - 0.12 * k, 0.07, 0.07), Color(0.75, 0.90, 1.0)]], 0.0), c.global_position + Vector3(-0.95, 0.25 + 0.26 * k, 0)))
+		elif q[0] == "nest":
+			all.append(_moved(Vox.node(TossField.nest_boxes(), 0.04), c.global_position - Vector3(0, 0.10, 0)))
+		out[q[0]] = [all, {"yaw": q[2], "pitch": 12}]
+	for good: bool in [false, true]: # where it lands, and whether somebody is there
+		var b := []
+		for k in 16:
+			var a := TAU * k / 16.0
+			b.append([Vector3(cos(a), 0, sin(a)) * 0.78, Vector3(0.24, 0.10, 0.24), Color(0.36, 0.90, 0.40) if good else Color(1.0, 0.78, 0.18), true])
+		out["ring_ok" if good else "ring_wait"] = [[Vox.node(b, 0.0)], {"yaw": 0, "pitch": 42}]
+	var red := Color(0.95, 0.28, 0.26)
+	var f := [[Vector3(0, 1.0, 0), Vector3(0.16, 2.0, 0.16), Props.WOOD], [Vector3(0, 2.06, 0), Vector3(0.28, 0.18, 0.28), Props.GOLD]]
+	for k in 4:
+		f.append([Vector3(0.26 + k * 0.32, 1.60 - 0.04 * k, 0), Vector3(0.34, 0.66 - k * 0.12, 0.10), red.lightened(0.10 * (k % 2))])
+	out["wind_flag"] = [[Vox.node(f, 0.02)], {"yaw": 10, "pitch": 8}]
 	return out
 
 

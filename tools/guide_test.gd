@@ -15,7 +15,7 @@ func _ready() -> void:
 	Settings.keep = false
 	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
 	var only := OS.get_cmdline_user_args()
-	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins"]:
+	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins"]:
 		if not only.is_empty() and not w in only:
 			continue
 		await _begin(w)
@@ -206,6 +206,52 @@ func _more_creek() -> void:
 
 
 ## One press shows one step.
+## First your own stone on the shore, then the seat of whoever has the next move, and it goes along with the frog.
+func _more_lagoon() -> void:
+	await _at(0)
+	var m: FrogPond = lv.parts.frog
+	var marked := await _ask("orange")
+	check("before the ride: Rusty's stone on the shore", marked.size() == 1 and marked[0].id == m.saddles[0].id, str(marked.map(func(q): return q.id)))
+	for s in m.saddles:
+		lv._use(s.only, s.id, true, s.global_position)
+	await wait(1.2)
+	hud.guide.stop()
+	marked = await _ask("orange")
+	var next: Saddle = m.saddles[m.logic().solve(m.state.s)[0]]
+	check("on the frog: the seat of the one whose turn it is", marked.size() == 1 and marked[0].at.call().distance_to(next.place().origin) < 0.3, str(marked.map(func(q): return q.at.call())))
+
+
+## First a place to stand, then somebody's shoulders, then the stone at the end of a bridge.
+func _more_meadow() -> void:
+	await _at(0)
+	var m: SpotField = lv.parts.garden
+	var mv: int = m.logic().solve(m.state.s)[0]
+	var marked := await _ask(m.logic().who(mv))
+	check("in the garden: the place where to stand", marked.size() == 1 and marked[0].at.call().distance_to(m.global_position + m.at(mv % m.l().span())) < 0.3, str(marked.map(func(q): return q.at.call())))
+	hud.guide.stop()
+	await _at(2)
+	var b: BeamField = lv.parts.beam1
+	mv = b.logic().solve(b.state.s)[0]
+	marked = await _ask(b.logic().who(mv))
+	check("at the bridges: the stone from which to glide", marked.size() == 1 and marked[0].id == b.part_for(mv).id, str(marked.map(func(q): return q.id)))
+
+
+## The baby on its heap of snow, and then the ring in which it has to land.
+func _more_penguins() -> void:
+	await _at(0)
+	var m: TossField = lv.parts.toss1
+	var way := m.t().solve(m.state.s)
+	var by := m.t().who(way[0])
+	var marked := await _ask(by)
+	check("first the baby penguin", marked.size() == 1 and marked[0].at.call().distance_to(m.mound.global_position) < 0.3, str(marked.map(func(q): return q.at.call())))
+	hud.guide.stop()
+	m.press(by, way[0])
+	await wait(1.0)
+	marked = await _ask(by)
+	var c := m.t().aim(m.state.s[0], TeamLogic.FOUR.find(by), (way[1] - 8) / 4 % 4)
+	check("then where it has to land", marked.size() >= 1 and marked[0].at.call().distance_to(m.stand_at(c)) < 0.3, str(marked.map(func(q): return q.at.call())))
+
+
 func _more_grove() -> void:
 	await _at(0)
 	var m := hud.guide.machine()

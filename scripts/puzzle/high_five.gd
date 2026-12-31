@@ -21,7 +21,7 @@ func _ready() -> void:
 
 func _hands_free(who: String) -> bool:
 	var p: Player = level.players[who]
-	return not (p.down or p.frozen or p.holding != "" or p.carrying != "" or p.mount or p.cling or p.aim_on or p.tool_on) and p.platform_id == ""
+	return not (p.down or p.frozen or p.seated() or p.holding != "" or p.carrying != "" or p.mount or p.cling or p.aim_on or p.tool_on) and p.platform_id == ""
 
 
 ## Can these two do it here and now? far: how far apart they may be

@@ -5,7 +5,7 @@ extends Node
 ## godot --headless --fixed-fps 60 --path . res://tools/gate_test.tscn [-- world ... --yaw 0.8 --list --blind]
 ## --blind is the control run: no window ever opens, and the test must notice that the explorer is hidden.
 
-var ALL := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "tutorial": Tutorial}
+var ALL := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow, "penguins": PenguinPass, "tutorial": Tutorial}
 
 var bad := 0
 var lv: Level
@@ -39,6 +39,9 @@ func _ready() -> void:
 		lv.active = "orange"
 		for g: Part in lv.parts.values():
 			if g is Gate:
+				if lv is Meadow and g.id == "gate_2": # nobody gets there before the bridges are crossed: it would put them back on their island
+					for q: String in ["beam1", "beam2"]:
+						lv.solve_now(q)
 				for yaw: float in yaws:
 					await _through(w, g, yaw)
 		print("       %-12s %d ways through gates: greatest push %.1f m/s, closest %.0f %%, hidden for %.2f s at most" % [w, most[3], most[0], most[1] * 100.0, most[2]])

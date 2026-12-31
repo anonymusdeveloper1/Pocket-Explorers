@@ -44,6 +44,7 @@ var _nocked: Node3D ## the arrow on it
 var _pull := 0.0
 var head: HeadTurn
 var arm: ArmReach
+var sit: SitPose
 
 
 ## looks: a certain figure, or whoever plays this part now
@@ -70,6 +71,9 @@ func _ready() -> void:
 	skeleton.add_child(head)
 	arm = ArmReach.new()
 	skeleton.add_child(arm)
+	sit = SitPose.new()
+	sit.body = self
+	skeleton.add_child(sit)
 	_add_springs()
 	play("idle", 0.0)
 

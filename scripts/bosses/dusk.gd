@@ -3,13 +3,18 @@ extends Node3D
 ## Evening falls over a world, in blue, so that every light in it shines. `want` says how dark it
 ## shall be, 0 the usual day, 1 all of it. Made like StormSky, but calm.
 
-const TINT := Color(0.56, 0.66, 1.0)
 const FOG := Color(0.16, 0.24, 0.46)
+
+const WATER := [["deep", Color(0.0, 0.37, 0.60), Color(0.02, 0.09, 0.28)], ["mid", Color(0.02, 0.59, 0.78), Color(0.04, 0.17, 0.42)], ["light", Color(0.36, 0.89, 0.95), Color(0.22, 0.44, 0.72)]] ## by day and by night
 
 var level: Level
 var want := 0.0
 var power := 0.0
 var quick := 0.9 ## how much darker it gets in a second
+var tint := Color(0.56, 0.66, 1.0) ## the light from everywhere, when it is dark
+var low := 0.40 ## and how much of it is left
+var moon := 0.34 ## how strong the light is that throws shadows
+var water: Array[ShaderMaterial] = [] ## it gets dark as well, if it is named here
 var warm := 0.0 ## a golden light over everything, for the end
 var glow := 0.0 ## how much of it is there
 var _env: Environment
@@ -99,9 +104,12 @@ func _show() -> void:
 	_shine.albedo_color = Color(0.86, 0.93, 1.0, k * 0.8)
 	if _day.is_empty():
 		return
-	_env.ambient_light_energy = lerpf(_day.amb, 0.40, k)
-	_env.ambient_light_color = (_day.tint as Color).lerp(TINT, k).lerp(Color(1.0, 0.86, 0.78), glow * 0.5)
+	_env.ambient_light_energy = lerpf(_day.amb, low, k)
+	_env.ambient_light_color = (_day.tint as Color).lerp(tint, k).lerp(Color(1.0, 0.86, 0.78), glow * 0.5)
 	_env.fog_light_color = (_day.fog as Color).lerp(FOG, k)
 	_env.glow_intensity = lerpf(_day.glow, 0.85, k)
-	_sun.light_energy = lerpf(_day.sun, 0.34, k) + glow * 0.10
+	for m in water:
+		for q: Array in WATER:
+			m.set_shader_parameter(q[0], (q[1] as Color).lerp(q[2], k))
+	_sun.light_energy = lerpf(_day.sun, moon, k) + glow * 0.10
 	_sun.light_color = (_day.sun_c as Color).lerp(Color(0.62, 0.76, 1.0), k).lerp(Color(1.0, 0.80, 0.46), glow * 0.8)

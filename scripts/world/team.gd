@@ -94,7 +94,8 @@ func set_ai(who: String) -> void:
 	if who != "":
 		_let_loose(players[who])
 		players[who].local = true
-		players[who].teleport(players[who].safe_point)
+		if not players[who].seated(): # who rides goes on riding
+			players[who].teleport(players[who].safe_point)
 		_mate(who)
 		_all_in() # perhaps the others have only waited for this one
 		return

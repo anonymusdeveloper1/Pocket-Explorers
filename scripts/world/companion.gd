@@ -746,6 +746,8 @@ func _idea() -> void:
 
 
 func _button(m: Machine, mv: int) -> Knob:
+	if m.part_for(mv):
+		return m.part_for(mv) as Knob
 	var want := 99 if (m is Machines.CipherWall or m is Machines2.GolemMap) and mv == m.logic().moves() - 1 else mv # CHECK
 	for p: Part in level.parts.values():
 		var k := p as Knob

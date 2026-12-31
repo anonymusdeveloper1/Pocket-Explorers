@@ -108,7 +108,26 @@ challenges for four. An AI can be the third one too, so Rainbow Ruins can still 
 
 ![The camp with four places](images/camp_four.jpg)
 
-Next: the owner tries it. If it is fun: a boss and more challenges for four.
+**Lily Lagoon, the second challenge for four** (31 December 2026, branch `exp/lily-lagoon`). The owner asked for more puzzles for four, a new
+mechanic and new animals. New: **sitting down and riding together**. Four steer one giant frog, a leaf has to be level with everybody's
+weight on it, and a pike moves after every move. Frog and pike were made in Meshy (87 credits with all tries).
+
+![All four on the giant frog](images/lagoon.jpg)
+
+**Midnight Meadow, the third challenge for four** (31 December 2026, branch `exp/night-puzzles`). The owner asked for more puzzles, and at night
+too, only for four. New: lanterns that light the floor in four different ways, a wall for shadows, **climbing onto a friend's shoulders**, and
+bridges of light that carry everybody but the one who makes them. Everything in it is built in code, so it cost no Meshy credits.
+
+![Everybody's lantern lights the garden in its own way](images/meadow.jpg)
+
+The owner likes it and asked for a new puzzle.
+
+**Penguin Pass, the fourth challenge for four** (31 December 2026, branch `exp/penguin-pass`). One new idea in three stages: a baby penguin is
+**thrown from friend to friend** until it is home. Everybody throws as far as they always count, 1 to 4. Built in code, no Meshy credits.
+
+![Rusty has thrown the baby penguin, Violet waits for it](images/penguins.jpg)
+
+Next: the owner tries all four. If they are fun: a boss for four, perhaps ridden on the frog.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

@@ -20,6 +20,9 @@ const WORLDS := [
 	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "pics": ["bow|shoot", "shield|block", "climb"], "open": true},
 	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "pics": ["blade|sparkle", "hook|throw", "climb"], "open": true},
 	{"id": "ruins", "name": "Rainbow Ruins", "time": "10-15 min", "about": "For four: everybody can do one thing", "four": true, "pics": ["four_face", "lamp_tile", "roll_stone"], "open": true},
+	{"id": "lagoon", "name": "Lily Lagoon", "time": "10-15 min", "about": "For four: ride the giant frog together", "four": true, "pics": ["four_face", "frog", "pike"], "open": true},
+	{"id": "meadow", "name": "Midnight Meadow", "time": "10-15 min", "about": "For four: lanterns, shadows and bridges of light", "four": true, "pics": ["four_face", "moonflower", "piggyback"], "open": true},
+	{"id": "penguins", "name": "Penguin Pass", "time": "10-15 min", "about": "For four: throw the baby penguin home", "four": true, "pics": ["four_face", "chick", "nest"], "open": true},
 ]
 const TUTORIAL := {"id": "tutorial", "name": "Tutorial"} ## it is no challenge, so it is not in the book
 ## The switches in the settings: name, what it is called in Settings.
@@ -1018,6 +1021,9 @@ func _make_level(world: String) -> Level:
 		"giant": return Giant.new()
 		"tutorial": return Tutorial.new()
 		"ruins": return Ruins.new()
+		"lagoon": return Lagoon.new()
+		"meadow": return Meadow.new()
+		"penguins": return PenguinPass.new()
 	return Creek.new()
 
 

@@ -88,6 +88,8 @@ func _advance(n: Array) -> void:
 
 
 func move_time() -> float: return 0.12
+## The part one uses for this move, where it isn't simply the button with its number.
+func part_for(_m: int) -> Part: return null
 ## Where an explorer looks while using a tool from plate m.
 func aim_point(_m: int) -> Vector3: return global_position
 ## How the companion names a tile when it gives you a tip.
