@@ -157,14 +157,15 @@ func _show(old: Array, instant: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if level.stage != get_meta("stage", -1):
+		return
 	for i in _bands.size():
 		var q: Array = _bands[i]
 		var l: Array = b().cfg.line[i]
 		var on: bool = open() and b().lit(state.s, i) or gliders.any(func(g): return g._disc.visible and _under(g, i))
 		if on and q[3] == 0.0:
 			q[4] = 0 if state.s[l[2]] == l[0] else 1
-			if level.stage == get_meta("stage", -1):
-				Sfx.play("light_on", 0.9 + 0.06 * i, -7.0, global_position + tip(i, q[4]))
+			Sfx.play("light_on", 0.9 + 0.06 * i, -7.0, global_position + tip(i, q[4]))
 		q[3] = move_toward(q[3], 1.0 if on else 0.0, delta * (3.0 if on else 2.4))
 		var k := ease(q[3], 0.5)
 		for n: MeshInstance3D in [q[0], q[1]]:

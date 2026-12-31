@@ -196,6 +196,7 @@ the player waiting for each other because each had a different solution in mind.
 
 | What | Note |
 |---|---|
+| **Midnight Meadow, for four** (only on its branch `exp/night-puzzles`) | Three stages, the first world at night, no boss. New: standing in the right place, shadows, climbing on shoulders, gliding over light. Only bots and AIs have finished it, with one to four people. Whether it is dark enough and still easy to see on a phone in the sun, and whether it is fun, only playing can show |
 | **Lily Lagoon, for four** (only on its branch `exp/lily-lagoon`) | Three stages, no boss. Riding on a giant frog together is new. Only bots and AIs have finished it, with one to four people. Whether it is fun to steer together, only playing can show. Its sounds were never listened to |
 | **Rainbow Ruins, for four** (only in the test version) | Three stages, no boss. Only bots and AIs have finished it. If it is fun, and if three AIs leave you enough to think about, only playing can show |
 | **Three or four phones in one room** (only in the test version) | Works with four games on one PC. Never tried with real phones, nor how a weak Wi-Fi copes with four. In the camp it can take up to 40 seconds until a phone that died is noticed; in a challenge 3 to 5 |

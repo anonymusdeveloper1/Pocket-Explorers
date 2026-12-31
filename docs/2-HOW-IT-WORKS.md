@@ -248,7 +248,7 @@ The slabs are stored as whole layouts, because `tools/make_slabs.js` searches th
 
 ## Challenges for four (branch `exp/four-explorers`)
 
-`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second.
+`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second, `scripts/world/meadow.gd` the third.
 
 - **A part is a figure.** In the challenges for two there are the parts "orange" and "coral", and `Cast` says which figure plays them.
   In a `Team` the four parts are the four figures themselves (the room for four has no `looks`), each with its own colour (`Props.who_color`). `crew()` lists
@@ -279,8 +279,30 @@ behind. `SitPose` folds the legs. The hand button goes to the seat (`prompt`, `h
   and `pike.py`, moved by `FrogRig` and `PikeRig`.
 - Layouts: `LagoonLogic.SEEDS`, 307, from `tools/make_team.gd`.
 
+**Standing in the right place** (Midnight Meadow). In a `SpotField` nobody presses anything. Every phone works out by itself in which cell
+everybody is (`live`), so light and shadows follow at once. For the rules only the state of the host counts: a cell is taken when somebody
+stays there for a third of a second, and a round is solved when everything has been right for 0.8 seconds. Its logic is a
+`MeadowLogic.Places`: a move is who * span + where, and where is a cell, somebody's shoulders, or away. `answers()` lists all ways that are
+right, and `solve` takes the one for which the fewest have to move, so the AIs go along with where you stand.
+
+- **`Spot`** is a cell as a part without a button: for the AI, the hints and the tests. `asides` are where somebody steps out of the way.
+- **`GardenField`** shows `MeadowLogic.Garden`. The light on the floor is one `MultiMesh` with four small plates for each cell, so two
+  colours can lie on the same cell. Bushes, flowers and `Sleeper` (a `Pal` that sleeps) become solid when nobody stands in their place any more;
+  then every AI measures the ground again.
+- **`ShadowField`** shows `MeadowLogic.Shadows`. A shadow is the figure once more, flat and black, moved by the same clip.
+- **`Shoulders`** is a `Seat` that goes along with whoever carries. Who sits on whom stands in the state of the field.
+- **`BeamField`** shows `MeadowLogic.Beams`. Nobody walks over a bridge: `Pier` asks the host, and a `Glider` carries them, a `Seat` on which one
+  stands. So two can never slip through on each other's light in the same moment. Who is on another island than the rules say, because their
+  phone was away, is put back.
+- **The night** is `Dusk` over a sunset: `want` says how dark it is. At the end it goes to 0, that is the sunrise. The water gets dark with it.
+  `NightLamp` is the lantern in the hand. A phone draws at most eight lamps on one piece of ground, and four of them are these.
+- Layouts: `MeadowLogic.SEEDS`, 310, from `tools/make_team.gd`. In the garden every animal is put where it rules out as many wrong answers as
+  possible; the bridges have no way into a dead end.
+
 | Test | What it proves |
 |---|---|
+| `tools/meadow_test.tscn` | all layouts of Midnight Meadow; animals that wake up, one place for one, shadows, climbing on shoulders and down, carrying, gliding, the wrong island, starting again, AIs that wait |
+| `tools/meadow_view.tscn` | takes pictures of every round, of the bridges and of the sunrise |
 | `tools/lagoon_test.tscn` | all layouts of Lily Lagoon; getting on and off, riding, the pike, changing seats, starting again, an AI that takes over a rider, AIs that wait |
 | `tools/lagoon_view.tscn` | takes pictures of every move and of every round |
 | `tools/team_test.tscn` | all layouts can be solved and need all four, and the AIs wait |

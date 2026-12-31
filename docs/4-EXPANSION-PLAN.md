@@ -114,7 +114,13 @@ weight on it, and a pike moves after every move. Frog and pike were made in Mesh
 
 ![All four on the giant frog](images/lagoon.jpg)
 
-Next: the owner tries both. If they are fun: a boss for four, perhaps ridden on the frog.
+**Midnight Meadow, the third challenge for four** (31 December 2026, branch `exp/night-puzzles`). The owner asked for more puzzles, and at night
+too, only for four. New: lanterns that light the floor in four different ways, a wall for shadows, **climbing onto a friend's shoulders**, and
+bridges of light that carry everybody but the one who makes them. Everything in it is built in code, so it cost no Meshy credits.
+
+![Everybody's lantern lights the garden in its own way](images/meadow.jpg)
+
+Next: the owner tries all three. If they are fun: a boss for four, perhaps ridden on the frog.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

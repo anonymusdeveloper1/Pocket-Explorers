@@ -443,6 +443,26 @@ Also only in the test version. Here you **sit down**. The jump button gets you o
 
 ![The pike comes up where the red ring is](images/lagoon_pike.jpg)
 
+## The third challenge for four: Midnight Meadow (10 to 15 minutes)
+![Everybody's lantern lights the garden in its own way](images/meadow.jpg)
+
+Only in the test version. It is **night**, everybody carries a lantern, and every puzzle is about light. You never press a button to solve
+something here: what counts is **where you stand**.
+
+- **The sleepy garden.** Light every moonflower, but wake no animal that sleeps. Rusty's lantern shines to the left and right, Coral's ahead
+  and back, both until a bush stops the light. Cobalt's shines two cells far to all four sides, and little Violet's all around her. The big
+  flowers with two dots over them want the light of two lanterns. Three gardens.
+- **The shadow wall.** A cloth with towers on it, and lamps in front. Fill every tower exactly to its top with a shadow, then it turns to
+  gold. Violet's shadow is 1 high, Coral's 2, Rusty's 3, Cobalt's 4, and every row closer to the lamps makes it 1 higher. From the
+  second round on that is not enough: a lighter one has to climb onto the shoulders of a heavier one (**Carry me**), and then both count.
+  Whoever carries can walk about. The jump button gets you down again.
+- **Bridges of light.** Every bridge has the colour of one of you. It shines while that one stands at either end, and it carries everybody
+  **but them**. Stand on the stone and press **Glide**. So you have to light the way for each other until all four are across, twice.
+- **The last gate** has four handles. Behind it the sun rises.
+
+![The shadows of four fill two towers](images/meadow_shadows.jpg)
+![Cobalt glides over Rusty's light](images/meadow_bridges.jpg)
+
 ## Playing with the AI
 
 - **It knows what to do and does its own part by itself**: the buttons, tiles and tool moves in its colour. You

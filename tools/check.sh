@@ -15,7 +15,7 @@ for g in look stick climb aim; do add "feel-$g" --fixed-fps 60 --path . res://to
 for g in "hands none" "pet ai" "places creek switchworks lighthouse floodworks" "places skyrail grove mine observatory" "places cliff falls clockwork tree giant"; do n=${g#places }; add "toy-${n%% *}" --fixed-fps 60 --path . res://tools/toy_test.tscn -- $g; done
 P=47800; for g in play clumsy hand ways silly skip again stuck; do add "tutorial-$g" --fixed-fps 60 --path . res://tools/tutorial_test.tscn -- $g --port $((P += 4)); done
 [ -f tools/phrase_test.tscn ] && add phrase --path . res://tools/phrase_test.tscn
-for g in "creek switchworks" "lighthouse floodworks" "skyrail grove" "mine" "observatory" "cliff falls" "clockwork tree giant ruins" "lagoon" "meadow"; do
+for g in "creek switchworks" "lighthouse floodworks" "skyrail grove" "mine" "observatory" "cliff falls" "clockwork tree" "giant ruins" "lagoon" "meadow"; do
   [ -f tools/guide_test.tscn ] && add "guide-${g%% *}" --path . res://tools/guide_test.tscn -- $g
 done
 for g in "creek switchworks lighthouse floodworks" "skyrail grove mine observatory" "cliff falls clockwork tree giant tutorial ruins" "lagoon meadow"; do

@@ -147,6 +147,7 @@ func _process(_delta: float) -> void:
 		for q: Array in _shades:
 			q[0].visible = false
 			q[2].visible = false
+			q[1].process_mode = Node.PROCESS_MODE_DISABLED # they cost as much as four explorers
 		return
 	var s := range(4).map(func(k): return state.s[k] if d().rides(state.s, k) >= 0 else live[k])
 	var high := d().heights(s)
@@ -169,6 +170,7 @@ func _process(_delta: float) -> void:
 		var inside: bool = side > -0.6 and side < d().w - 0.4 and row > -0.6 and row < d().h - 0.4 and not solved()
 		q[0].visible = inside
 		q[2].visible = inside
+		q[1].process_mode = Node.PROCESS_MODE_INHERIT if inside else Node.PROCESS_MODE_DISABLED
 		if not inside:
 			continue
 		var more := _step(clampf(row, 0.0, d().h - 1.0))

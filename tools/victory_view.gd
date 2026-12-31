@@ -20,6 +20,8 @@ func _plant(lv: Level, a: Vector3, b: Vector3) -> String:
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
+	if DisplayServer.get_name() == "headless": # there the screen would be a square, and no phone is
+		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	var all := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon, "meadow": Meadow}
 	for w: String in all:
 		if a.size() > 1 and not w in a.slice(1):

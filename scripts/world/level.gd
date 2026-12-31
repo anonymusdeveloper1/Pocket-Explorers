@@ -2026,9 +2026,9 @@ func ping_at(screen: Vector2) -> void:
 			continue
 		if part is Rescue or part is HighFive or part is Pal and not part.visible or part is Pack or part is Fence or part is Creature or part is Swooper or part is Balloon or part.has_meta("gone") or part.get_parent().has_meta("gone"): # nothing to see there
 			continue
-		if part is Machines.TilePad and part.global_position.y < me().global_position.y - 4.0:
+		if part.global_position.y < me().global_position.y - 40.0 or part is Machines.TilePad and part.global_position.y < me().global_position.y - 4.0: # it only waits for a later round
 			continue
-		var at := part.global_position + Vector3(0, 0.1 if part is Machines.TilePad else 0.6, 0)
+		var at := part.global_position + Vector3(0, 0.1 if part is Machines.TilePad or part is Spot else 0.6, 0)
 		if cam.is_position_behind(at):
 			continue
 		var d := cam.unproject_position(at).distance_to(screen)
