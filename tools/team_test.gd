@@ -43,11 +43,11 @@ func _layouts() -> void:
 ## The person only stands there. The AIs may do a few things and then have to wait.
 func _alone(figure: String) -> void:
 	Net.host_room()
-	Net.set_ai(true)
-	Net.force_part("orange", figure)
+	for i in 3:
+		Net.add_robot()
+	Net.pick(figure)
 	var lv := Ruins.new()
 	lv.world_seed = 7
-	lv.ai = "coral"
 	add_child(lv)
 	Engine.time_scale = 5.0
 	var ids := ["lamps", "roll", "twin"]

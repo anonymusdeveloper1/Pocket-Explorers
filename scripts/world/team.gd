@@ -1,37 +1,28 @@
 class_name Team
 extends Trail
 ## A challenge for four. Rusty, Coral, Cobalt and Violet are all there, and each is a part of its own, with its own colour:
-## who one plays is what one picked in the camp. Whoever has no player is played by the AI, on the phone of the host.
+## who one plays is what one picked in the camp. Up to four phones play it, and whoever has no player is played by the AI, on the
+## phone of the host. When a friend is lost nobody waits: an AI steps in, until they are back.
 
 const MOST := 3 ## so many moves the AIs make between them after your last one, then they wait for you
 
 var bots: Array[String] = [] ## played by the AI here
 var mates: Array[TeamMate] = []
 var ahead := 0 ## host: moves of the AIs since a person made one
-var _robot := false ## the room has the AI in it, nobody else has to be waited for
+var _in := {} ## host: the phones that have built the level
 
 
 func crew() -> Array: return TeamLogic.FOUR
-func part_of(peer: int) -> String: return Net.figure_of(peer)
 
 
 ## The explorers that are played by people.
 func people() -> Array:
-	if offline:
-		return crew()
-	return Net.lobby.claims.values().filter(func(o: int): return o != Net.AI).map(func(o: int): return Net.figure_of(o))
+	return crew().filter(func(w): return offline or Net.lobby.claims.get(w, 0) > 0)
 
 
 ## Whose phone moves it: that of the player, or that of the host.
-func peer_of(who: String) -> int:
-	for o: int in Net.lobby.claims.values():
-		if o > 0 and Net.figure_of(o) == who:
-			return o
-	return 1
-
-
-func is_mine(who: String) -> bool:
-	return offline or who == part_of(Net.my_id()) or Net.is_host() and not who in people()
+func peer_of(who: String) -> int: return maxi(Net.lobby.claims.get(who, 1), 1)
+func is_mine(who: String) -> bool: return offline or peer_of(who) == Net.my_id()
 
 
 ## The next one who is played by a person, or simply the next one.
@@ -52,25 +43,33 @@ func _init() -> void:
 		hearts[w] = HEARTS
 
 
-func _enter_tree() -> void:
-	Cast.team = true
-
-
-func _exit_tree() -> void:
-	Cast.team = false
-
-
 func _ready() -> void:
-	_robot = ai != ""
 	ai = "" # there may be three, and each knows by itself what to do
 	super()
 	if offline or not Net.is_host():
 		return
-	if _robot:
-		started = true
-	for who: String in crew():
-		if not who in people():
-			_mate(who)
+	for who: String in robots():
+		_mate(who)
+	_all_in()
+
+
+func _came_in(peer: int) -> void:
+	_in[peer] = true
+	if not started:
+		_all_in()
+		return
+	_begin.rpc_id(peer, _all_states(), _spots(), stage, clock) # the others play on meanwhile
+	if done:
+		_finish.rpc_id(peer, clock)
+
+
+## Host: it begins when every phone has built the level.
+func _all_in() -> void:
+	if not started and Net.guests().all(func(id): return _in.has(id)):
+		_begin.rpc(_all_states(), _spots(), stage, clock)
+
+
+func _spots() -> Dictionary: return crew().reduce(func(all, w): all[w] = players[w].global_position; return all, {})
 
 
 func _mate(who: String) -> void:
@@ -93,10 +92,11 @@ func _count() -> void:
 ## Host. "": the friend who just came plays their explorer from now on. Else the AI steps in for a friend who is lost.
 func set_ai(who: String) -> void:
 	if who != "":
+		_let_loose(players[who])
 		players[who].local = true
 		players[who].teleport(players[who].safe_point)
-		started = true
 		_mate(who)
+		_all_in() # perhaps the others have only waited for this one
 		return
 	for m: TeamMate in mates.duplicate():
 		if m.who in people():

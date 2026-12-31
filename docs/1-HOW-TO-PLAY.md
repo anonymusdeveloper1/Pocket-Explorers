@@ -52,6 +52,20 @@ go wrong: if you fall into the water, you come back, and a wrong try shows what 
    all three stages from inside and the boss at the end. The clock says how long it takes, and the small tiles what it is
    about. Press **Play**. Both press **I'm ready**, then **Start**.
 
+### Three or four of you (only in the test version)
+
+![Four places: you, two friends and an AI](images/camp_four.jpg)
+
+- The room begins with two places, and the number at the top says **2/2** when both are taken. A third friend simply joins with the same
+  code: the camera moves back, two new places come out of the ground, and the number says **3/4**. A fourth one can come too.
+- **All four places have to be taken.** Under a free one the owner of the room finds **Add AI**. The cross sends an AI away again, and a
+  friend who comes when all is full takes the place of an AI.
+- With only two of you, or alone with the AI, the **plus** at the right adds an AI as the third one.
+- With three or four of you the book shows only the **challenges for four**. When only two are left, the room is small again and
+  shows those for two.
+- Tap a head to be somebody else, also one that an AI has: you change places with it. Grey means that a friend is that one.
+- **Nobody waits for a lost friend here.** When a phone drops out of the game, the AI plays on for them until they are back.
+
 ## Who do you want to be?
 
 There are four explorers: **Rusty, Coral, Cobalt** and **Violet**. They run, jump and climb alike, so take whom you like best. A grey head is
@@ -399,7 +413,7 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 ![Rainbow Ruins: everybody pushes the stone in one direction](images/ruins.jpg)
 
 Only in the test version. Here Rusty, Coral, Cobalt and Violet are all on the way together, and **you are the one you picked in the
-camp**. Whoever has no player is played by the AI, so you can play it alone, or with one friend and two AIs. Each of the four can do
+camp**. Up to four phones play it, and whoever has no player is played by the AI. Each of the four can do
 one thing that the others can't, and no puzzle can be solved without one of them.
 
 - **The floor of lamps.** Light them all. Step only on tiles in your own colour. The sign on a tile shows which lamps it switches:

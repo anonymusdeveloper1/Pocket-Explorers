@@ -82,6 +82,7 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 
 - **Not everything has two explorers.** In a challenge for four (`Team`) there are four parts, named like the figures, and `level.ai` is empty.
   Use `crew()`, `others(who)`, `part_of(peer)` and `robots()` and never the pair "orange" and "coral" in code that all worlds share.
+- **A room has two places or four** (`Net.size()`), and up to three friends. Ask `Net.is_ai(peer)` instead of comparing with `Net.AI`.
 - **Seeds go stale.** After changing how a `Logic` class makes its layout, build its part of the bank again.
 - **Climbing rules exist twice**, in `tools/make_walls.js` and in `scripts/logic`. Change both, then run
   `tools/solve_test.gd`.

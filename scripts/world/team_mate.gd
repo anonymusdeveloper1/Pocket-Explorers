@@ -22,6 +22,8 @@ func say(t: String, once := "") -> void:
 
 
 func _live() -> void:
+	while is_inside_tree() and not level.started: # the phones of the friends are still building
+		await tick()
 	say("We three do our part. You do yours!" if team.bots.size() == 3 else "I do my part. You do yours!", "hello")
 	while is_inside_tree() and not level.done:
 		if level.stage != _stage:

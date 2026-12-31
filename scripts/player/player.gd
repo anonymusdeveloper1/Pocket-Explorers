@@ -684,9 +684,9 @@ func _let_loose() -> void:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _state(p: Vector3, v: Vector3, yaw: float, plat: String, on_floor: bool) -> void:
-	if local or not level.started or multiplayer.get_remote_sender_id() != level.peer_of(who): # what is still on its way from the last game does not count
+	if local or not is_inside_tree() or not level.started or multiplayer.get_remote_sender_id() != level.peer_of(who): # what is still on its way from the last game does not count
 		return
-	Net.hear_friend()
+	Net.hear_friend(multiplayer.get_remote_sender_id())
 	_net_pos = p
 	_net_vel = v
 	facing = yaw

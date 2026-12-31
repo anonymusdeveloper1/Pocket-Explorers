@@ -5,7 +5,12 @@ extends Node3D
 var terrain: Terrain
 var avatars := {}
 var _stones := [{}, {}] ## for each place the stones to stand on, in both colours
-var _stood := ["", ""] ## the figure that stood on each place just now
+var _four := [{}, {}, {}, {}] ## the same for a room for four: figure -> stones in its colour, "" -> without one. Each is built when somebody first stands there
+var _corners: Array[Node3D] = [] ## flowers at the left and the right in front
+var _many := 2 ## for so many it is laid out
+var _slide := 1.0 ## 0 to 1: on the way there
+var _due: Array[String] = [] ## they wave as soon as their place has come up
+var _stood := ["", "", "", ""] ## the figure that stood on each place just now
 var cam: Camera3D
 var _view := "home"
 var _t := 0.0
@@ -17,8 +22,11 @@ var _emote_wait := 3.0
 const VIEWS := {
 	"home": [Vector3(-0.35, 2.05, 6.9), Vector3(-0.35, 1.72, 0.0), 40.0],
 	"lobby": [Vector3(0, 2.75, 8.3), Vector3(0, 1.95, 0), 40.0],
+	"lobby4": [Vector3(0, 3.10, 10.7), Vector3(0, 2.24, 0), 40.0], # from further back, so that four fit in
 }
 const SPOTS := [Vector3(-1.95, 1.44, 1.6), Vector3(1.95, 1.44, 1.6)] ## the places in the camp: the owner of the room, and the friend or the AI
+const SPOTS4 := [Vector3(-3.78, 1.36, 1.6), Vector3(-1.26, 1.36, 1.6), Vector3(1.26, 1.36, 1.6), Vector3(3.78, 1.36, 1.6)] ## in a room for four
+const SLIDE := 1.5 ## seconds until there is room for four, or only for two again
 const HOME_SPOTS := {"orange": Vector3(1.95, 1.0, 2.0), "coral": Vector3(0.72, 1.0, 2.5)}
 
 
@@ -149,11 +157,12 @@ func _props() -> void:
 		cr.position = c[0]
 		cr.rotation.y = c[2]
 		add_child(cr)
-	var more := {"tuft": [], "purple": [], "white": [], "yellow": [], "rock0": [], "rock1": []}
-	for q: Array in [["purple", -3.5, 3.4, 1.2], ["white", -3.1, 4.4, 1.3], ["purple", 3.9, 3.7, 1.3], ["yellow", 3.2, 4.5, 1.1], ["white", 4.3, 2.9, 1.1], ["tuft", -4.0, 4.3, 1.4], ["tuft", 4.2, 4.6, 1.4], ["tuft", 3.6, 3.2, 1.2], ["tuft", -3.0, 3.6, 1.2]]: # the corners in front
-		more[q[0]].append(Transform3D(Basis(Vector3.UP, q[1]).scaled(Vector3.ONE * float(q[3])), Vector3(q[1], 1, q[2])))
-	for q: Array in [["rock0", 4.9, 3.6, 1.35], ["rock1", -4.6, 3.6, 1.3]]:
-		more[q[0]].append(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3.ONE * float(q[3])), Vector3(q[1], 1, q[2])))
+	for i in 2: # the corners in front, which move aside for four
+		_corners.append(Node3D.new())
+		add_child(_corners[i])
+	for q: Array in [["purple", -3.5, 3.4, 1.2], ["white", -3.1, 4.4, 1.3], ["purple", 3.9, 3.7, 1.3], ["yellow", 3.2, 4.5, 1.1], ["white", 4.3, 2.9, 1.1], ["tuft", -4.0, 4.3, 1.4], ["tuft", 4.2, 4.6, 1.4], ["tuft", 3.6, 3.2, 1.2], ["tuft", -3.0, 3.6, 1.2], ["rock0", 4.9, 3.6, 1.35], ["rock1", -4.6, 3.6, 1.3]]:
+		var mesh: Mesh = {"purple": Props.flower_mesh(Color(0.70, 0.45, 0.95), Color(0.85, 0.65, 1.0)), "white": Props.flower_mesh(Color(1, 0.98, 0.94)), "yellow": Props.flower_mesh(Color(1.0, 0.80, 0.12), Color(1.0, 0.60, 0.1)), "tuft": Props.tuft_mesh(), "rock0": Props.rock_mesh(0), "rock1": Props.rock_mesh(1)}[q[0]]
+		Props.scatter(_corners[0 if q[1] < 0.0 else 1], mesh, [Transform3D(Basis(Vector3.UP, q[1] if not q[0].begins_with("rock") else 0.4).scaled(Vector3.ONE * float(q[3])), Vector3(q[1], 1, q[2]))], q[0] != "tuft", "soft")
 	var trees := [[], [], []]
 	for p: Array in [[-11, 4, 0], [-8.4, 3, -4], [-3, 1, -9.0], [9.5, 1, -4.5], [10.2, 1, 1.5], [-10.5, 3, 1.5], [6.8, 1, -7.2], [3.6, 1, -7.8]]:
 		var i := absi(int(p[0] * 7)) % 3
@@ -171,7 +180,7 @@ func _props() -> void:
 	for i in 3:
 		Props.scatter(self, Props.tree_mesh(i), trees[i])
 		Props.scatter(self, Props.tree_mesh(i, true), far[i], false)
-	decorate(self, terrain, Rect2(-13, -9, 25, 18), 0.34, 11, func(x: float, z: float): return absf(z - 1.8) < 1.9 and absf(x) < 3.9 or z > 3.2 and absf(x) < 2.6 or Vector2(x, z).distance_to(Vector2(-0.2, -3.9)) < 2.6 or Vector2(x, z).distance_to(Vector2(1.5, -1.9)) < 1.3, "grass", more)
+	decorate(self, terrain, Rect2(-13, -9, 25, 18), 0.34, 11, func(x: float, z: float): return absf(z - 1.8) < 1.9 and absf(x) < 5.4 or z > 3.2 and absf(x) < 2.6 or Vector2(x, z).distance_to(Vector2(-0.2, -3.9)) < 2.6 or Vector2(x, z).distance_to(Vector2(1.5, -1.9)) < 1.3)
 	var motes := Fx.motes(Vector3(9, 2.5, 6))
 	motes.position = Vector3(0, 3, 0)
 	add_child(motes)
@@ -185,9 +194,8 @@ func _props() -> void:
 		add_child(ray)
 
 
-## Scatters grass tufts, flowers, bushes and rocks on open grass, or on another kind of ground. more: some that have a
-## place of their own.
-static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_value: int, skip := Callable(), on := "grass", more := {}) -> void:
+## Scatters grass tufts, flowers, bushes and rocks on open grass, or on another kind of ground.
+static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_value: int, skip := Callable(), on := "grass") -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
 	var sets := {"tuft": [], "purple": [], "white": [], "yellow": [], "bush": [], "rock0": [], "rock1": []}
@@ -209,8 +217,6 @@ static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_v
 			elif roll > 0.63: kind = "white"
 			elif roll > 0.55: kind = "yellow"
 			sets[kind].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), Vector3(px, c[0], pz)))
-	for k: String in more:
-		sets[k].append_array(more[k])
 	Props.scatter(to, Props.tuft_mesh(), sets.tuft, false, "soft")
 	Props.scatter(to, Props.flower_mesh(Color(0.70, 0.45, 0.95), Color(0.85, 0.65, 1.0)), sets.purple, true, "soft")
 	Props.scatter(to, Props.flower_mesh(Color(1, 0.98, 0.94)), sets.white, true, "soft")
@@ -220,40 +226,123 @@ static func decorate(to: Node3D, t: Terrain, area: Rect2, density: float, seed_v
 	Props.scatter(to, Props.rock_mesh(1), sets.rock1, true, "optional")
 
 
+static func spots() -> Array: return SPOTS4 if Net.four() else SPOTS
+
+
+## Where a place is right now. When the third one comes, the first two move together to make room, and then two new places
+## rise out of the ground one after the other.
+func where(i: int) -> Vector3:
+	var to: Vector3 = spots()[i]
+	var k := clampf((_slide - (0.0 if i < 2 else 0.15 + 0.2 * (i - 1))) / 0.45, 0.0, 1.0)
+	if i < 2:
+		return ((SPOTS if Net.four() else SPOTS4)[i] as Vector3).lerp(to, smoothstep(0.0, 1.0, k))
+	return to + Vector3(0, 2.3 * (ease(k, 0.3) + 0.10 * sin(k * PI) - 1.0), 0) # a bit too high first
+
+
+## Puts the stones, and those who stand on them, where the places are.
+func _lay() -> void:
+	var four := Net.four()
+	var wide := smoothstep(0.0, 1.0, clampf(_slide / 0.45, 0.0, 1.0))
+	wide = wide if four else 1.0 - wide
+	for i in spots().size():
+		var at := where(i)
+		for ped: Node3D in (_four if four else _stones)[i].values():
+			ped.position = Vector3(at.x, 1.0 + at.y - spots()[i].y, at.z)
+			ped.scale = Vector3(0.74, 1.0, 0.74).lerp(Vector3(0.62, 0.82, 0.62), wide if i < 2 else 1.0)
+			ped.reset_physics_interpolation()
+		var who := Net.part_at(i)
+		if avatars.has(who):
+			avatars[who].position = at
+			avatars[who].reset_physics_interpolation()
+	for i in 2:
+		_corners[i].position.x = (-2.5 if i == 0 else 2.5) * wide
+
+
+func _figure(who: String) -> Avatar:
+	var a := Avatar.create(who)
+	add_child(a)
+	avatars[who] = a
+	return a
+
+
+## The stones of a place in a room for four. Only those in the right colour show.
+func _stand(place: int, who: String) -> void:
+	for w: String in _four[place]:
+		_four[place][w].visible = w == who
+	if not _four[place].has(who):
+		var ped := Props.pedestal(Props.who_color(who) if who != "" else Props.GREY)
+		add_child(ped)
+		_four[place][who] = ped
+
+
 ## Everybody steps onto their place, as who they are now. The stones there show the colour they will have in the puzzles.
 ## True when somebody new stands there.
 func dress() -> bool:
 	var home := _view == "home"
+	var many := Net.size()
 	var news := false
+	if many != _many:
+		_slide = 1.0 if home or _stood[0] == "" else 0.0 # who only comes in now sees it as it is
+		_many = many
+	for who: String in Net.lobby.claims:
+		if not avatars.has(who): # Cobalt and Violet as explorers of their own
+			_figure(who)
+	var place_of := {}
+	for i in many:
+		place_of[Net.part_at(i)] = i
 	for who: String in avatars:
 		if avatars[who].figure != Cast.figure(who):
-			var a := Avatar.create(who)
-			a.rotation = avatars[who].rotation
+			var turn: Vector3 = avatars[who].rotation
 			avatars[who].queue_free()
-			add_child(a)
-			avatars[who] = a
-		var place := 0 if Net.part_at(0) == who else (1 if Net.part_at(1) == who else -1)
-		avatars[who].visible = home or place >= 0
-		var at: Vector3 = HOME_SPOTS[who] if home or place < 0 else SPOTS[place]
-		if avatars[who].position.distance_to(at) > 0.1:
-			avatars[who].position = at
+			_figure(who).rotation = turn
+		var place: int = place_of.get(who, -1)
+		avatars[who].visible = HOME_SPOTS.has(who) if home else place >= 0
+		if (home or place < 0) and HOME_SPOTS.has(who):
+			avatars[who].position = HOME_SPOTS[who]
 			avatars[who].reset_physics_interpolation()
 	var left := Net.part_at(0) if Net.part_at(0) != "" else ("orange" if Net.part_at(1) == "" else Cast.other(Net.part_at(1)))
-	for i in 2:
-		for who: String in _stones[i]:
-			_stones[i][who].visible = not home and (who == left) == (i == 0)
-		var part := Net.part_at(i)
+	for i in 4:
+		if i < 2:
+			for who: String in _stones[i]:
+				_stones[i][who].visible = not home and many == 2 and (who == left) == (i == 0)
+		if many == 4 and not home:
+			_stand(i, Net.part_at(i))
+		else:
+			for ped: Node3D in _four[i].values():
+				ped.hide()
+	if home:
+		for c in _corners:
+			c.position.x = 0.0
+	else:
+		_lay()
+	for i in 4:
+		var part := Net.part_at(i) if i < many else ""
 		var now := Cast.figure(part) if part != "" and not home else ""
 		if now != _stood[i] and now != "":
-			celebrate(part)
+			if i > 1 and _slide < 1.0:
+				_due.append(part)
+			else:
+				celebrate(part)
 			news = true
 		_stood[i] = now
 	return news
 
 
 func show_view(v: String) -> void:
-	_view = v
+	_view = "lobby4" if v == "lobby" and Net.four() else v
 	dress()
+
+
+## Where the camera goes in this view. On a narrow screen from further back.
+func _goal() -> Vector3:
+	return VIEWS[_view][0] * Vector3(1, 1, maxf(1.0, 1.72 / get_viewport().get_visible_rect().size.aspect()))
+
+
+## Where something will be on the screen when the camera has arrived.
+func settled(at: Vector3) -> Vector2:
+	var p := Transform3D(Basis.IDENTITY, _goal()).looking_at(VIEWS[_view][1]).affine_inverse() * at
+	var half := get_viewport().get_visible_rect().size * 0.5
+	return half + Vector2(p.x, -p.y) / -p.z * half.y / tan(deg_to_rad(VIEWS[_view][2]) * 0.5)
 
 
 func celebrate(who: String) -> void:
@@ -269,9 +358,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var v: Array = VIEWS[_view]
 	var k := 1.0 - exp(-3.2 * delta)
-	var aspect := get_viewport().get_visible_rect().size.aspect()
-	var back := maxf(1.0, 1.72 / aspect)
-	var to_ := v[0] * Vector3(1, 1, back) + Vector3(sin(_t * 0.3) * 0.12, sin(_t * 0.43) * 0.05, 0) as Vector3
+	var to_ := _goal() + Vector3(sin(_t * 0.3) * 0.12, sin(_t * 0.43) * 0.05, 0) as Vector3
 	var a_ := Eye.glide3(cam.position, to_, _cam_v, 0.6, delta)
 	cam.position = a_[0]
 	_cam_v = a_[1]
@@ -279,6 +366,14 @@ func _process(delta: float) -> void:
 	_look = b_[0]
 	_look_v = b_[1]
 	cam.look_at(_look)
+	if _slide < 1.0 and _view != "home":
+		_slide = minf(_slide + delta / SLIDE, 1.0)
+		_lay()
+		if _slide >= 1.0:
+			for who in _due:
+				if avatars.has(who) and avatars[who].visible:
+					celebrate(who)
+			_due.clear()
 	for who: String in avatars:
 		var a: Avatar = avatars[who]
 		var to := cam.position - a.position

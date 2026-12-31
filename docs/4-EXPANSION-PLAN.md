@@ -102,7 +102,13 @@ one thing that only they can do, and the AI plays whoever is missing. So it can 
 
 ![The floor of lamps: each switches them in their own way](images/ruins_lamps.jpg)
 
-Next: the owner tries it. If it is fun: a boss for four, and the camp and the room for four phones.
+**Up to four phones in one room** (31 December 2026, branch `exp/lobby-four`), the way the owner wanted it: a room begins with two places,
+2/2. When the third one comes in, the camera moves back and two more places come up. With three or four people the book shows only the
+challenges for four. An AI can be the third one too, so Rainbow Ruins can still be played alone.
+
+![The camp with four places](images/camp_four.jpg)
+
+Next: the owner tries it. If it is fun: a boss and more challenges for four.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

@@ -1,8 +1,9 @@
 class_name Cast
-## Who plays whom. "orange" and "coral" are the two PARTS in every puzzle, with their colours: which button is whose. Each
+## Who plays whom. In a challenge for four every figure is an explorer of its own, with its own colour, and there is nothing to
+## translate. In one for two "orange" and "coral" are the two PARTS, with their colours: which button is whose. Each
 ## part is played by a FIGURE: Rusty always plays the orange part and Coral the coral one, Cobalt and Violet play either. A figure is
 ## only another look: it runs, jumps and climbs like the others, and it carries the colour of its part.
-## The room knows who has picked what (Net.lobby.looks), so both phones show the same.
+## The room knows who has picked what (Net.lobby.looks, empty for four), so all phones show the same.
 ##
 ## Everything a player reads or sees of an explorer goes through here: name_of, tell and picture. The sentences in the code
 ## always say "Orange" and "Coral", because they are also the key to their pictures (Phrases). The players read "Rusty": that is
@@ -20,7 +21,6 @@ const FIGURES := {
 const HIS := ["Then he pulls her", "cannot move while he holds", "and he follows, or to", "to the block next to him", "nearest weight in his line", "a weight toward him", "toward him, Coral", "a flower in line with him", "or beside him, Coral", "bat him on with", "raise his blade", "holds his blade", "and he comes to her", "exactly in his line", "he can't move"]
 const HERS := ["Then he pulls her", "Then she pulls Orange", "in line with her", "and she comes to the block", "the wheel beside her", "wheel she hangs", "away from her", "she bats it on", "to a gold ring she", "and he comes to her", "She has only one: a new rope", "her only rope", "she is safe", "she can't come", "She bats it to its kind", "bats her nut", "Her hook", "her stone", "her next stone", "Her stone was", "Pull her only when", "when she stands on one stone"]
 
-static var team := false ## a challenge for four: every figure is a part of its own, with its own colour (Team)
 static var _told := {} ## sentences that have been asked for already: many are drawn anew in every frame
 static var _names: RegEx
 static var _his: RegEx
@@ -31,11 +31,7 @@ static func other(who: String) -> String: return "coral" if who == "orange" else
 
 
 ## The figure that plays a part.
-static func figure(who: String) -> String: return who if team else picked(who)
-
-
-## The figure that was picked in the camp for a part, also during a challenge for four.
-static func picked(who: String) -> String:
+static func figure(who: String) -> String:
 	var f: String = Net.lobby.get("looks", {}).get(who, who)
 	return f if FIGURES.has(f) else who
 
