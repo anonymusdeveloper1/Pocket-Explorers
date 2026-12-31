@@ -6,6 +6,9 @@ extends Team
 
 const WATER := 0.5
 
+var _fan: FrogRig ## the frog celebrates with them at the end
+var _fan_t := 0.0
+
 
 func title() -> String: return "Lily Lagoon"
 
@@ -69,7 +72,7 @@ func _pond(id: String, x: float, rounds: Array, k: int) -> void:
 	m.begin(rounds)
 	m.view_area = rect(k)
 	m.view_at = Vector3(x + 0.8, 1, 2.0) # high enough on the screen, so that no thumb lies on it
-	m.view_scale = 1.98
+	m.view_scale = 1.90
 	m.view_pull = 0.94
 	add_part(m, id, Vector3(x, 0, 0))
 	for i in 4:
@@ -95,6 +98,32 @@ func task(s: int, who: String) -> String:
 
 
 func hint(_who: String) -> String: return ["Look which way the frog has to face to catch a firefly, and where it can land after that.", "Far out a light one is as strong as a heavy one close to the middle.", "Turning takes a move as well: with that you can let the pike swim by."][mini(stage, 2)]
+
+
+## The frog comes hopping after them.
+func finish_look() -> void:
+	if _fan:
+		return
+	_fan = FrogRig.new()
+	add_child(_fan)
+	_fan.place(Vector3(92.0, 1, -6.0), 0.9, "sit")
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _fan == null:
+		return
+	_fan_t += delta
+	var mid: Vector3 = players.values().reduce(func(sum, p): return sum + p.global_position, Vector3.ZERO) / 4.0
+	var side := Vector3(sin(end_yaw), 0, cos(end_yaw)) # toward the camera
+	var goal := Vector3(mid.x, 1, mid.z) - side * 3.1
+	var k := clampf(_fan_t / 1.8, 0.0, 1.0)
+	var hop := fmod(_fan_t, 0.6) / 0.6
+	if hop < delta / 0.6:
+		_fan.thump(0.6)
+		Sfx.play("frog_croak" if _fan_t > 2.0 and randf() < 0.4 else "frog_hup", randf_range(0.9, 1.1), -3.0, _fan.global_position)
+	var at := Vector3(goal.x + 1.0, 1, goal.z - 7.0).lerp(goal, k)
+	_fan.step(delta, at + Vector3(0, sin(hop * PI) * (0.9 if k < 1.0 else 0.55), 0), end_yaw + (0.0 if k < 1.0 else 0.22 * sin(_fan_t * 2.4)), "up" if hop < 0.5 and k < 1.0 else "sit", 2.0)
 
 
 func _land() -> void:

@@ -248,7 +248,7 @@ The slabs are stored as whole layouts, because `tools/make_slabs.js` searches th
 
 ## Challenges for four (branch `exp/four-explorers`)
 
-`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it.
+`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second.
 
 - **A part is a figure.** In the challenges for two there are the parts "orange" and "coral", and `Cast` says which figure plays them.
   In a `Team` the four parts are the four figures themselves (the room for four has no `looks`), each with its own colour (`Props.who_color`). `crew()` lists
@@ -265,8 +265,24 @@ The slabs are stored as whole layouts, because `tools/make_slabs.js` searches th
   proven that all four are needed (`needs_all`), and for the stones that no wrong push leads to where there is no way on (`grade`).
   How they look is in `scripts/puzzle/team_machines.gd`.
 
+**Sitting** (Lily Lagoon). A `Seat` is a `Knob` on which somebody sits: `Player.sit_on` and `get_off` hop there and back, and while they sit
+every phone puts them wherever `Seat.place()` is, in every picture. So nothing is sent for it, and a frog in mid-leap never leaves its riders
+behind. `SitPose` folds the legs. The hand button goes to the seat (`prompt`, `host_use`), the jump button asks `host_leave`, the stick calls
+`pushed`. Who sits is decided by the host and stands in the state: for `Saddle` in its own (`by`), for `Stool` in that of the leaf (`s`).
+
+- **`FrogPond`** shows `LagoonLogic.Frog`. `Saddle` is the stone on the shore as well as the seat up there. From the last move (`m`, `cell`,
+  `bit`) every phone works out by itself what frog, tongue, log and pike do; `busy` keeps the next move waiting that long.
+- **`LeafFloor`** shows `LagoonLogic.Leaf`. A move is who * seats + seat, so `part_for(move)` says which cushion belongs to it.
+- **Nobody gets stuck:** a pike that bites puts the frog back to the first pad. That is part of the rule (`step`), so the solver knows it.
+  `grade` also rejects ponds where the log or the pike would not matter.
+- **The animals** are made like the bosses: Meshy, `tools/source_models/creatures`, bones from `tools/build_bosses.py` with `tools/bosses/frog.py`
+  and `pike.py`, moved by `FrogRig` and `PikeRig`.
+- Layouts: `LagoonLogic.SEEDS`, 307, from `tools/make_team.gd`.
+
 | Test | What it proves |
 |---|---|
+| `tools/lagoon_test.tscn` | all layouts of Lily Lagoon; getting on and off, riding, the pike, changing seats, starting again, an AI that takes over a rider, AIs that wait |
+| `tools/lagoon_view.tscn` | takes pictures of every move and of every round |
 | `tools/team_test.tscn` | all layouts can be solved and need all four, and the AIs wait |
 | `PEOPLE=4 tools/playtest.sh ruins:9` | four real game processes join, meet in the camp and finish it. With 2 or 3 the AI plays the rest |
 | `ARGS="--figures violet" tools/ai_test.sh ruins:orange:7` | one person as Violet with three AIs |

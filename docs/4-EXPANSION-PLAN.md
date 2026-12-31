@@ -108,7 +108,13 @@ challenges for four. An AI can be the third one too, so Rainbow Ruins can still 
 
 ![The camp with four places](images/camp_four.jpg)
 
-Next: the owner tries it. If it is fun: a boss and more challenges for four.
+**Lily Lagoon, the second challenge for four** (31 December 2026, branch `exp/lily-lagoon`). The owner asked for more puzzles for four, a new
+mechanic and new animals. New: **sitting down and riding together**. Four steer one giant frog, a leaf has to be level with everybody's
+weight on it, and a pike moves after every move. Frog and pike were made in Meshy (87 credits with all tries).
+
+![All four on the giant frog](images/lagoon.jpg)
+
+Next: the owner tries both. If they are fun: a boss for four, perhaps ridden on the frog.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

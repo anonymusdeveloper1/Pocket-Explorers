@@ -425,6 +425,24 @@ one thing that the others can't, and no puzzle can be solved without one of them
 
 There is no boss yet.
 
+## The second challenge for four: Lily Lagoon (10 to 15 minutes)
+![All four on the back of the giant frog](images/lagoon.jpg)
+
+Also only in the test version. Here you **sit down**. The jump button gets you off again.
+
+- **The giant frog.** Everybody stands on the stone in their colour and presses **Ride**. It only moves when all four sit on it, and each
+  of you can do one thing: Rusty lets it **hop** one ahead, Coral **leap** two ahead, Cobalt **turn** to the right, and Violet shoots its
+  **tongue** straight ahead. It lands only on lily pads. Catch every firefly, then hop onto the flower. You can get off at the shore only.
+- **The wobbling leaf.** It lies on a ball and has to be level, with all four on it. Violet weighs 1, Coral 2, Rusty 3 and Cobalt 4, and the
+  stones have their weight written over them. The further out somebody sits, the more they count. **Sit** gets you onto the nearest
+  cushion, the stick leads to the next one. The leaf always leans to the side that is too heavy.
+- **Logs and a pike.** The frog again, but its tongue can now pull a log closer, to land on. And a pike swims in a ring, one step after
+  every move you make. The red ring shows where it comes up next. If the frog is there, it leaps all the way back to the start; the
+  fireflies you have caught stay caught. Turning takes a move as well: with that you can let the pike swim by.
+- **The last gate** has four handles, as in Rainbow Ruins.
+
+![The pike comes up where the red ring is](images/lagoon_pike.jpg)
+
 ## Playing with the AI
 
 - **It knows what to do and does its own part by itself**: the buttons, tiles and tool moves in its colour. You

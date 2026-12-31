@@ -206,6 +206,21 @@ func _more_creek() -> void:
 
 
 ## One press shows one step.
+## First your own stone on the shore, then the seat of whoever has the next move, and it goes along with the frog.
+func _more_lagoon() -> void:
+	await _at(0)
+	var m: FrogPond = lv.parts.frog
+	var marked := await _ask("orange")
+	check("before the ride: Rusty's stone on the shore", marked.size() == 1 and marked[0].id == m.saddles[0].id, str(marked.map(func(q): return q.id)))
+	for s in m.saddles:
+		lv._use(s.only, s.id, true, s.global_position)
+	await wait(1.2)
+	hud.guide.stop()
+	marked = await _ask("orange")
+	var next: Saddle = m.saddles[m.logic().solve(m.state.s)[0]]
+	check("on the frog: the seat of the one whose turn it is", marked.size() == 1 and marked[0].at.call().distance_to(next.place().origin) < 0.3, str(marked.map(func(q): return q.at.call())))
+
+
 func _more_grove() -> void:
 	await _at(0)
 	var m := hud.guide.machine()

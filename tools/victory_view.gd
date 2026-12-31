@@ -1,5 +1,5 @@
 extends Node
-## The picture at the end of every challenge, both explorers and the room for the results board, on one sheet
+## The picture at the end of every challenge, all explorers and the room for the results board, on one sheet
 ## of pictures; prints where the two stand and what is between them and the camera.
 ## godot --path . --resolution 1280x720 res://tools/victory_view.tscn -- <folder> [world ...]
 ## With --headless it only checks that nothing hides them.
@@ -20,7 +20,7 @@ func _plant(lv: Level, a: Vector3, b: Vector3) -> String:
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
-	var all := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial}
+	var all := {"creek": Creek, "switchworks": Switchworks, "lighthouse": Lighthouse, "floodworks": Floodworks, "skyrail": Skyrail, "grove": Grove, "mine": Mine, "observatory": Observatory, "cliff": Cliff, "falls": Falls, "clockwork": Clockwork, "tree": ElderTree, "giant": Giant, "tutorial": Tutorial, "ruins": Ruins, "lagoon": Lagoon}
 	for w: String in all:
 		if a.size() > 1 and not w in a.slice(1):
 			continue
@@ -40,13 +40,13 @@ func _ready() -> void:
 			lv.parts.boss.apply({}, true)
 		for q: Part in [lv.parts.get("gate_2", lv.parts.get("gate_c"))]:
 			lv.set_state(q.id, {"open": true})
-		lv.players.orange.teleport(g + Vector3(2.0, 0.05, 0.6))
-		lv.players.coral.teleport(g + Vector3(1.8, 0.05, -0.6))
+		for i in lv.crew().size():
+			lv.players[lv.crew()[i]].teleport(g + Vector3(2.0 - 0.1 * i, 0.05, 0.6 - 1.2 * (i % 2) + 1.2 * signf(0.5 - i % 2) * (i / 2)))
 		await get_tree().create_timer(1.0).timeout
 		lv._finish(100.0)
 		await get_tree().create_timer(2.6).timeout
 		var out := []
-		for who: String in ["orange", "coral"]:
+		for who: String in lv.crew():
 			var p: Vector3 = lv.players[who].global_position
 			var h := lv.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), lv.cam.global_position, Level.SOLID | Level.THIN))
 			var hides := _plant(lv, p + Vector3(0, 1.0, 0), lv.cam.global_position) if h.is_empty() else str(h.collider.get_parent().name)

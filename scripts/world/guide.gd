@@ -455,6 +455,8 @@ func _idea(who: String) -> Array[Mark]:
 		return _stone(who)
 	if m is SlideFerry and not (m as SlideFerry).aboard(who):
 		return [_part(m, mine)]
+	if m is FrogPond and p.seat == null: # first onto the frog
+		return [_part((m as FrogPond).saddles[TeamLogic.FOUR.find(who)], mine)]
 	if m is Machines.TwinCarts and p.platform_id != "%s#%d" % [m.id, 0 if who == "orange" else 1]:
 		return find("carts", who)
 	var s: Array = m.state.s.duplicate()
@@ -486,6 +488,8 @@ func _idea(who: String) -> Array[Mark]:
 		by = ""
 	if _made([m.id, m.state.round] + s, mv, by == "" or by == who):
 		return marks
+	if m is FrogPond:
+		return [_rider(m, mv)]
 	var out: Array[Mark] = []
 	if m is Machines.Canal:
 		var at: int = s[0 if by == "orange" else 1]
@@ -532,6 +536,11 @@ func _solved(l: Logic, s: Array, key: Array) -> Variant:
 	var box := _box
 	_job = WorkerThreadPool.add_task(func(): box[0] = l.solve(s))
 	return null
+
+
+## Whoever has to do something on the frog: over their seat, not over the stone on the shore.
+func _rider(m: FrogPond, i: int) -> Mark:
+	return _spot(func(): return m.saddles[i].place().origin if is_instance_valid(m) else Vector3.INF, 2.0, 0.6, Props.who_color(TeamLogic.FOUR[i]))
 
 
 static func _find_knob(parts: Dictionary, m: Machine, index: int) -> Knob:
