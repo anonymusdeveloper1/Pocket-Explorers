@@ -2,7 +2,7 @@
 
 ![The home screen](images/home.jpg)
 
-Pocket Explorers is a puzzle adventure for **two**. You are Orange, your friend is Coral, or the
+Pocket Explorers is a puzzle adventure for **two**. You are Rusty, your friend is Coral, or the
 other way round. Each of you plays on your own phone, in the same little voxel world. Every puzzle
 needs both of you.
 
@@ -21,7 +21,7 @@ This guide describes version 0.9.1.
 ![The tutorial: a hand shows what to do](images/tutorial.jpg)
 
 When you open the game for the first time it offers a tutorial, also after an update from a version without it. It asks again at the
-next start until you have skipped or finished it. The tutorial takes about three minutes, needs no Wi-Fi, and you really play it: you are Orange, and Coral, played by the AI, comes along. Ten small lessons, one thing at a time:
+next start until you have skipped or finished it. The tutorial takes about three minutes, needs no Wi-Fi, and you really play it: you are Rusty, and Coral, played by the AI, comes along. Ten small lessons, one thing at a time:
 
 | Lesson | What you learn |
 |---|---|
@@ -54,7 +54,7 @@ go wrong: if you fall into the water, you come back, and a wrong try shows what 
 
 ## Who do you want to be?
 
-Tap an explorer in the camp, then one of the heads beside it: play as the usual one, or as **Cobalt** or **Violet**. They run, jump and
+Tap an explorer in the camp, then one of the heads beside it: play as the usual one, Rusty or Coral, or as **Cobalt** or **Violet**. They run, jump and
 climb just like the others. What matters in the puzzles is the colour: whoever stands on the golden place carries orange, whoever stands
 on the red one coral, on the sleeping bag, collar and cuffs. Two can't be the same one. With the AI you also pick who it plays. The game
 remembers who you were.
@@ -114,7 +114,7 @@ volume, switch off vibration, and swap the controls for left-handed players.
 
 You don't have to read to know what to do. The task, messages and what the AI says are little rows of pictures with a few
 words below: lever with a hand, arrow, bridge. The hand button shows what it will do right now. A new task also lights up in the
-world for a moment: an arrow hops over the thing, and footsteps lead there when it is far. Orange is for Orange, coral for
+world for a moment: an arrow hops over the thing, and footsteps lead there when it is far. Orange is for Rusty, coral for
 Coral, gold for both. If your friend or the thing is out of sight, a round picture at the edge says where.
 
 **The compass** opens the help:
@@ -158,7 +158,7 @@ None of this changes a puzzle, and levers, crates and signs always go first. In 
 
 - **Every challenge has three stages.** A gate closes each one. It opens when the stage is solved,
   and both of you have to walk through. At the very end you hold two handles at the same time.
-- **Colours tell you who may do it.** Orange buttons and tiles are for Orange, coral ones for Coral.
+- **Colours tell you who may do it.** Orange buttons and tiles are for Rusty, coral ones for Coral.
 - **Signs explain the rules.** A sign marked **?** is for both and shows them in pictures. A sign marked **O** or **C** can
   only be read by that explorer, so you have to tell each other what it says.
 - **Clues you have read stay behind the compass.** You don't have to run back.
@@ -205,7 +205,7 @@ The times are estimates; nobody has measured them with real players yet.
 2. **Freight lift.** Four crates must be delivered in one hidden order. Each of you has half of the
    clues. After every delivery the other one runs the lift.
 3. **Ferry and raft.** Bring each other over with the ferry wheels. Then both ride a raft that
-   slides until a rock stops it. Orange steers east and west, Coral north and south.
+   slides until a rock stops it. Rusty steers east and west, Coral north and south.
 
 **Boss: Mossback, the turtle that was a bridge.** Load weights until the scale shows exactly his number. One holds the
 brake, the other steps onto the wooden plate to call him and jumps off again. He tips over, and both pull the golden
@@ -229,7 +229,7 @@ The last link is the golden switch on the crab's back.
 
 1. **Harbour lock.** Set five symbols in the right order from split clues. Twice.
 2. **Mirrors.** Send the light through three crystals and into the red lamp house. Two fields.
-3. **Light code.** Orange sees flashes, Coral has the code table. Every round adds a new rule, such
+3. **Light code.** Rusty sees flashes, Coral has the code table. Every round adds a new rule, such
    as "enter it backwards". Four rounds.
 
 **Boss: Lanterna, the octopus who took the light.** She wears the lamp of the lighthouse. Each of you turns a mirror until
@@ -255,13 +255,13 @@ behind the white line when he comes close to bite. In the last round he sometime
 ![Skyrail: the parcel run](images/skyrail.jpg)
 
 1. **Broken track.** Turn tiles until one line of track joins START and END and passes both lamps. Twice.
-2. **Parcel run.** Work out in which order five parcels go out. Orange sends the cart, Coral sets the
+2. **Parcel run.** Work out in which order five parcels go out. Rusty sends the cart, Coral sets the
    switches, and every button flips more than one switch.
 3. **Twin carts.** Each of you rides a cart, but the controls move **both**, and Coral's cart goes the
    other way east and west. Stand on green at the same time.
 
 **Boss: Captain Puff, the puffer fish who flies.** The bell hangs under his chin, and you ring it with his own parcels. One
-of you carries a parcel into the cart, Coral sets the rails with her wheel, Orange sends the cart, and the parcel flies to
+of you carries a parcel into the cart, Coral sets the rails with her wheel, Rusty sends the cart, and the parcel flies to
 where the dots end. Then he begins to breathe: send it while he is big, so that he is small when it arrives. In the last
 round he slips away from rails that point at him. His lamp shows to which side, and Coral has to follow quickly.
 
@@ -269,7 +269,7 @@ round he slips away from rails that point at him. His lamp shows to which side, 
 ![Glow Grove: loose stones](images/grove.jpg)
 
 1. **Light caps.** Make all mushroom caps glow. Touching one also flips the caps next to it. Three patches.
-2. **Loose stones.** A stone you stand on shows how many of the eight around it are loose. Orange sees
+2. **Loose stones.** A stone you stand on shows how many of the eight around it are loose. Rusty sees
    the numbers on orange stones, Coral those on coral ones. Two ponds.
 3. **Flower rings.** Turn two rings until they look like the picture at the back. Two blossoms belong
    to both rings and travel with either one. Three rounds.
@@ -283,9 +283,9 @@ your friend has to hop. Jump over the waves in the floor. When she yawns and tip
 
 1. **The golem.** Give it a list of commands that leads to the green field. It repeats the list two or
    three times. Three maps.
-2. **Crystal picture.** The numbers tell how long the glowing groups are in each row and column. Orange
+2. **Crystal picture.** The numbers tell how long the glowing groups are in each row and column. Rusty
    knows the rows, Coral the columns. Three pictures.
-3. **Heavy slabs.** Slide slabs out of the way until the gold one reaches the exit. Orange pushes the
+3. **Heavy slabs.** Slide slabs out of the way until the gold one reaches the exit. Rusty pushes the
    ones lying left to right, Coral the others. Three yards.
 
 **Boss: Digmore, the mole.** Nobody sees him while he digs. You only see which lamp your **friend** needs, so tell each
@@ -329,14 +329,14 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
     yourself over it. Rough rock holds you, smooth dark rock doesn't. Pull the levers: they open the shutters of
     their colour. **Let go** drops you.
   - *In the balloon* you open the way. Coral shoots a ring and a rope hangs down from it. She has only one, on the
-    last cliff two, and a new rope takes the oldest away. Orange throws the hammer at a bolt, and all planks with
+    last cliff two, and a new rope takes the oldest away. Rusty throws the hammer at a bolt, and all planks with
     its sign swing out or in. Nothing moves under someone who hangs on it, so say where to wait.
   - *Changing places:* the balloon leaves when the helper is in it and the climber has stepped away from it.
 - **Eagles** dive at the climber. The red ring shows it coming. The helper hits it in time, or the climber leaps aside.
 - **Wolves and a stone ram** guard the puzzle. A wolf crouches with a red mark before it jumps: hit it or step
-  aside. The ram's front is too hard for arrows. Orange stops it with the hammer, then Coral hits the crystal.
+  aside. The ram's front is too hard for arrows. Rusty stops it with the hammer, then Coral hits the crystal.
 - **The storm eagle** waits on the summit. In the air only arrows reach it: Coral ties a rope to each of its legs,
-  and two ropes pull it down. Then Orange hits the golden crown with the hammer. Three rounds. Step out of the red
+  and two ropes pull it down. Then Rusty hits the golden crown with the hammer. Three rounds. Step out of the red
   ring, that is where it comes down. After every hit it is angrier and comes down again sooner.
 
   ![The storm eagle on the summit](images/storm_eagle.jpg)
@@ -350,45 +350,45 @@ rounds, and a big climb in three parts. Each is estimated at 15 to 20 minutes.
 
 - **Walls.** Coral freezes flowing water in line with her, but only two or three blocks stay frozen. The
   numbers show which one melts first. Below the red and white marks ice falls: Coral may be there only while
-  Orange holds his shield up above her, and he can't move while he does.
+  Rusty holds his shield up above her, and he can't move while he does.
 - **Frost picture.** Tiles with gold corners must be ice, all others water. Coral freezes a whole row or
-  column, Orange shatters one. The last one over a tile wins, so think backwards.
-- **Boss: Tundro, the mammoth.** Coral freezes puddles in one row, only two stay frozen. Orange stands at the end of that
+  column, Rusty shatters one. The last one over a tile wins, so think backwards.
+- **Boss: Tundro, the mammoth.** Coral freezes puddles in one row, only two stay frozen. Rusty stands at the end of that
   row and raises the shield: that calls him. The hoof marks over his back show how often he has to slip. He slides up to the
-  shield, and Orange rings the golden bell; from the second round on Coral has to freeze his feet first. When he breathes in,
+  shield, and Rusty rings the golden bell; from the second round on Coral has to freeze his feet first. When he breathes in,
   get behind the shield, both of you.
 
 ### Clockwork Tower: hook and hammer
 ![Clockwork Tower: hanging on a wheel](images/clockwork.jpg)
 
-- **Walls.** Orange's hook flies up to four blocks: to a ring, and he follows, or to Coral, and she comes to
+- **Walls.** Rusty's hook flies up to four blocks: to a ring, and he follows, or to Coral, and she comes to
   him. Coral's hammer turns the wheel next to her a quarter, together with whoever hangs on it.
 - **Brass weights.** The gold weight must stop on the green plate. Weights slide until something stops them.
-  Orange pulls them toward him, Coral knocks them away from her.
+  Rusty pulls them toward him, Coral knocks them away from her.
 - **Boss: Ticktock, the wind-up beetle.** The lanes it will take light up with numbers. Put a weight into each of them
-  before the clock runs out: Orange pulls his with the hook, Coral knocks hers away. It rams both and gets stuck. Then
-  Orange holds the spinning key with his hook, and Coral hammers on it. Loose cogs roll along the lanes in between.
+  before the clock runs out: Rusty pulls his with the hook, Coral knocks hers away. It rams both and gets stuck. Then
+  Rusty holds the spinning key with his hook, and Coral hammers on it. Loose cogs roll along the lanes in between.
 
 ### Elder Tree: bow and shield
 ![Elder Tree: leaves that open and close](images/tree.jpg)
 
-- **Walls.** Orange shoots a flower, and all leaves with its sign turn: open ones fold up, folded ones open.
-  Coral bats Orange over gaps of one or two blocks with her shield.
-- **The squirrels' store.** One kind of nut in every hollow trunk. Orange shoots the top nut loose, it lands
+- **Walls.** Rusty shoots a flower, and all leaves with its sign turn: open ones fold up, folded ones open.
+  Coral bats Rusty over gaps of one or two blocks with her shield.
+- **The squirrels' store.** One kind of nut in every hollow trunk. Rusty shoots the top nut loose, it lands
   on Coral's shield, and she decides where it goes. So one picks the nut and the other the place.
 - **Boss: King Nutkin, the squirrel king.** Coral catches the round nuts with her shield in the blue square, both step out
-  of the red ring of the prickly ones. When he lifts his giant nut, Orange shoots it and it lands on his own head. While he
+  of the red ring of the prickly ones. When he lifts his giant nut, Rusty shoots it and it lands on his own head. While he
   is dizzy, Coral bats her nut at his crown. Later he hides behind a leaf that folds when its flower is hit.
 
 ### Sleeping Giant: sun blade and hook
 ![Sleeping Giant: light wakes a stone](images/giant.jpg)
 
-- **Walls.** Where sunlight crosses the wall, Orange can raise his blade and send it up or down. A crystal it
+- **Walls.** Where sunlight crosses the wall, Rusty can raise his blade and send it up or down. A crystal it
   hits pushes out the stones with the same sign, as long as the light stays. Coral climbs over them and then
-  pulls Orange up with her hook.
-- **The totem.** Stack the faces like the small totem. Orange turns the top two or three upside down, Coral
+  pulls Rusty up with her hook.
+- **The totem.** Stack the faces like the small totem. Rusty turns the top two or three upside down, Coral
   pulls the lowest one or two out and drops them on top.
-- **Boss: Grum, the stone giant.** Orange holds the blade into the sun and sends the light to one of two crystals: all
+- **Boss: Grum, the stone giant.** Rusty holds the blade into the sun and sends the light to one of two crystals: all
   stones with its sign rise. Coral hops up on them and pulls the sun disc on his chest with her hook, as long as the light
   stays. After each round he stands higher. In the last one he covers the disc and only shows it when he strikes.
 

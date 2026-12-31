@@ -158,7 +158,7 @@ builds things of boxes, `Props` is the prop kit, `Glyphs` the seven symbols, `At
 
 `scripts/world/tutorial.gd` is a `Trail` like most challenges, three small rooms with gates, but it is no challenge: it is
 not in `WORLDS`, not in the book, and not in `Settings.finished`. It needs no room and no network. `main._tutorial`
-leaves whatever room there is and builds it with `level.offline = true`; the person is always Orange, `level.ai` is Coral.
+leaves whatever room there is and builds it with `level.offline = true`; the person is always Rusty, `level.ai` is Coral.
 
 - **Lessons** are the list `LESSONS`: name, stage, picture, and the button that comes with it. `_over` says when the present
   one is done, `task` what stands on the screen, `goal` where the light is, `gesture` which hand helps right now. Everything
@@ -232,13 +232,13 @@ A challenge sets `rule`, `tools` and `look` in `_init`, and fills in `_puzzle`, 
 
 | Class | Task |
 |---|---|
-| `Climb` (`scripts/logic/climb.gd`) | the rules of one pitch, 7 blocks wide. State: Orange's block, Coral's block, and one number that packs what the tools changed. Five rules in one class |
+| `Climb` (`scripts/logic/climb.gd`) | the rules of one pitch, 7 blocks wide. State: Rusty's block, Coral's block, and one number that packs what the tools changed. Five rules in one class |
 | `Crag` (`scripts/puzzle/crag.gd`) | the visible wall: a `Machine` whose rounds are pitches. While `Player.mount` is set, the wall decides where that explorer is and which clip plays |
 | `Gear` (`scripts/player/gear.gd`) | the six tools: model, place in the hand and on the back, button picture, effects |
 | `GearStand`, `GearPad` | the stand at the start; a floor plate that works with the gear button |
 | `Gearplay` and `Machines3` | rules and visuals of the five ground puzzles |
 
-- **Moves on a wall:** 0 to 3 are Orange's steps (right, left, up, down), 4 to 7 Coral's, 8 to 15 their tools in
+- **Moves on a wall:** 0 to 3 are Rusty's steps (right, left, up, down), 4 to 7 Coral's, 8 to 15 their tools in
   the same directions, 16 and 17 letting go. The phone asks (`Level.ask_move`) with the block it moves from, the
   host checks the move with `Climb`, and both phones play the same animation from the new state.
 - **Nobody hangs inside of something:** `Crag._juts` says how far the thing on a block comes out of the wall, and `spot` puts the climber
@@ -578,7 +578,7 @@ It never makes a move that belongs to the player, so no puzzle solves itself. Th
 
 ## Characters
 
-Orange and Coral were generated with Meshy from the concept art and rigged there. `tools/build_character.py`
+Rusty and Coral were generated with Meshy from the concept art and rigged there. `tools/build_character.py`
 (Blender 5.3) turns the raw files in `tools/source_models` into the game models: it mirrors the limb
 joints, makes head and backpack rigid, adds bones for ponytail, scarf and backpack, which swing in the game
 with `SpringBoneSimulator3D`, and puts the same 28 animations on both: idle, walk, run, jump, fall, land,
@@ -596,8 +596,8 @@ code. Who plays a part is a *figure*: `Net.lobby.looks`, part -> figure, empty f
 takes the figure along, a kept game remembers it, and `Settings.figure` is what this phone played last. Only looks differ, never the body.
 - *Names:* sentences in the code always say "Orange" and "Coral", because they are the key to their pictures. `Cast.tell` puts the right name
   in, and "she" for "he", just before the words are shown (`UI.label`, `UI.write`, toast, task, signs, speech). So a figure is renamed in one
-  place: `Cast.FIGURES`. A new sentence with "he" or "she" for an explorer has to be added to `Cast.HIS` or `Cast.HERS`.
-- *Pictures:* `Icons` asks `Cast.picture`. "=orange_face" is Orange's head, whoever plays.
+  place: `Cast.FIGURES`. That is how the boy with the orange cap, once called Orange, became **Rusty**. His part and its colour are still "orange". A new sentence with "he" or "she" for an explorer has to be added to `Cast.HIS` or `Cast.HERS`.
+- *Pictures:* `Icons` asks `Cast.picture`. "=orange_face" is Rusty's head, whoever plays.
 - *Colour:* `<figure>_accent.png` says where the colour of the part goes, `Avatar._paint` puts it there. `<figure>_skin.png`
   (`tools/skin_light.py`) gives the faces a little light, because brim and hood shade them.
 

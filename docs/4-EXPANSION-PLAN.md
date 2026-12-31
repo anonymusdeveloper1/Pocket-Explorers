@@ -71,7 +71,7 @@ Hetzner, often the cheapest, showed all the small servers that were checked as u
 
 ## More than two players
 
-All 32 puzzle types, 2,541 layouts and 13 bosses are made for exactly two. About 270 places in 46 files count on Orange and Coral.
+All 32 puzzle types, 2,541 layouts and 13 bosses are made for exactly two. About 270 places in 46 files count on Rusty and Coral.
 So there are three ways:
 
 | Way | Players | Work | Opinion |
@@ -87,15 +87,15 @@ With two teams nobody hurts or hinders the other pair. An empty place is taken b
 The owner chose to begin with two new characters, like in the Mario games: everybody picks whom they like. In the 13 challenges for two they
 are only another look, because a higher jump would open shortcuts. In challenges for more players each can do one thing the others can't.
 
-Four designs to choose two from, two strong and two small. [All of them beside Orange and Coral](concepts/lineup.jpg), and from all sides:
+Four designs to choose two from, two strong and two small. [All of them beside Rusty (then called Orange) and Coral](concepts/lineup.jpg), and from all sides:
 [Sky](concepts/sheet_sky.jpg), [Cobalt](concepts/sheet_cobalt.jpg), [Violet](concepts/sheet_violet.jpg), [Lime](concepts/sheet_lime.jpg).
 `tools/concepts/explorers.py` makes the figures and pictures. `concepts/clean` has the pictures without words, for Meshy, which estimates
 30 credits for a model with its colours. Making it move comes on top.
 
-**The owner picked Cobalt and Violet.** Both are made, move, and can be picked in the camp (30 December 2026, 100 Meshy credits). Still open:
-the new name for Orange.
+**The owner picked Cobalt and Violet.** Both are made, move, and can be picked in the camp (30 December 2026, 100 Meshy credits). The
+owner also gave Orange a new name: **Rusty**. The first test version for phones is 0.10.0-test1, an app of its own beside the real game.
 
-For somebody who can't tell red from green, Lime has the colour of Orange, and Cobalt that of Violet. The shapes stay different. So a puzzle
+For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.
 
 ## The steps

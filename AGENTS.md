@@ -5,7 +5,7 @@ Read this first. It tells you what the game is, what its owner wants, and how to
 ## What the game is about
 
 Pocket Explorers is a co-op puzzle adventure for **two players on two phones**. Two small voxel
-explorers, **Orange** and **Coral**, travel through miniature worlds. Every puzzle needs both of them:
+explorers, **Rusty** and **Coral**, travel through miniature worlds. Every puzzle needs both of them:
 one sees what the other can't, one holds what the other needs open. The fun is in talking to each
 other and working it out together.
 
@@ -63,7 +63,7 @@ Godot 4.7.2, GDScript only. The commands are for Git Bash, started in the projec
 G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . --import          # once after adding a script with a new class_name
 tools/playtest.sh creek:1 mine:4           # two game processes join by code and finish these worlds
-tools/ai_test.sh grove:orange:7            # the same with the AI companion; you are Orange
+tools/ai_test.sh grove:orange:7            # the same with the AI companion; you are Rusty
 ```
 
 All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
@@ -71,7 +71,7 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 **A new puzzle or challenge is finished when**
 
 - its rules are a `Logic` class with a solver, and its layouts come from `scripts/logic/bank.gd` or `walls.gd`;
-- the test bot (`autoplay.gd`) and the companion can both play it, as Orange and as Coral;
+- the test bot (`autoplay.gd`) and the companion can both play it, as Rusty and as Coral;
 - the play, AI, skip and reach tests pass on several layouts;
 - you have looked at screenshots of every stage yourself;
 - it has a picture in the challenge book and a line in `Sfx.WORLDS`;
@@ -87,6 +87,8 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 - **Both phones must build the same level.** Use the level's own `rng`, never global random numbers, for
   anything that matters to the puzzle.
 - **What a puzzle has to remember belongs into the `state` of its part.** Only that comes back when a phone has closed the app.
+- **Part and name.** In the code the two parts are "orange" and "coral", also in every sentence. Players read "Rusty" for the first: `Cast`
+  (`scripts/player/cast.gd`) puts the names in. So write "Orange" in a new sentence, and never show a name without `Cast.tell` or `Cast.name_of`.
 - **Raise `Net.VERSION`** when old and new versions could no longer play together.
 - **The host's copy of the guest is late.** Decide with the position sent along with the action.
 - **A test needs proof that it can fail.** The reach test once reported "0 out of reach" because it walked
