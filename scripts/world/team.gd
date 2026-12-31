@@ -116,6 +116,12 @@ func moved(who: String) -> void:
 	ahead = ahead + 1 if who in bots else 0
 
 
+func _think_anew() -> void:
+	ahead = 0
+	for m in mates:
+		m.reset()
+
+
 ## A lane of their own for each through a gate, which is a bit more than two explorers wide.
 func lane(who: String) -> float: return _in_row(who) * 0.4
 

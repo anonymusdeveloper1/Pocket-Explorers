@@ -19,7 +19,7 @@ const WORLDS := [
 	{"id": "clockwork", "name": "Clockwork Tower", "time": "15-20 min", "about": "Hook and hammer: turning wheels, heavy brass", "boss": "Ticktock, the wind-up beetle", "pics": ["hook|throw", "hammer|hit", "cog|gear"], "open": true},
 	{"id": "tree", "name": "Elder Tree", "time": "15-20 min", "about": "Bow and shield: leaves that open and close", "boss": "King Nutkin, the squirrel king", "pics": ["bow|shoot", "shield|block", "climb"], "open": true},
 	{"id": "giant", "name": "Sleeping Giant", "time": "15-20 min", "about": "Sun blade and hook: light wakes old stones", "boss": "Grum, the stone giant", "pics": ["blade|sparkle", "hook|throw", "climb"], "open": true},
-	{"id": "ruins", "name": "Rainbow Ruins", "time": "10-15 min", "about": "For four: everybody can do one thing", "pics": ["four_face", "lamp_tile", "roll_stone"], "open": true},
+	{"id": "ruins", "name": "Rainbow Ruins", "time": "10-15 min", "about": "For four: everybody can do one thing", "four": true, "pics": ["four_face", "lamp_tile", "roll_stone"], "open": true},
 ]
 const TUTORIAL := {"id": "tutorial", "name": "Tutorial"} ## it is no challenge, so it is not in the book
 ## The switches in the settings: name, what it is called in Settings.
@@ -566,7 +566,14 @@ func _show_cover(id: String) -> void:
 	var robot := "coral" if id == TUTORIAL.id else Net.character_of(Net.AI)
 	for p: String in ["orange_head", "coral_head"]:
 		way.add_child(Icons.rect("ai_head" if robot + "_head" == p else p, 92))
+	for p in _more_heads(id):
+		way.add_child(Icons.rect("ai_head", 92))
 	_place(way, Vector2(0.5, 0.5), Vector2(0, 98), _cover)
+
+
+## In a challenge for four: the ones that nobody has picked. The AI plays them.
+func _more_heads(id: String) -> Array:
+	return TeamLogic.FOUR.filter(func(w): return not w in [Cast.picked("orange"), Cast.picked("coral")]) if _world(id).get("four", false) else []
 
 
 ## The photograph of the first stage behind everything.
@@ -607,7 +614,9 @@ func _ready_screen() -> void:
 	var b := UI.frame()
 	var v: VBoxContainer = b[1]
 	v.add_theme_constant_override("separation", 12)
-	v.add_child(WayStrip.new(world.id, 104.0, 50.0))
+	var way := WayStrip.new(world.id, 104.0, 50.0)
+	way.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(way)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -635,6 +644,27 @@ func _ready_screen() -> void:
 		row.add_child(t)
 		ticks[who] = t
 		h.add_child(card)
+	var more := HBoxContainer.new() # who else comes along
+	more.alignment = BoxContainer.ALIGNMENT_CENTER
+	more.add_theme_constant_override("separation", 14)
+	for who: String in _more_heads(world.id):
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", KitBox.make("card", Vector4(14, 5, 14, 7), 0.0))
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.custom_minimum_size = Vector2(246, 0)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(row)
+		row.add_child(Icons.rect("=" + who + "_face", 52))
+		var c := UI.chip("AI", "teal", "", 18)
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(c)
+		more.add_child(card)
+	if more.get_child_count() > 0:
+		v.add_child(more)
+	else:
+		more.free()
 	var go := UI.button("I'M READY", "teal", 30, Vector2(566, 82), "check")
 	v.add_child(go)
 	_place(b[0], Vector2(0.5, 1), Vector2(0, -16))
@@ -1762,11 +1792,11 @@ func _screens(shots: String, a: PackedStringArray) -> void:
 	Net.lobby.wish = "grove"
 	Net.lobby_changed.emit()
 	await snap.call("lobby_wish", 1.2)
-	friend.call({"orange": 1, "coral": 99}, {}, "creek")
+	friend.call({"orange": 1, "coral": 99}, {}, str(get_meta("world", "creek")))
 	await snap.call("ready", 0.7)
-	friend.call({"orange": 1, "coral": 99}, {1: true}, "creek")
+	friend.call({"orange": 1, "coral": 99}, {1: true}, str(get_meta("world", "creek")))
 	await snap.call("ready_waiting", 0.7)
-	friend.call({"orange": 1, "coral": 99}, {1: true, 99: true}, "creek")
+	friend.call({"orange": 1, "coral": 99}, {1: true, 99: true}, str(get_meta("world", "creek")))
 	await snap.call("ready_start", 0.9)
 	Net._connecting = true
 	Net.mode = Net.Mode.GUEST # the other phone

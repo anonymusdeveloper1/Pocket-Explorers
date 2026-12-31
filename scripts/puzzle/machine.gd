@@ -67,6 +67,7 @@ func press(who: String, m: int) -> void:
 	if busy > 0.0:
 		return
 	if m < 0:
+		level.moved(who)
 		level.set_state(id, {"s": logic().start(), "m": -1})
 		return
 	var n := logic().step(state.s, m)
