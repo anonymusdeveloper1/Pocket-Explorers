@@ -526,6 +526,7 @@ func _play() -> void:
 	elif level is Cliff: await _free_cliff()
 	elif level is Ascent: await _ascent()
 	elif level is Ruins: await _ruins()
+	elif level is Lagoon: await _lagoon()
 
 
 # --- Eagle Cliff: free climbing and the balloon -------------------------------------------
@@ -963,6 +964,52 @@ func _ruins() -> void:
 	say("FINISHED in %.1fs of game time" % level.clock)
 
 
+func _lagoon() -> void:
+	var at := [Vector3(4.6, 1, 0.0), Vector3(37.0, 1, 4.6), Vector3(65.6, 1, 0.0)]
+	var ids := ["frog", "leaf", "pike"]
+	for k in range(level.stage, 3):
+		_shot_in(1.6, "stage%d" % (k + 1))
+		if level.me().seat == null and not level.puzzle_done(k):
+			await go(at[k].x, at[k].z + side(), 0.8)
+		await _together(ids[k])
+		await until(func(): return not level.me().seated(), "getting off", 12.0)
+		if k < 2:
+			await pass_gate(k)
+	var h := (level as Team).handle_of(who)
+	await until(func(): return not h.state.locked, "handles unlocked")
+	await hold(h.id)
+	await until(func(): return level.parts.gate_2.state.open, "last gate")
+	shot.emit("final")
+	await let_go()
+	var g := pos("gate_2")
+	await go(g.x - 1.8, g.z + side(), 0.4)
+	await go(g.x + 3.0, g.z + side(), 0.4)
+	await until(func(): return level.done, "finish")
+	say("FINISHED in %.1fs of game time" % level.clock)
+
+
+## Sits down where a seat is, like a person: walks there, presses the button, and on the leaf hops on from cushion to cushion.
+func _take_seat(m: Machine, move: int) -> void:
+	var p := level.me()
+	if m is FrogPond:
+		var s: Saddle = m.saddles[TeamLogic.FOUR.find(who)]
+		if p.seat == null:
+			await go(s.global_position.x, s.global_position.z, 0.5)
+			level.press_use(true)
+			level.press_use(false)
+			await until(func(): return p.seat == s and not p._hop < 1.0, "sitting on the frog", 8.0)
+		return
+	var leaf: LeafFloor = m
+	var to := move % leaf.l().many()
+	if p.seat == null:
+		await go(leaf.global_position.x - LeafFloor.WIDE - 1.4, leaf.global_position.z + side(), 0.5)
+		level.press_use(true)
+		level.press_use(false)
+		await until(func(): return p.seat != null and not p._hop < 1.0, "sitting on the leaf", 8.0)
+	if p.seat and p.seat.slot != to:
+		level.change_seat(m.id, move)
+
+
 ## Solves a machine with three others: makes a move of its own as soon as one is possible, else waits for theirs.
 func _together(id: String) -> void:
 	var m: Machine = level.parts[id]
@@ -974,6 +1021,10 @@ func _together(id: String) -> void:
 		if m.state.round != from: # a picture of every round
 			from = m.state.round
 			_shot_in(1.2, "%s_%d" % [id, from + 1])
+		if m is FrogPond and not m.aboard():
+			await _take_seat(m, 0)
+			await tick()
+			continue
 		var s: Array = m.state.s.duplicate()
 		var r: int = m.state.round
 		var plan := m.logic().solve(s)
@@ -989,7 +1040,13 @@ func _together(id: String) -> void:
 		await nap(0.5)
 		if changed.call():
 			continue
-		await push(("%s_t%d" if m is Machines2.PadField else "%s_%d") % [id, plan[i]])
+		if m is LeafFloor:
+			await _take_seat(m, plan[i])
+		elif m is FrogPond:
+			level.press_use(true)
+			level.press_use(false)
+		else:
+			await push(("%s_t%d" if m is Machines2.PadField else "%s_%d") % [id, plan[i]])
 		var t := 0.0
 		while not changed.call() and t < 1.5:
 			await tick()

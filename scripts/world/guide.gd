@@ -535,6 +535,8 @@ func _solved(l: Logic, s: Array, key: Array) -> Variant:
 
 
 static func _find_knob(parts: Dictionary, m: Machine, index: int) -> Knob:
+	if m.part_for(index):
+		return m.part_for(index) as Knob
 	for q: Part in parts.values():
 		if q is Knob and q.machine == m and q.index == index:
 			return q

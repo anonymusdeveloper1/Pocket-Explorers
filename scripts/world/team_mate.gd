@@ -59,9 +59,46 @@ func _duty() -> bool:
 
 func _my_part() -> bool:
 	if _idle() or me().holding != "":
-		return false
+		return me().seated()
 	var m := _machine()
+	if m is FrogPond and _with_me(m) and not await _rides(m):
+		return true
+	if me().seated():
+		await _my_move(m) if m else null
+		return true
 	return m != null and _with_me(m) and await _my_move(m)
+
+
+## Gets on the frog as soon as the people are there. True when all four sit.
+func _rides(m: FrogPond) -> bool:
+	var s: Saddle = m.saddles[TeamLogic.FOUR.find(who)]
+	if me().seat == null and s.prompt(who) == "RIDE":
+		await nap(0.4 * nth)
+		if await walk(s.global_position.x, s.global_position.z, 0.6) and s.prompt(who) == "RIDE":
+			_use(s.id)
+			await wait_for(func(): return me().seat == s, 1.0)
+	if not m.aboard() and me().seat:
+		say("All four have to sit on the frog!", "ride%d" % level.stage)
+	return m.aboard()
+
+
+## A seat is used where one sits. On the leaf the AIs hop over to where they want to sit.
+func press(id: String, still := Callable()) -> bool:
+	var s := level.parts[id] as Seat
+	if s == null:
+		return await super(id, still)
+	if s is Stool and not me().seated():
+		var leaf: LeafFloor = s.machine
+		var at := leaf.rim(s.slot)
+		if not await walk(at.x, at.z, 1.2):
+			return false
+	if still.is_valid() and not still.call():
+		return false
+	if s is Stool:
+		level._change(who, s.machine.id, (s as Stool).leaf().move_of(who, s.slot))
+	else:
+		_use(id)
+	return true
 
 
 ## One after the other, or three would press at the same moment.
@@ -90,7 +127,7 @@ func _next(l: Logic, s: Array, way: Array) -> int:
 
 ## Not all in one place: each on its own side of you.
 func _follow() -> void:
-	if me().holding != "":
+	if me().holding != "" or me().seated():
 		return
 	var p := you().global_position
 	var m := _machine()

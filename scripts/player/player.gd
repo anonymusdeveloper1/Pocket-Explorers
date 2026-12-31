@@ -53,6 +53,12 @@ var tool_on := false ## holds the tool up for as long as the button is down
 var tool_dir := 0 ## where the stick points meanwhile: -1 left, 1 right
 var draw := 0.0 ## how far the bow is drawn, 0 to 1
 var hand_up := false ## holds a hand up for a high five
+var seat: Seat ## sits there, and goes wherever it goes
+var _hop_from := Vector3.ZERO ## a hop onto a seat, or down from it, begins here...
+var _hop_to := Vector3.INF ## ...and ends here, INF: on the seat
+var _hop := 1.0 ## 0 to 1
+var _hop_time := 0.45
+var _nudged := false ## the stick has been pushed and not let go since
 
 var _coyote := 0.0
 var _buffer := 0.0
@@ -141,6 +147,9 @@ func teleport(p: Vector3, new_safe := true) -> void:
 	_foot = Vector3.INF
 	_leap = []
 	_over = -1.0
+	seat = null
+	_hop = 1.0
+	_upright()
 	reset_physics_interpolation()
 
 
@@ -188,7 +197,7 @@ func hop_to(mid: Vector3, gap: float) -> Vector3:
 
 func _reach(delta: float) -> void:
 	_point_left -= delta
-	var busy := mount != null or cling != null or carrying != "" or holding != "" or aim_on or tool_on or down
+	var busy := seated() or mount != null or cling != null or carrying != "" or holding != "" or aim_on or tool_on or down
 	if _stroke and (move.length() > 0.2 if local else Vector2(velocity.x, velocity.z).length() > 2.5):
 		_point_left = 0.0
 	var now := Time.get_ticks_msec() * 0.001
@@ -345,6 +354,9 @@ func _on_wall(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_reach(delta)
+	if seated():
+		_on_seat(delta)
+		return
 	if mount:
 		_carried = true
 		_on_wall(delta)
@@ -374,6 +386,112 @@ func _physics_process(delta: float) -> void:
 		_animate_climb(delta)
 	else:
 		_animate(delta)
+
+
+# --- Sitting -------------------------------------------------------------------------------
+
+func sit_on(s: Seat, instant := false) -> void:
+	seat = s
+	_hop_from = global_position
+	_hop_to = Vector3.INF
+	_hop = 1.0 if instant else 0.0
+	_hop_time = clampf(global_position.distance_to(s.place().origin) * 0.16, 0.34, 0.7)
+	_nudged = true
+	_buffer = 0.0
+	velocity = Vector3.ZERO
+	platform_id = ""
+	keep_tool(false)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # it is put there anew in every picture, like the animal under it
+	if not instant:
+		_jumps()
+
+
+## Down to the place beside the seat.
+func get_off(instant := false) -> void:
+	var to := seat.off() if seat else global_position
+	seat = null
+	_hop_from = global_position
+	_hop_to = to
+	_hop = 1.0 if instant else 0.0
+	_hop_time = clampf(global_position.distance_to(to) * 0.16, 0.34, 0.7)
+	_net_pos = to
+	_net_seen = false
+	if instant:
+		_landed()
+	else:
+		_jumps()
+
+
+func _jumps() -> void:
+	avatar.kick(3.0)
+	Sfx.speak("jump_", who, 1.0, -2.0, global_position)
+	Sfx.play("leap", randf_range(0.96, 1.08), -2.0, global_position)
+
+
+func _landed() -> void:
+	global_position = _hop_to + Vector3(0, 0.03, 0)
+	velocity = Vector3.ZERO
+	_carried = true # from now on this side counts
+	_upright()
+	reset_physics_interpolation()
+
+
+func _upright() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	if avatar:
+		avatar.rotation = Vector3(0, avatar.rotation.y, 0)
+
+
+## In the air on the way to a seat or down from it, or sitting there.
+func seated() -> bool: return seat != null or _hop < 1.0
+
+
+func _process(delta: float) -> void:
+	if avatar:
+		avatar.sit.k = move_toward(avatar.sit.k, 1.0 if seat and _hop > 0.55 else 0.0, delta * 5.0)
+	if not seated() or level == null:
+		return
+	var there := seat.place() if seat else Transform3D(Basis(Vector3.UP, facing), _hop_to)
+	if _hop < 1.0:
+		_hop = minf(_hop + delta / _hop_time, 1.0)
+		var way := there.origin - _hop_from
+		if Vector2(way.x, way.z).length() > 0.2 and seat == null:
+			facing = atan2(way.x, way.z)
+		global_position = _hop_from.lerp(there.origin, _hop) + Vector3(0, sin(_hop * PI) * (0.7 + way.length() * 0.12), 0)
+		avatar.global_basis = Basis(Vector3.UP, lerp_angle(avatar.global_rotation.y, there.basis.get_euler().y, 1.0 - exp(-14.0 * delta)))
+		avatar.play("jump" if _hop < 0.5 else "fall", 0.1, 1.2)
+		if _hop >= 1.0:
+			avatar.kick(-3.0)
+			Sfx.play("land", 1.1, -7.0, global_position)
+			if seat == null:
+				_landed()
+		return
+	global_position = there.origin
+	facing = there.basis.get_euler().y
+	avatar.global_basis = avatar.global_basis.orthonormalized().slerp(there.basis.orthonormalized(), 1.0 - exp(-18.0 * delta))
+	avatar.hold_gear(false)
+	if avatar.current() != "idle":
+		avatar.play("idle", 0.2)
+
+
+## What the thumbs do meanwhile.
+func _on_seat(delta: float) -> void:
+	velocity = Vector3.ZERO
+	platform_id = ""
+	_was_air = false
+	_air_time = 0.0
+	_buffer -= delta
+	if not local or frozen or seat == null or _hop < 1.0:
+		return
+	if _buffer > 0.0:
+		_buffer = 0.0
+		level.stand_up()
+		return
+	if move.length() < 0.35:
+		_nudged = false
+	elif move.length() > 0.55 and not _nudged:
+		_nudged = true
+		seat.pushed(who, Vector3(move.x, 0, move.y).normalized())
 
 
 # --- Getting hit -------------------------------------------------------------------------
@@ -539,7 +657,7 @@ func _make_room(delta: float) -> void:
 		return
 	for w: String in level.others(who):
 		var f: Player = level.players.get(w)
-		if f == null or f.mount or f.platform_id != "":
+		if f == null or f.mount or f.seated() or f.platform_id != "":
 			continue
 		var d := global_position - f.global_position
 		if absf(d.y) > 1.3:
@@ -736,7 +854,7 @@ func ground_kind() -> String:
 
 
 func grounded() -> bool:
-	return is_on_floor() if local else _net_floor
+	return seated() or (is_on_floor() if local else _net_floor)
 
 
 func _animate_wall(delta: float) -> void:
