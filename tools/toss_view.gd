@@ -91,8 +91,9 @@ func field(k: int) -> void:
 
 func end() -> void:
 	lv.stage = 2
+	lv.solve_now("toss3")
 	for w: String in lv.crew():
-		lv.players[w].teleport(Vector3(99.4, 1.1, lv.crew().find(w) - 1.5))
+		lv.players[w].teleport(Vector3(100.4, 1.1, lv.crew().find(w) - 1.5))
 	lv.night.want = PenguinPass.DARK[2]
 	lv.night.jump()
 	lv.eye.snap()

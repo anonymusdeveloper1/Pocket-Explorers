@@ -196,6 +196,7 @@ the player waiting for each other because each had a different solution in mind.
 
 | What | Note |
 |---|---|
+| **Penguin Pass, for four** (only on its branch `exp/penguin-pass`) | Three stages, from day to night, no boss. New: throwing and catching. Only bots and AIs have finished it, with one to four people. The last ice, with wind and two throws each, may be too hard: only playing can show |
 | **Midnight Meadow, for four** (only on its branch `exp/night-puzzles`) | Three stages, the first world at night, no boss. New: standing in the right place, shadows, climbing on shoulders, gliding over light. Only bots and AIs have finished it, with one to four people. Whether it is dark enough and still easy to see on a phone in the sun, and whether it is fun, only playing can show |
 | **Lily Lagoon, for four** (only on its branch `exp/lily-lagoon`) | Three stages, no boss. Riding on a giant frog together is new. Only bots and AIs have finished it, with one to four people. Whether it is fun to steer together, only playing can show. Its sounds were never listened to |
 | **Rainbow Ruins, for four** (only in the test version) | Three stages, no boss. Only bots and AIs have finished it. If it is fun, and if three AIs leave you enough to think about, only playing can show |

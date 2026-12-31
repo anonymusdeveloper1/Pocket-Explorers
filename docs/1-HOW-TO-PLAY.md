@@ -463,6 +463,24 @@ something here: what counts is **where you stand**.
 ![The shadows of four fill two towers](images/meadow_shadows.jpg)
 ![Cobalt glides over Rusty's light](images/meadow_bridges.jpg)
 
+## The fourth challenge for four: Penguin Pass (10 to 15 minutes)
+![Rusty has thrown the baby penguin, Violet waits for it](images/penguins.jpg)
+
+Only in the test version. A baby penguin has to get home to its mother, and you **throw it from friend to friend**. **Grab** it, turn with the
+stick, and press **Throw**. Whoever holds it can't walk.
+
+- **Everybody throws exactly as far as they always count:** Violet 1 place, Coral 2, Rusty 3, Cobalt 4. The number floats over your head.
+- **A ring on the ice shows where it would land.** Yellow: somebody has to stand there to catch it. Green: throw! Red with a cross: it can't
+  land there. It flies over holes and over your heads, but not over the pillars of ice.
+- **Everybody has to throw it once**, and the last throw has to end in the nest. When your number is gone, you have thrown.
+- Lost your way? The jump button puts it down. It waddles back, and you start again.
+
+**Home, little one** is about the way. In **Hungry** it also wants the fish: it snaps them when it flies over their holes. In **Wind** every throw
+goes one place further, the way the flags and the arrows show, and on the last ice everybody throws twice. It begins on a bright
+afternoon and ends at night. Behind the last gate the whole family waits.
+
+![At night the wind helps, or it doesn't](images/penguins_wind.jpg)
+
 ## Playing with the AI
 
 - **It knows what to do and does its own part by itself**: the buttons, tiles and tool moves in its colour. You

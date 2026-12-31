@@ -168,7 +168,7 @@ func _land() -> void:
 		n.set_meta("optional", true)
 		add_child(n)
 		_lights.append(n)
-	Camp.decorate(self, t, Rect2(0, -8, 103, 16), 0.10, 61, func(x: float, z: float): return absf(z) < 3.6 or busy(x, z) or absf(z) < 6.6 and (x > 6.6 and x < 25.0 or x > 37.6 and x < 56.0 or x > 68.6 and x < 87.0), "snow")
+	Camp.decorate(self, t, Rect2(0, -8, 103, 16), 0.10, 61, func(x: float, z: float): return absf(z) < 3.6 or x > 92.0 or busy(x, z) or absf(z) < 6.6 and (x > 6.6 and x < 25.0 or x > 37.6 and x < 56.0 or x > 68.6 and x < 87.0), "snow")
 	var m := Fx.motes(Vector3(48, 2.4, 7), 120)
 	m.position = Vector3(48, 2.8, 0)
 	add_child(m)

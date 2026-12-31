@@ -120,7 +120,14 @@ bridges of light that carry everybody but the one who makes them. Everything in 
 
 ![Everybody's lantern lights the garden in its own way](images/meadow.jpg)
 
-Next: the owner tries all three. If they are fun: a boss for four, perhaps ridden on the frog.
+The owner likes it and asked for a new puzzle.
+
+**Penguin Pass, the fourth challenge for four** (31 December 2026, branch `exp/penguin-pass`). One new idea in three stages: a baby penguin is
+**thrown from friend to friend** until it is home. Everybody throws as far as they always count, 1 to 4. Built in code, no Meshy credits.
+
+![Rusty has thrown the baby penguin, Violet waits for it](images/penguins.jpg)
+
+Next: the owner tries all four. If they are fun: a boss for four, perhaps ridden on the frog.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

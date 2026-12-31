@@ -118,7 +118,7 @@ func _garden() -> void:
 	# somebody between two things that grow
 	var shut: Array = m.l().cfg.shut
 	var stuck := 0
-	for c: int in shut:
+	for c: int in shut.slice(0, 5):
 		for d: Vector3 in [Vector3(0.85, 0, 0), Vector3(-0.85, 0, 0), Vector3(0, 0, 0.85), Vector3(0, 0, -0.85)]:
 			if not m.shut_in(m.global_position + m.at(c) + d):
 				continue

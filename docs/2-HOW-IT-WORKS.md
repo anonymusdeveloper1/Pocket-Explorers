@@ -248,7 +248,7 @@ The slabs are stored as whole layouts, because `tools/make_slabs.js` searches th
 
 ## Challenges for four (branch `exp/four-explorers`)
 
-`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second, `scripts/world/meadow.gd` the third.
+`scripts/world/team.gd` is a `Trail` with four explorers, `scripts/world/ruins.gd` the first world made with it, `scripts/world/lagoon.gd` the second, `scripts/world/meadow.gd` the third, `scripts/world/penguin_pass.gd` the fourth.
 
 - **A part is a figure.** In the challenges for two there are the parts "orange" and "coral", and `Cast` says which figure plays them.
   In a `Team` the four parts are the four figures themselves (the room for four has no `looks`), each with its own colour (`Props.who_color`). `crew()` lists
@@ -279,8 +279,11 @@ behind. `SitPose` folds the legs. The hand button goes to the seat (`prompt`, `h
   and `pike.py`, moved by `FrogRig` and `PikeRig`.
 - Layouts: `LagoonLogic.SEEDS`, 307, from `tools/make_team.gd`.
 
-**Standing in the right place** (Midnight Meadow). In a `SpotField` nobody presses anything. Every phone works out by itself in which cell
-everybody is (`live`), so light and shadows follow at once. For the rules only the state of the host counts: a cell is taken when somebody
+**A floor of cells** (`GridField`) is what Midnight Meadow and Penguin Pass share. Every phone works out by itself in which cell everybody is
+(`live`). It builds what stands on it anew in every round. Before anything becomes solid, whoever stands in its way is slid onto the
+nearest free cell (`shut_in`, `nearest_open`): otherwise two bushes could close somebody in.
+
+**Standing in the right place** (Midnight Meadow). In a `SpotField` nobody presses anything, so light and shadows follow at once. For the rules only the state of the host counts: a cell is taken when somebody
 stays there for a third of a second, and a round is solved when everything has been right for 0.8 seconds. Its logic is a
 `MeadowLogic.Places`: a move is who * span + where, and where is a cell, somebody's shoulders, or away. `answers()` lists all ways that are
 right, and `solve` takes the one for which the fewest have to move, so the AIs go along with where you stand.
@@ -299,8 +302,22 @@ right, and `solve` takes the one for which the fewest have to move, so the AIs g
 - Layouts: `MeadowLogic.SEEDS`, 310, from `tools/make_team.gd`. In the garden every animal is put where it rules out as many wrong answers as
   possible; the bridges have no way into a dead end.
 
+**Throwing and catching** (Penguin Pass). `TossField` shows `TossLogic`. The state knows where the baby is, who holds it, how often each may still throw
+and which fish are eaten. Which way the holder looks stands beside it (`dir`), because it is no move. `fly` is the last throw, from which
+every phone lets the baby fly by itself.
+
+- **`Grip`** is a `Seat` on which one stands: so nobody walks with it, the stick turns, and the jump button puts it down. **`Mound`** is where it waits.
+- **Who catches** is decided by the host: whoever stands in the ring (`catcher`). `ready_throw` says if a throw is possible, `refusal` why not.
+- **`job`** says what somebody has to do next. The AIs and the test bots both ask it. When a person looks another way than the AIs would, one of
+  them stands in that ring (`stand_in`), if possible one with whom it can still come home.
+- **Nobody gets stuck:** putting it down is a move of the rules (4 to 7), so the solver finds a way from every wrong turn.
+- Layouts: `TossLogic.SEEDS`, 228, from `tools/make_team.gd`. The way home is laid first, the holes and pillars round it. `grade` counts in how many
+  ways one can go wrong.
+
 | Test | What it proves |
 |---|---|
+| `tools/toss_test.tscn` | all layouts of Penguin Pass; taking, turning, every reason why a throw is not possible, catching, fish, wind, putting it down, starting again, AIs that wait and that stand in your ring |
+| `tools/toss_view.tscn` | takes pictures of every throw and of the end |
 | `tools/meadow_test.tscn` | all layouts of Midnight Meadow; animals that wake up, one place for one, shadows, climbing on shoulders and down, carrying, gliding, the wrong island, starting again, AIs that wait |
 | `tools/meadow_view.tscn` | takes pictures of every round, of the bridges and of the sunrise |
 | `tools/lagoon_test.tscn` | all layouts of Lily Lagoon; getting on and off, riding, the pike, changing seats, starting again, an AI that takes over a rider, AIs that wait |
