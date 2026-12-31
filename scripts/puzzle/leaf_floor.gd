@@ -71,6 +71,12 @@ func _advance(n: Array) -> void:
 		busy = 2.4
 
 
+func host_tick(delta: float) -> void:
+	super(delta)
+	if solved() and state.s != [-1, -1, -1, -1]: # all is done: everybody gets off
+		level.set_state(id, {"s": [-1, -1, -1, -1]})
+
+
 func _ready() -> void:
 	_leaf = Node3D.new()
 	_leaf.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

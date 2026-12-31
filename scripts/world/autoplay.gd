@@ -965,7 +965,7 @@ func _ruins() -> void:
 
 
 func _lagoon() -> void:
-	var at := [Vector3(4.6, 1, 0.0), Vector3(37.0, 1, 4.6), Vector3(65.6, 1, 0.0)]
+	var at := [Vector3(4.6, 1, 0.0), Vector3(38.2, 1, 0.0), Vector3(65.6, 1, 0.0)]
 	var ids := ["frog", "leaf", "pike"]
 	for k in range(level.stage, 3):
 		_shot_in(1.6, "stage%d" % (k + 1))
@@ -973,6 +973,10 @@ func _lagoon() -> void:
 			await go(at[k].x, at[k].z + side(), 0.8)
 		await _together(ids[k])
 		await until(func(): return not level.me().seated(), "getting off", 12.0)
+		if k == 1: # round the leaf
+			var z := 6.7 if who in ["orange", "violet"] else -6.7
+			await go(level.me().global_position.x, z, 0.4)
+			await go(54.0, z, 0.5)
 		if k < 2:
 			await pass_gate(k)
 	var h := (level as Team).handle_of(who)
@@ -1002,12 +1006,20 @@ func _take_seat(m: Machine, move: int) -> void:
 	var leaf: LeafFloor = m
 	var to := move % leaf.l().many()
 	if p.seat == null:
-		await go(leaf.global_position.x - LeafFloor.WIDE - 1.4, leaf.global_position.z + side(), 0.5)
+		await until(func(): return level.usable(who) is Stool or changed_(m, move), "a free cushion", 20.0)
+		if not level.usable(who) is Stool:
+			return
 		level.press_use(true)
 		level.press_use(false)
-		await until(func(): return p.seat != null and not p._hop < 1.0, "sitting on the leaf", 8.0)
+		var t := 0.0
+		while (p.seat == null or p._hop < 1.0) and t < 1.5: # somebody else may have been quicker
+			await tick()
+			t += get_physics_process_delta_time()
 	if p.seat and p.seat.slot != to:
 		level.change_seat(m.id, move)
+
+
+func changed_(m: Machine, move: int) -> bool: return m.solved() or not m.can(who, move)
 
 
 ## Solves a machine with three others: makes a move of its own as soon as one is possible, else waits for theirs.

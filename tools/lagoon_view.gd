@@ -18,9 +18,12 @@ func _ready() -> void:
 	lv.offline = true
 	add_child(lv)
 	await wait(1.0)
-	await ponds("frog", 0)
-	await leaf()
-	await ponds("pike", 2)
+	for part: String in ["frog", "leaf", "pike"]: # only the parts that are asked for
+		if only.is_empty() or Array(only).any(func(w): return w.begins_with(part)):
+			if part == "leaf":
+				await leaf()
+			else:
+				await ponds(part, 0 if part == "frog" else 2)
 	get_tree().quit()
 
 
@@ -29,7 +32,7 @@ func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 
 func snap(what: String) -> void:
 	n += 1
-	if only.is_empty() or what in only:
+	if only.is_empty() or Array(only).any(func(w): return what.begins_with(w)):
 		get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [out, n, what])
 
 
@@ -53,6 +56,19 @@ func ponds(id: String, k: int) -> void:
 	snap(id + "_riding")
 	var seen := {}
 	while not m.solved():
+		if not seen.has("round%d" % m.state.round):
+			seen["round%d" % m.state.round] = true
+			await wait(1.4)
+			snap("%s_round%d" % [id, m.state.round + 1])
+			if m.l().pike and not seen.has("bite"):
+				seen.bite = true
+				for mv: int in _into_its_mouth(m.l()):
+					m.press(lv.crew()[mv], mv)
+					for z in 7:
+						await wait(0.36)
+						snap(id + "_bite")
+					while m.busy > 0.0:
+						await get_tree().physics_frame
 		var way := m.logic().solve(m.state.s)
 		var mv: int = way[0]
 		var what: String = Saddle.WORDS[mv].to_lower() + ("_log" if mv == 3 and m.l().lick(m.state.s)[0] == "log" else "")
@@ -65,21 +81,26 @@ func ponds(id: String, k: int) -> void:
 		while m.busy > 0.0:
 			await get_tree().physics_frame
 		await wait(0.35)
-		if m.l().pike and not seen.has("bite"): # is there a move that ends in its mouth?
-			for q in 4:
-				if m.l().bitten(m.l().tried(m.state.s, q)) and not m.l().won(m.l().step(m.state.s, q)):
-					seen.bite = true
-					m.press(lv.crew()[q], q)
-					for z in 6:
-						await wait(0.4)
-						snap(id + "_bite")
-					while m.busy > 0.0:
-						await get_tree().physics_frame
-					break
 	await wait(1.0)
 	snap(id + "_far_shore")
 	await wait(1.6)
 	snap(id + "_off")
+
+
+## The shortest way to be bitten.
+func _into_its_mouth(l: LagoonLogic.Frog) -> Array:
+	var ways := {l.start(): []}
+	var queue := [l.start()]
+	while not queue.is_empty():
+		var s: Array = queue.pop_front()
+		for m in 4:
+			var t := l.tried(s, m)
+			if l.bitten(t):
+				return ways[s] + [m]
+			if not t.is_empty() and not ways.has(t) and not l.won(t):
+				ways[t] = ways[s] + [m]
+				queue.append(t)
+	return []
 
 
 func leaf() -> void:

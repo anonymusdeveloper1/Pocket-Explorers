@@ -32,6 +32,7 @@ var _fish_path := [] ## [from, to, seconds so far, seconds it waits first]
 var _snap := -1.0 ## the pike leaps out of the water, 0 to 1
 var _idle := 3.0
 var _done := 0.0 ## host: for so long it has sat at the far shore
+var _solid: CollisionShape3D ## at the far shore nobody walks through it
 
 
 func l() -> LagoonLogic.Frog: return logic() as LagoonLogic.Frog
@@ -74,6 +75,11 @@ func _ready() -> void:
 		b.append_array([[p + Vector3(0, -0.02, 0), Vector3(0.60, 0.12, 0.62), c], [p + Vector3(0, 0.05, 0), Vector3(0.44, 0.06, 0.46), c.lightened(0.25)], [p + Vector3(0, 0.06, -0.30), Vector3(0.60, 0.22, 0.10), c.darkened(0.15)]])
 	b.append_array([[Vector3(0, 0.54, -0.15), Vector3(1.40, 0.05, 1.62), Props.WOOD], [Vector3(0, 0.30, 0.26), Vector3(1.46, 0.50, 0.12), Props.WOOD_D], [Vector3(0, 0.30, -0.60), Vector3(1.46, 0.50, 0.12), Props.WOOD_D]])
 	_seats.add_child(Vox.node(b, 0.03))
+	var b_ := body(Vector3(1.9, 1.7, 2.4), Vector3.ZERO)
+	b_.global_position = dock() + Vector3(0, 0.85, 0)
+	b_.rotation.y = PI * 0.5
+	_solid = b_.get_child(0)
+	_solid.disabled = true
 	_tongue = Vox.node([[Vector3(0, 0, 0.5), Vector3(0.20, 0.12, 1.0), Color(0.98, 0.45, 0.55)]], 0.02)
 	_tongue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_tongue.visible = false
@@ -83,7 +89,7 @@ func _ready() -> void:
 	add_child(_next)
 	if rounds.any(func(r): return r.pike):
 		pike = PikeRig.new()
-		pike.size = 1.0
+		pike.size = 1.15
 		add_child(pike)
 
 
@@ -261,8 +267,6 @@ func _show(old: Array, instant: bool) -> void:
 			elif got:
 				_caught = _logs[got[1]]
 				_tip = cell_world(old[3 + got[1]]) + Vector3(0, 0.1, 0)
-				glide(_logs[got[1]], at(got[2]), 0.001) # in _pull it follows the tongue
-				_logs[got[1]].position = at(old[3 + got[1]])
 			_lick = 0.0
 	if state.bit:
 		_acts.append(["fright", b, b, y0, y0, 0.5])
@@ -278,7 +282,12 @@ func _toward(from: int, to: int) -> float:
 	return atan2(d.x, d.z)
 
 
-func _deep(p: Vector3) -> Vector3: return Vector3(p.x, level.terrain.water_y - 0.62, p.z)
+## Its back shows above the water, but under a pad or a log it dives.
+func _deep(p: Vector3) -> Vector3:
+	var under := 0.0
+	for n: Node3D in _pads.values() + _logs:
+		under = maxf(under, 1.0 - smoothstep(1.5, 2.5, Vector2(n.global_position.x - p.x, n.global_position.z - p.z).length()))
+	return Vector3(p.x, level.terrain.water_y - 0.46 - under * 0.80, p.z)
 
 
 ## The red ring lies where the pike comes up after the next move.
@@ -338,6 +347,7 @@ func _frog(delta: float) -> void:
 				_lands(a[2], 1.0 if flies else 0.4)
 			if _acts.is_empty():
 				_mark()
+	_solid.set_deferred("disabled", not (solved() and _acts.is_empty()))
 	rig.step(delta, _at + Vector3(0, up, 0), _yaw, _pose, 2.4 if _pose in ["up", "down", "crouch"] else 1.4)
 	_seats.global_transform = Transform3D(rig.lies("Root"), rig.at_bone("Root"))
 

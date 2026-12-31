@@ -10,7 +10,7 @@ var slot := 0
 
 func _ready() -> void:
 	index = -5
-	reach = 4.3
+	reach = 6.4 # every free one on this side of the leaf; the nearest counts
 
 
 func leaf() -> LeafFloor: return machine as LeafFloor

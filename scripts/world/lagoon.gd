@@ -68,9 +68,9 @@ func _pond(id: String, x: float, rounds: Array, k: int) -> void:
 	var m := FrogPond.new()
 	m.begin(rounds)
 	m.view_area = rect(k)
-	m.view_at = Vector3(x, 1, 0.2)
-	m.view_scale = 1.62
-	m.view_pull = 0.86
+	m.view_at = Vector3(x, 1, 0.9)
+	m.view_scale = 1.86
+	m.view_pull = 0.94
 	add_part(m, id, Vector3(x, 0, 0))
 	for i in 4:
 		var s := Saddle.new()

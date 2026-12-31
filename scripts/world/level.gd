@@ -1718,7 +1718,7 @@ func _use(who: String, id: String, down: bool, at: Vector3) -> void:
 	if near or not down or players[who].carrying == id:
 		var before := part.state.duplicate()
 		part.host_use(who, down)
-		if OS.is_debug_build() and down and part.state == before and not part is GoldGrip: # that one changes the boss instead
+		if OS.is_debug_build() and down and part.state == before and not part is GoldGrip and not part is Seat: # those change the boss or the puzzle instead
 			print("USE ignored: ", who, " ", id, " carrying=", players[who].carrying, " state=", before)
 	elif OS.is_debug_build():
 		print("USE too far: ", who, " ", id, " at=", at, " part=", part.global_position)
