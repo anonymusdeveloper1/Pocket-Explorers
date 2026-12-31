@@ -35,8 +35,15 @@ func snap(n: String) -> void:
 
 ## What a sentence becomes. The usual two change nothing.
 func words() -> void:
-	var usual: bool = Cast.name_of("orange") == "Orange" and Cast.name_of("coral") == "Coral"
-	check("nobody has picked: every sentence stays", not usual or Cast.tell("Orange goes first, until Coral is in line with him. Then he pulls her.") == "Orange goes first, until Coral is in line with him. Then he pulls her.")
+	for q: Array in [["Orange goes first, until Coral is in line with him. Then he pulls her.", "Rusty goes first, until Coral is in line with him. Then he pulls her."],
+		["Orange's hook pulls the nearest weight in his line", "Rusty's hook pulls the nearest weight in his line"], ["Orange tiles for Orange, coral for Coral", "Orange tiles for Rusty, coral for Coral"], ["Load both scales", "Load both scales"], ["ASK ORANGE", "ASK RUSTY"]]:
+		check("\"%s\"" % q[1], Cast.tell(q[0]) == q[1], "" if Cast.tell(q[0]) == q[1] else "but: " + Cast.tell(q[0]))
+	var left := []
+	for r: Array in Phrases.RULES: # nobody reads the old name any more, except where it is the colour
+		for t: String in [r[0], r[3] if r.size() > 3 else ""]:
+			if "Orange" in Cast.tell(t).replace("Orange tiles", ""):
+				left.append(t)
+	check("the old name is gone from all sentences", left.is_empty(), str(left))
 	Net.lobby = {"claims": {}, "looks": {"orange": "violet", "coral": "cobalt"}}
 	for q: Array in [
 		["Orange goes first, until Coral is in line with him. Then he pulls her.", "Violet goes first, until Cobalt is in line with her. Then she pulls him."],

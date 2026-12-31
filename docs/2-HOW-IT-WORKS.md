@@ -731,6 +731,10 @@ adb -s emulator-5580 emu redir add udp:47719:47719 && adb -s emulator-5580 emu r
 ## Building
 
 - **Android:** preset "Android" writes `build/PocketExplorers.apk` (64-bit ARM, debug-signed, for testing).
+- **Test version:** preset "Android Test" writes `build/PocketExplorers-Test.apk` from the branch `testing`, with `--export-debug`. It is an app of its own,
+  "Pocket Explorers Test", so it sits beside the real game on a phone and has its own settings. On GitHub it is a pre-release:
+  `gh release create v0.10.0-test1 build/PocketExplorers-Test.apk build/LICENSES.txt --target testing --prerelease --latest=false`.
+  So the link in the README still leads to the real game.
 - **iOS:** preset "iOS" writes an Xcode project to `build/ios`. Put the Apple Team ID in the preset
   (`XXXXXXXXXX` is a placeholder), then sign and install it on a Mac with Xcode. The text for the local
   network question is already in the preset.
