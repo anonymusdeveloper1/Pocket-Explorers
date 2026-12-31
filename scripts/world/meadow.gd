@@ -44,7 +44,7 @@ func _build() -> void:
 	_building = 1
 	var s := ShadowField.new()
 	s.begin([MeadowLogic.Shadows.sized(4, 3, 3).make(seed_of("shadow1")), MeadowLogic.Shadows.sized(5, 3, 3, 1).make(seed_of("shadow2")), MeadowLogic.Shadows.sized(5, 3, 4, 2).make(seed_of("shadow3"))])
-	_view(s, 1, Vector3(44.9, 3.5, -0.6), 1.98, 0.90) # left of it and above it there has to be room for the card with the task
+	_view(s, 1, Vector3(44.1, 3.5, -0.6), 2.0, 0.90) # left of it and above it there has to be room for the card with the task
 	for who: String in ["orange", "coral", "cobalt"]: # nobody is lighter than Violet
 		var b := Shoulders.new()
 		b.machine = s

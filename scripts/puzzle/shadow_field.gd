@@ -20,7 +20,7 @@ func d() -> MeadowLogic.Shadows: return logic() as MeadowLogic.Shadows
 func _scenery() -> void:
 	_z = -3.0 * CELL * 0.5 - 1.75
 	var wide := 5.0 * CELL + 0.7
-	var high := TOP * BLOCK
+	var high := TOP * BLOCK + 0.85 # room for the number over the highest tower
 	var b := []
 	for side: float in [-1.0, 1.0]:
 		b.append([Vector3(side * (wide * 0.5 + 0.22), (FOOT + high) * 0.5 + 0.2, _z - 0.10), Vector3(0.42, FOOT + high + 0.4, 0.42), Props.WOOD_D])

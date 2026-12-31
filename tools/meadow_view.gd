@@ -110,7 +110,7 @@ func beams() -> void:
 func end() -> void:
 	lv.stage = 2
 	for w: String in lv.crew():
-		lv.players[w].teleport(Vector3(119.0, 1.1, lv.crew().find(w) - 1.5))
+		lv.players[w].teleport(Vector3(122.4, 1.1, lv.crew().find(w) - 1.5))
 	lv.night.want = 1.0
 	lv.night.jump()
 	lv.eye.snap()

@@ -31,6 +31,7 @@ func _scenery() -> void:
 	_tiles = MultiMeshInstance3D.new()
 	_tiles.multimesh = mm
 	_tiles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tiles.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_tiles)
 
 
