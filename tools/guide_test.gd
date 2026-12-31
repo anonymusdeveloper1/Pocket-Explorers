@@ -15,7 +15,7 @@ func _ready() -> void:
 	Settings.keep = false
 	Settings.lessons = FirstSteps.LESSONS.map(func(l): return l[0])
 	var only := OS.get_cmdline_user_args()
-	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins"]:
+	for w: String in ["creek", "switchworks", "lighthouse", "floodworks", "skyrail", "grove", "mine", "observatory", "cliff", "falls", "clockwork", "tree", "giant", "ruins", "lagoon", "meadow", "penguins", "seasons"]:
 		if not only.is_empty() and not w in only:
 			continue
 		await _begin(w)
@@ -234,6 +234,23 @@ func _more_meadow() -> void:
 	mv = b.logic().solve(b.state.s)[0]
 	marked = await _ask(b.logic().who(mv))
 	check("at the bridges: the stone from which to glide", marked.size() == 1 and marked[0].id == b.part_for(mv).id, str(marked.map(func(q): return q.id)))
+
+
+## The bell that has to be rung, and then the island to which one of them walks.
+func _more_seasons() -> void:
+	await _at(0)
+	var m: YearField = lv.parts.year1
+	var way := m.y().solve(m.state.s)
+	var by := m.y().who(way[0])
+	var marked := await _ask(by)
+	check("first the bell", way[0] < 4 and marked.size() == 1 and marked[0].at.call().distance_to(m.bells[0].global_position) < 0.3, str([way, marked.map(func(q): return q.at.call())]))
+	hud.guide.stop()
+	m.press(by, way[0])
+	await wait(1.5)
+	way = m.y().solve(m.state.s)
+	by = m.y().who(way[0])
+	marked = await _ask(by)
+	check("then the next island", way[0] >= 8 and marked.size() >= 1 and marked[0].at.call().distance_to(m.part_for(way[0]).global_position) < 0.3, str([way, marked.map(func(q): return q.at.call())]))
 
 
 ## The baby on its heap of snow, and then the ring in which it has to land.

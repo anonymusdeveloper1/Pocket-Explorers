@@ -127,7 +127,15 @@ The owner likes it and asked for a new puzzle.
 
 ![Rusty has thrown the baby penguin, Violet waits for it](images/penguins.jpg)
 
-Next: the owner tries all four. If they are fun: a boss for four, perhaps ridden on the frog.
+On 31 December 2026 Lily Lagoon, Midnight Meadow and Penguin Pass went into the test version 0.10.0-test5. The owner asked for another one.
+
+**Season Shore, the fifth challenge for four** (31 December 2026, branch `exp/season-shore`). Each of the four brings **one season** with a bell, and the whole
+land changes with it. Every path over the lake is there in one season only, so it matters who rings, who goes ahead and who stays
+behind. Built in code, no Meshy credits.
+
+![Cobalt has rung the bell, and winter runs over the lake](images/seasons.jpg)
+
+Next: the owner tries all five. If they are fun: a boss for four, perhaps ridden on the frog.
 
 For somebody who can't tell red from green, Lime has the colour of Rusty, and Cobalt that of Violet. The shapes stay different. So a puzzle
 for more players must never go by colour alone.

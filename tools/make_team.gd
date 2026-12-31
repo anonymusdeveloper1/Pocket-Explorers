@@ -1,5 +1,5 @@
 extends SceneTree
-## Looks for good layouts of the puzzles for four and prints them for TeamLogic.SEEDS, LagoonLogic.SEEDS, MeadowLogic.SEEDS and TossLogic.SEEDS.
+## Looks for good layouts of the puzzles for four and prints them for TeamLogic.SEEDS, LagoonLogic.SEEDS, MeadowLogic.SEEDS, TossLogic.SEEDS and YearLogic.SEEDS.
 ## godot --headless --path . -s tools/make_team.gd [-- names...]     e.g. frog1 leaf3. Several can run at the same time.
 
 func _init() -> void:
@@ -15,15 +15,21 @@ func _init() -> void:
 		"toss1": [func(): return TossLogic.sized(6, 4, 1, 0, 2, 5, 3), 8, 40], "toss2": [func(): return TossLogic.sized(7, 5, 1, 0, 3, 8, 2), 25, 90],
 		"toss3": [func(): return TossLogic.sized(7, 5, 1, 1, 3, 8, 2), 30, 100], "toss4": [func(): return TossLogic.sized(7, 5, 1, 2, 3, 9, 2), 45, 140],
 		"toss5": [func(): return TossLogic.sized(7, 5, 1, 2, 3, 8, 2, true), 30, 140], "toss6": [func(): return TossLogic.sized(7, 5, 2, 2, 3, 8, 6, true), 200, 4000],
+		"year1": [func(): return YearLogic.sized(6, 1), 4, 4], "year2": [func(): return YearLogic.sized(7, 2), 5, 6], "year3": [func(): return YearLogic.sized(8, 2, 2), 5, 7],
+		"year4": [func(): return YearLogic.sized(9, 2, 3), 7, 9], "year5": [func(): return YearLogic.sized(8, 2, 0, 3), 5, 7], "year6": [func(): return YearLogic.sized(9, 2, 2, 3), 6, 10],
 		"beams1": [func(): return MeadowLogic.Beams.sized(1, 2, 5), 5, 12], "beams2": [func(): return MeadowLogic.Beams.sized(2, 2, 8), 10, 18],
 	}
 	var only := OS.get_cmdline_user_args()
+	var first := 0 # names... --from 5000: begins there, so several can look for the same kind
+	if only.has("--from"):
+		first = int(only[only.find("--from") + 1])
+		only = only.slice(0, only.find("--from"))
 	for k: String in kinds:
 		if not only.is_empty() and not k in only:
 			continue
 		var out := []
 		var lengths := {}
-		var s := 0
+		var s := first
 		var t := Time.get_ticks_msec()
 		while out.size() < 40 and Time.get_ticks_msec() - t < (9000 if only.is_empty() else 55000):
 			s += 1

@@ -65,11 +65,60 @@ func _my_part() -> bool:
 		return true
 	if m is TossField and _with_me(m):
 		return await _toss(m)
+	if m is YearField and _with_me(m):
+		return await _lake(m)
 	if me().seated():
 		if not me().seat is Glider and me().seat != null: # on a bridge of light it only has to wait
 			await _my_move(m) if m else null
 		return true
 	return m != null and _with_me(m) and await _my_move(m)
+
+
+## The lake of the seasons. It walks as soon as its path is there, and rings when nobody is over the water any more.
+func _lake(m: YearField) -> bool:
+	if m.finished():
+		return not m.solved()
+	var key: Array = [m.state.round] + m.state.s
+	if key != _seen:
+		_seen = key
+		_since = level.clock
+		_blocked = 0.0
+	var s: Array = m.state.s.duplicate()
+	var t := _token
+	var same := func() -> bool: return t == _token and key == [m.state.round] + m.state.s and not m.finished()
+	var way := await _think(m.y(), s)
+	if not same.call():
+		return true
+	var mv: int = await _next(m.y(), s, way)
+	if mv < 0 or not same.call():
+		return true
+	var long := level.clock - _since
+	if mv < 8: # a bell or a lifebuoy
+		if long < (1.9 if state_is_new(m) else 0.9) + 0.3 * nth or mv < 4 and m.on_the_way() and long < 7.0:
+			return true
+		var q := m.part_for(mv) as Knob
+		if flat(me().global_position, q.global_position) > q.reach - 0.12:
+			if not await go(q.global_position.x, q.global_position.z, q.reach - 0.2, 3.0) and not await walk(q.global_position.x, q.global_position.z, q.reach - 0.12):
+				return true
+		if same.call() and q.prompt(who) != "":
+			me().facing = atan2(q.global_position.x - me().global_position.x, q.global_position.z - me().global_position.z)
+			_use(q.id)
+			await wait_for(func(): return not same.call(), 0.8)
+		return true
+	if long < 0.35 + 0.22 * nth:
+		return true
+	var to := (mv - 8) % YearLogic.NODES
+	var i := m.y().path_between(s[TeamLogic.FOUR.find(who)], to)
+	if i < 0 or not m.there(m.y().cfg.path[i][0]): # the new season is still on its way
+		return true
+	for p: Vector3 in m.way(me().global_position, to, TeamLogic.FOUR.find(who)):
+		if not await go(p.x, p.z, 0.4, 5.0) or flat(me().global_position, p) > 0.7:
+			break
+	return true
+
+
+## Has nobody done anything yet in this round?
+func state_is_new(m: YearField) -> bool: return m.state.s == m.y().start()
 
 
 ## The baby penguin. It takes it, turns, throws and catches when its turn comes, and stands in the ring of whoever looks another
@@ -233,7 +282,7 @@ func _follow() -> void:
 		return
 	var p := you().global_position
 	var m := _machine()
-	if (m is GridField or m is BeamField) and _with_me(m): # there everybody has a place of their own
+	if (m is GridField or m is BeamField or m is YearField) and _with_me(m): # there everybody has a place of their own
 		return
 	if flat(me().global_position, p) < (8.0 if m and _with_me(m) else 4.2):
 		return

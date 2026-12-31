@@ -10,7 +10,7 @@ const BEAK := Color(1.0, 0.58, 0.14)
 const PINK := Color(1.0, 0.62, 0.66)
 const WHITE := Color(0.96, 0.95, 0.92)
 const LIVES := {"creek": "duck", "switchworks": "mouse", "lighthouse": "duck", "floodworks": "frog", "skyrail": "owl", "grove": "hedgehog", "mine": "mouse",
-	"observatory": "owl", "cliff": "bunny", "falls": "penguin", "clockwork": "mouse", "tree": "hedgehog", "giant": "frog", "lagoon": "duck", "meadow": "owl", "penguins": "bunny"} ## who lives in which world
+	"observatory": "owl", "cliff": "bunny", "falls": "penguin", "clockwork": "mouse", "tree": "hedgehog", "giant": "frog", "lagoon": "duck", "meadow": "owl", "penguins": "bunny", "seasons": "duck"} ## who lives in which world
 const COATS := { ## the coat of each stage
 	"duck": [Color(1.0, 0.82, 0.26), Color(0.96, 0.95, 0.92), Color(0.62, 0.44, 0.30)],
 	"mouse": [Color(0.66, 0.62, 0.70), Color(0.80, 0.62, 0.42), Color(0.93, 0.90, 0.86)],
