@@ -16,7 +16,6 @@ func title() -> String: return "Switchworks"
 func _build() -> void:
 	rooms = [[0, 26, 0], [27, 58, 0], [59, 110, 0]]
 	wall_kind = "wood"
-	terrain.water_y = -7.0
 	clues = Clues.create(5, fresh("clues5"))
 	stacks = Puzzles.Stacks.new().make(fresh("stacks"))
 	gears = Puzzles.Gears.new().make(fresh("gears"))
@@ -152,6 +151,8 @@ func _hall() -> void:
 		t.put(-2, z, 1, "stone")
 		t.put(-1, z, 1, "stone")
 	t.build()
+	t.add_water(Rect2(-40, -40, 200, 80), Vector3(0.3, 0, 0.2))
+	Horizon.add(self, t, "harbour", 11)
 	var b := []
 	for x in range(2, 90, 11):
 		b.append([Vector3(x, 4.6, -7.95), Vector3(2.4, 2.4, 0.2), Props.WOOD_D])

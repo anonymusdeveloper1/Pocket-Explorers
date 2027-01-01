@@ -86,6 +86,7 @@ func _after_ground() -> void:
 	wm.set_shader_parameter("deep", Color(0.20, 0.26, 0.52))
 	wm.set_shader_parameter("mid", Color(0.52, 0.44, 0.66))
 	wm.set_shader_parameter("light", Color(1.0, 0.76, 0.62))
+	Horizon.add(self, t, "ruin", 8)
 	_giant()
 	var r := RandomNumberGenerator.new()
 	r.seed = 13

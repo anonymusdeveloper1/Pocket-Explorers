@@ -251,6 +251,7 @@ func _valley() -> void:
 	t.bare.append(Rect2(ValveLock.WEST - 0.5, ValveLock.POOL_Z, ValveLock.EAST - ValveLock.WEST + 1.0, -1.5 - ValveLock.POOL_Z)) # the lock has edges of its own
 	t.build()
 	ValveLock.river(t, Rect2(-40, -30, 220, 70), Vector3(0.7, 0, 0.1))
+	Horizon.add(self, t, "green", 3)
 	for k in range(0, 4): # two more fall into the canal
 		var w := Props.waterfall(3.9, 6.5)
 		w.position = Vector3(k * 24 + 11, 2.9, -7.94)

@@ -6,8 +6,8 @@ Two players, two phones, one challenge. Godot 4.7.2, Mobile renderer, GDScript o
 **Android, test build:** [PocketExplorers.apk](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases/latest/download/PocketExplorers.apk) (all versions: [Releases](https://github.com/anonymusdeveloper1/Pocket-Explorers/releases))
 
 For 64-bit phones with Android 7 or newer. Open the link on the phone. When the download is finished, open the file and allow
-your browser to install it. It is best to have the newest version on both phones: 0.9.1 can
-still play together with 0.9.0, but not with older ones. So far this version has only been tested on a PC and on a virtual
+your browser to install it. It is best to have the newest version on both phones: 0.9.2 can
+still play together with 0.9.1, but not with versions before 0.9.0. So far this version has only been tested on a PC and on a virtual
 Android phone, not on a real one.
 There is no download for the iPhone yet: that needs a Mac and an Apple account.
 

@@ -86,6 +86,7 @@ func _after_ground() -> void:
 	wm.set_shader_parameter("deep", Color(0.08, 0.36, 0.60))
 	wm.set_shader_parameter("mid", Color(0.24, 0.62, 0.82))
 	wm.set_shader_parameter("light", Color(0.75, 0.96, 1.0))
+	Horizon.add(self, t, "snow", 7)
 	var r := RandomNumberGenerator.new()
 	r.seed = 10
 	_curtain(-2.5, 8.4, 1.4, 16.0, -5.0, r)

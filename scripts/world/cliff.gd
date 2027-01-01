@@ -273,6 +273,7 @@ func _after_ground() -> void:
 	var t := terrain
 	t.water_y = -0.6
 	t.add_water(Rect2(-40, -10, 160, 60), Vector3(0.4, 0, 0.3))
+	Horizon.add(self, t, "alpine", 5)
 	for f: Array in [[Vector3(4.0, 8.4, -4.86), 2.6, 15.0], [Vector3(76.0, 31.0, -16.86), 2.4, 30.0], [Vector3(30, 9, 4.2), 3.0, 14.0]]:
 		var w := Props.waterfall(f[1], f[2])
 		w.position = f[0]

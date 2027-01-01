@@ -1,7 +1,7 @@
 #include "res://shaders/see_through.gdshaderinc"
 #include "res://shaders/blocks.gdshaderinc"
 // Everything built of boxes with `Vox`: coloured by its vertices, and painted by what it is made of.
-#ifdef SEE_THROUGH
+#if defined(SEE_THROUGH) || defined(FAR)
 varying vec3 world;
 #endif
 varying flat vec4 kind; // material, it glows, it stands on something, worn edges in metres
@@ -11,7 +11,7 @@ varying flat vec3 right_;
 varying flat vec3 up_;
 
 void vertex() {
-#ifdef SEE_THROUGH
+#if defined(SEE_THROUGH) || defined(FAR)
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 #endif
 	ivec4 k = ivec4(CUSTOM0 * 255.0 + 0.5);
@@ -47,4 +47,7 @@ void fragment() {
 		ROUGHNESS = metal ? 0.42 : 0.88;
 		SPECULAR = metal ? 0.5 : 0.22;
 	}
+#ifdef FAR
+	FOG = far_haze(length(world - CAMERA_POSITION_WORLD));
+#endif
 }

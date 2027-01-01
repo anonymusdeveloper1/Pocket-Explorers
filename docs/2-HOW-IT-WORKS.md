@@ -1,6 +1,6 @@
 # How the game works inside
 
-For whoever works on the code: a developer, or a future Claude session. Describes version 0.9.1.
+For whoever works on the code: a developer, or a future Claude session. Describes version 0.9.2.
 The player side is in [1-HOW-TO-PLAY.md](1-HOW-TO-PLAY.md), the story so far in
 [3-WHAT-WAS-BUILT.md](3-WHAT-WAS-BUILT.md).
 
@@ -421,6 +421,27 @@ back: every hill began with a step low enough to jump. Now:
 **Trap:** layouts differ. The first version shut an island of the canals in one layout out of three. `tools/edge_test.tscn` takes
 `--seeds`, use several.
 
+## Nobody sees where a world ends
+
+`scripts/world/horizon.gd`. The water of a world is a rectangle, and behind its edge one used to see the flat blue underside of
+the sky. Every outdoor world now calls `Horizon.add(self, terrain, look)` after `add_water` has made the water and it has its colours:
+
+- **The sea** goes on for 480 metres in four sheets around the water and ends in exactly the colour that the sky has at the
+  horizon (`haze`, `shaders/haze.gdshaderinc`). Below the horizon the sky has only this one colour.
+- **Islands** of seven kinds (`LOOKS`): green, harbour, forest, alpine, snow, glow, ruin. They are columns of blocks with something on
+  them, each kind made once in six sizes (`SIZES`). Switchworks is a harbour with boats.
+- **A world in the sky** calls `Horizon.add_clouds` instead: a closed layer of clouds under Skyrail, and a deeper blue, so that the
+  golden bell of Captain Puff stands out.
+- The cave and the clock tower are dark and need none. The camp has islands of its own and gets only the sea (`"none"`).
+
+It hangs below the terrain node, so nothing that looks for scenery finds it: not solid, no windows. It has its own chance with fixed
+numbers, so puzzles stay as they are and both phones see the same.
+
+**The camera sees 320 metres** (`Horizon.SIGHT`). At the 160 of before, far mountains were cut to pieces in the air.
+**A boss that brings its own sky** (`Dusk`, `StormSky`) needs a dome of `Horizon.DOME`, or it cuts through the islands, and has to call
+`Horizon.mood(level, colour, how much)`, so that the sea ends in the new colour.
+**Two islands must not run through each other**, their blocks would flicker. `tools/horizon_test.tscn` checks that and that the sea has no gap.
+
 ## The camera (since 0.7)
 
 `scripts/world/eye.gd`. In every moment it has one wish (`_wish`): behind the explorer, a machine as a whole, a climbing wall, a
@@ -679,6 +700,8 @@ G="/d/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path . res://tools/victory_view.tscn -- <folder>               # both explorers can be seen in the final picture; with a window it saves the pictures
 "$G" --headless --fixed-fps 60 --path . res://tools/room_test.tscn               # the third puzzle makes room for its boss, and is back after a restart
 "$G" --headless --path . res://tools/through_test.tscn -- cliff --list           # what explorers or the camera could go through
+"$G" --headless --path . res://tools/horizon_test.tscn                           # the sea has no gap as far as one sees, islands keep their distance; --broken is the control run
+"$G" --path . --resolution 1280x720 res://tools/horizon_view.tscn -- creek <folder>/creek   # pictures of the distance, turned to both sides, as flat as a finger can
 "$G" --headless --path . res://tools/poke_test.tscn                              # does the ground poke through things that stand at a wall, or through a waterfall?
 "$G" --headless --path . res://tools/cling_test.tscn                             # climbers hang in front of holds, ice, leaves and stones, never inside them
 "$G" --headless --path . res://tools/pace_test.tscn                              # a slow phone gets a coarser picture

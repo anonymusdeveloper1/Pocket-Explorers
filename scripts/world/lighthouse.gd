@@ -182,6 +182,7 @@ func _coast() -> void:
 				t.put(x, z, maxi(1, 6 - maxi(absi(x - cx), absi(z + 40)) + r.randi_range(0, 1)))
 	t.build()
 	t.add_water(Rect2(-60, -60, 210, 100), Vector3(0.35, 0, 0.25))
+	Horizon.add(self, t, "green", 2)
 	# the lighthouse itself, behind the last room
 	var b := []
 	for i in 9:

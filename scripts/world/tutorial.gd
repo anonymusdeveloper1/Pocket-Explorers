@@ -106,6 +106,7 @@ func _build() -> void:
 	_shut_behind(lock.view_at.x, lock.view_at.z - 0.42, 5.2)
 	terrain.build()
 	terrain.add_water(Rect2(-24, -20, 140, 60), Vector3(0, 0, 0.8))
+	Horizon.add(self, terrain, "green", 4)
 	_dress()
 
 

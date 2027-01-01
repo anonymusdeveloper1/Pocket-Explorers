@@ -1,6 +1,6 @@
 # What was built
 
-The story of Pocket Explorers up to version 0.9.1 (30 December 2026): what exists, why it is the way it
+The story of Pocket Explorers up to version 0.9.2 (1 January 2027): what exists, why it is the way it
 is, how well it is tested, and what is still open. It is written for the owner of the game: "you" means the owner.
 
 ## At a glance
@@ -93,6 +93,12 @@ is, how well it is tested, and what is still open. It is written for the owner o
    was as old as the game: after a hiccup in the Wi-Fi a lift could hang in the air on the friend's phone while it stood at the bottom on
    the other one. Now it repeats twice a second where it is.
 
+14. **0.9.2: no world has an edge any more.** You saw that the water ended in the distance and something blue
+   showed behind it. Now the sea runs on until it melts into the sky, with islands on it that fit each world: green ones, snowy
+   mountains, mushrooms, ruins in the evening light. Switchworks became a harbour with boats, and under Skyrail lies a layer of clouds. You
+   chose this from three trial pictures. The two skies that bosses bring along, Lanterna's evening and the storm of the eagle, were
+   made larger, or they would have cut through the new mountains.
+
 ## Decisions worth remembering
 
 | Decision | Why |
@@ -106,6 +112,7 @@ is, how well it is tested, and what is still open. It is written for the owner o
 | A boss is a puzzle for two, not a target | Nobody just shoots at it. You work out its trick, and no round can be won while the friend only stands there |
 | What hides you gets a window, the camera stays | You found that it came too close and blocked everything. Before, every wall and tree pushed it forward |
 | A help for aiming is weaker than the thumb | A first version held the look on the wrong target. Whoever is helped must not notice it |
+| The islands on the horizon are only to be looked at | They make the world large without changing a puzzle. Nobody can get there, and the phone has hardly more to draw |
 | Pictures first, a few words below | You wanted menus and hints that explain themselves. Whoever can read still finds everything written |
 | The tutorial is played, not read | One remembers what one has done oneself. It uses the same screen, the same signs and the same friend as the real game |
 | Boss bodies move by springs, not by recorded animations | You found the first eagle stiff. This way every joint swings after, and it costs no Meshy credits |
@@ -181,6 +188,12 @@ is, how well it is tested, and what is still open. It is written for the owner o
   found about 65 faults, others checked most of them again, and all real ones were repaired.
 - Rejoining, taking over from the AI and going back to camp work, also while both hang on a wall. A phone that is silent for up to
   12 seconds, because it is slow or was put away, stays in the room, in the camp as well as while a challenge loads.
+
+- For the islands on the horizon a program looked from above at the sea of all twelve places: no gap as far as the camera sees, and no
+  island in the way. Bots won all 13 boss fights again and eight whole games with the AI, and two phones finished four worlds together. The tutorial
+  was played again, and pictures were taken of every moment of every fight. In a fight the phone has at most four things more to draw; only Skyrail has a fifth
+  more triangles, for its clouds. Phones with 0.9.1 and 0.9.2 played two worlds together, one each way round. The app of 0.9.2 was installed over 0.9.1 on the virtual phone
+  and played there by touch: the start of the tutorial, and the start of Skyrail with the AI. **Not tried on a real phone.**
 
 **Tried by people:** you, on the PC, version 0.1 on the Galaxy S24 (120 frames per second in the camp;
 no levels were measured), 0.6.2, after which you asked for 0.7, and 0.7, which you called great before you asked for the

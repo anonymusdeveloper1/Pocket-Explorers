@@ -41,11 +41,12 @@ const TURN := {"grass": 2, "leaf": 2, "moss": 2, "snow": 2, "sand": 2, "boards":
 
 const WATER := preload("res://shaders/water.gdshader")
 const WATERFALL := preload("res://shaders/waterfall.gdshader")
+const SEA := preload("res://shaders/sea.gdshader")
 
 
 ## The noise that water is made of. Every water has it, also those that are built elsewhere.
 static func _static_init() -> void:
-	for f: Shader in [WATER, WATERFALL]:
+	for f: Shader in [WATER, WATERFALL, SEA]:
 		f.set_default_texture_parameter("waves", preload("res://assets/blocks/water.png"))
 
 
@@ -55,6 +56,7 @@ var min_safe := -99.0 ## lowest ground that counts as a respawn spot
 var floating := false ## islands in the sky: undersides taper off
 var bare: Array[Rect2] = [] ## stretches, seen from above, where nothing may stick out of the walls because a thing stands in front of them
 var rng := RandomNumberGenerator.new()
+var sheets: Array[MeshInstance3D] = [] ## the water, as `add_water` has made it
 
 
 func fill(x0: int, z0: int, x1: int, z1: int, h: int, kind := "grass") -> void:
@@ -622,4 +624,5 @@ func add_water(rect: Rect2, flow := Vector3(0, 0, 0.6)) -> MeshInstance3D:
 	mi.position = Vector3(rect.get_center().x, water_y, rect.get_center().y)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	sheets.append(mi)
 	return mi

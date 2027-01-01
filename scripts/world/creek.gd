@@ -126,6 +126,7 @@ func _ground() -> void:
 		barrier(EXIT_X - 0.2, minf(l, 0.0) - 3 if l < 0 else 6.6, EXIT_X + 0.1, -6.4 if l < 0 else 12.0)
 	t.build()
 	t.add_water(Rect2(-20, -20, 150, 60), Vector3(0, 0, 0.8))
+	Horizon.add(self, t, "green", 1)
 
 
 func _parts(swap: bool) -> void:

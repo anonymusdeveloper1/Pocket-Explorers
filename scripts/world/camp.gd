@@ -75,6 +75,7 @@ func _ground() -> void:
 				t.put(x, z, maxi(1, top - d - r.randi_range(0, 1)))
 	t.build()
 	t.add_water(Rect2(-60, -60, 120, 75), Vector3(0.2, 0, 0.25))
+	Horizon.add(self, t, "none") # it has islands of its own
 	for f: Array in [[Vector3(9.5, 3.4, -27.4), 3.0, 7.6], [Vector3(17, 2.6, -26.0), 2.0, 6.0], [Vector3(-7, 2.2, -28), 2.0, 5.4]]:
 		var w := Props.waterfall(f[1], f[2])
 		w.position = f[0]

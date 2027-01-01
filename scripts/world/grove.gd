@@ -191,6 +191,7 @@ func _wood() -> void:
 	wm.set_shader_parameter("deep", Color(0.05, 0.12, 0.34))
 	wm.set_shader_parameter("mid", Color(0.10, 0.26, 0.52))
 	wm.set_shader_parameter("light", Color(0.30, 0.80, 0.88))
+	Horizon.add(self, t, "glow", 9)
 	var caps := [[], [], []]
 	for i in 110: # giant and small mushrooms
 		var x := r.randf_range(-6, 104)

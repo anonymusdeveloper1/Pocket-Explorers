@@ -49,6 +49,7 @@ what is untested.
 | add a puzzle type | `scripts/logic/logic.gd`, `scripts/puzzle/machine.gd`, `scripts/puzzle/machines2.gd` |
 | change the AI companion | `scripts/world/companion.gd` |
 | change what is only for fun (high five, animals to pet) | `scripts/puzzle/high_five.gd`, `scripts/puzzle/pal.gd`, `toy` in `scripts/world/level.gd` |
+| change what lies around a world: sea, islands, clouds | `scripts/world/horizon.gd` |
 | change networking | `scripts/net/net.gd`, `scripts/net/room_code.gd` |
 | change what happens when a friend is lost, or the app is closed | `scripts/net/saved_game.gd`, `restore` in `scripts/world/level.gd`, `_wait_window` in `scripts/main.gd` |
 | change how two pick a challenge | `scripts/ui/challenge_book.gd`, `scripts/ui/book_side.gd` |
@@ -74,6 +75,7 @@ All tests and both exports are described in `docs/2-HOW-IT-WORKS.md`.
 - the play, AI, skip and reach tests pass on several layouts;
 - you have looked at screenshots of every stage yourself;
 - it has a picture in the challenge book and a line in `Sfx.WORLDS`;
+- nobody sees where it ends: `Horizon.add`, and its name in `tools/horizon_test.gd`;
 - the documents are up to date.
 
 ## Traps

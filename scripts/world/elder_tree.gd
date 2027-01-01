@@ -86,6 +86,7 @@ func _after_ground() -> void:
 	var t := terrain
 	t.water_y = -0.6
 	t.add_water(Rect2(-40, -10, 160, 60), Vector3(0.2, 0, 0.3))
+	Horizon.add(self, t, "forest", 6)
 	var r := RandomNumberGenerator.new()
 	r.seed = 12
 	for c: Array in [[Vector3(-4, 20, -10), 4.5], [Vector3(4, 24, -18), 5.0], [Vector3(26, 26, -23), 4.0], [Vector3(36, 30, -26), 5.5], [Vector3(47, 33, -25), 5.0], [Vector3(50, 55, -42), 6.0], [Vector3(65, 59, -47), 7.0], [Vector3(82, 56, -40), 6.5], [Vector3(91, 52, -34), 5.5], [Vector3(80, 41, -17), 3.4], [Vector3(53, 42, -16.5), 2.6]]:

@@ -5,6 +5,7 @@ extends Node3D
 
 const TINT := Color(0.56, 0.66, 1.0)
 const FOG := Color(0.16, 0.24, 0.46)
+const RIM := Color(0.42, 0.56, 0.76) ## of the sky where it meets the sea, and of the haze over the sea
 
 var level: Level
 var want := 0.0
@@ -33,13 +34,13 @@ func _ready() -> void:
 	if _env and _sun:
 		_day = {"amb": _env.ambient_light_energy, "tint": _env.ambient_light_color, "fog": _env.fog_light_color, "sun": _sun.light_energy, "sun_c": _sun.light_color, "glow": _env.glow_intensity}
 	var s := SphereMesh.new() # a dome in front of the sky: far cheaper on a phone than to work out a new sky
-	s.radius = 78.0
-	s.height = 156.0
+	s.radius = Horizon.DOME # behind the islands on the horizon
+	s.height = Horizon.DOME * 2.0
 	s.radial_segments = 24
 	s.rings = 12
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.30, 0.455, 0.50, 0.56, 1.0])
-	g.colors = PackedColorArray([Color(0.03, 0.05, 0.18), Color(0.07, 0.13, 0.36), Color(0.20, 0.36, 0.62), Color(0.42, 0.56, 0.76), Color(0.16, 0.30, 0.54), Color(0.05, 0.12, 0.28)])
+	g.offsets = PackedFloat32Array([0.0, 0.30, 0.455, 0.50])
+	g.colors = PackedColorArray([Color(0.03, 0.05, 0.18), Color(0.07, 0.13, 0.36), Color(0.20, 0.36, 0.62), RIM])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill_from = Vector2(0, 0)
@@ -64,7 +65,7 @@ func _ready() -> void:
 	mm.instance_count = 70
 	for i in 70:
 		var d := Vector3(r.randf_range(-1, 1), r.randf_range(0.10, 0.9), r.randf_range(-1.0, -0.2)).normalized()
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3(1, 1, 0).normalized(), r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.5, 1.3)), d * 74.0))
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3(1, 1, 0).normalized(), r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.5, 1.3) * Horizon.DOME / 78.0), d * Horizon.DOME * 0.95))
 	_stars.multimesh = mm
 	_shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_shine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -103,5 +104,6 @@ func _show() -> void:
 	_env.ambient_light_color = (_day.tint as Color).lerp(TINT, k).lerp(Color(1.0, 0.86, 0.78), glow * 0.5)
 	_env.fog_light_color = (_day.fog as Color).lerp(FOG, k)
 	_env.glow_intensity = lerpf(_day.glow, 0.85, k)
+	Horizon.mood(level, RIM, k * 0.97)
 	_sun.light_energy = lerpf(_day.sun, 0.34, k) + glow * 0.10
 	_sun.light_color = (_day.sun_c as Color).lerp(Color(0.62, 0.76, 1.0), k).lerp(Color(1.0, 0.80, 0.46), glow * 0.8)

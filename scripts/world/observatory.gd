@@ -154,6 +154,7 @@ func _heights() -> void:
 	wm.set_shader_parameter("deep", Color(0.10, 0.22, 0.46))
 	wm.set_shader_parameter("mid", Color(0.26, 0.46, 0.74))
 	wm.set_shader_parameter("light", Color(0.80, 0.94, 1.0))
+	Horizon.add(self, t, "snow", 10)
 	# the observatory dome with its telescope
 	var b := []
 	for i in 6:

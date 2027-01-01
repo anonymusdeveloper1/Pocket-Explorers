@@ -214,12 +214,7 @@ func _sky() -> void:
 				if cx + s < DOOR: # behind the boss is nothing but sky
 					t.put(x, z, h)
 	t.build()
-	var sea := [[], [], []]
-	for i in 46: # a sea of clouds below
-		var at := Vector3(r.randf_range(-40, 140), r.randf_range(-13, -7.5), r.randf_range(-60, 26))
-		sea[i % 3].append(Transform3D(Basis.from_scale(Vector3(r.randf_range(1.2, 2.4), 1.0, r.randf_range(1.4, 2.6))), at))
-	for i in 3:
-		Props.scatter(self, Props.cloud_mesh(i), sea[i], false, "soft")
+	Horizon.add_clouds(self, t, -9.0)
 	Atmosphere.clouds(self, Vector3(50, 0, 0), 70.0, 8)
 	lanterns([Vector3(1.4, 1, -6.6), Vector3(25.4, 1, 5.6), Vector3(25.4, 1, -6.6), Vector3(29.4, 1, -7.6), Vector3(57.4, 1, 7.6), Vector3(99.4, 1, -7.2), Vector3(102.8, 1, 5.2), Vector3(116.8, 1, 5.2)])
 	trees([[-2.6, -3.4], [-2.8, 3.6, 0.9], [22.6, -6.8], [56.8, -7.6], [126.0, -2.4], [130.0, 2.4]])

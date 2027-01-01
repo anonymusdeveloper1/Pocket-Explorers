@@ -4,6 +4,7 @@ extends Node3D
 ## lightning flickers far away. When the eagle gives up, the sun comes back.
 
 const DARK := Color(0.66, 0.77, 1.0)
+const RIM := Color(0.36, 0.46, 0.64) ## of the sky where it meets the sea, and of the haze over the sea
 
 var level: Level
 var want := 0.0 ## 0 the usual weather, 1 full storm
@@ -33,13 +34,13 @@ func _ready() -> void:
 		_calm = {"amb": _env.ambient_light_energy, "tint": _env.ambient_light_color, "fog": _env.fog_light_color, "sun": _sun.light_energy, "sun_c": _sun.light_color}
 	# a dome in front of the sky: far cheaper on a phone than to work out a new sky
 	var s := SphereMesh.new()
-	s.radius = 74.0
-	s.height = 148.0
+	s.radius = Horizon.DOME # behind the islands on the horizon
+	s.height = Horizon.DOME * 2.0
 	s.radial_segments = 24
 	s.rings = 12
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.34, 0.50, 0.62, 1.0])
-	g.colors = PackedColorArray([Color(0.05, 0.08, 0.19), Color(0.13, 0.19, 0.36), Color(0.36, 0.46, 0.64), Color(0.27, 0.36, 0.54), Color(0.16, 0.23, 0.38)])
+	g.offsets = PackedFloat32Array([0.0, 0.34, 0.50])
+	g.colors = PackedColorArray([Color(0.05, 0.08, 0.19), Color(0.13, 0.19, 0.36), RIM])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill_from = Vector2(0, 0)
@@ -133,6 +134,7 @@ func _show() -> void:
 	_env.ambient_light_energy = lerpf(_calm.amb, _calm.amb * 0.92, k) + f * 0.75
 	_env.ambient_light_color = (_calm.tint as Color).lerp(DARK, k)
 	_env.fog_light_color = (_calm.fog as Color).lerp(Color(0.32, 0.41, 0.58), k)
+	Horizon.mood(level, Color(RIM.r * (1.0 + f * 1.5), RIM.g * (1.0 + f * 1.7), RIM.b * (1.0 + f * 1.7)), k * 0.96)
 	_sun.light_energy = lerpf(_calm.sun, _calm.sun * 0.56, k) + f * 0.5
 	_sun.light_color = (_calm.sun_c as Color).lerp(Color(0.78, 0.88, 1.0), k)
 

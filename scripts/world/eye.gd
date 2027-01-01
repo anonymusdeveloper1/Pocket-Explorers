@@ -75,7 +75,7 @@ func _init(l: Level) -> void:
 
 func _ready() -> void:
 	fov = 45
-	far = 160.0
+	far = Horizon.SIGHT
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
